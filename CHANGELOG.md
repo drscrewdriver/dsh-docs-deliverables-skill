@@ -11,6 +11,52 @@
 
 ---
 
+## [0.2.4] - 2026-11-27
+
+### 新增（两个此前被漏掉的题：alpha.1→alpha.2、方向研判）
+
+- **`dsh-version-docs-sync/references/alpha1-to-alpha2-and-direction.md`**
+
+  1. **alpha.1 → alpha.2 逐文件断代**：75 个实质文件按四类归档（notes 15 / CI 30 / docs 15 / 构建工具 ~8），
+     实测「packages 只有 3 文件且全注释」这句是真的，但**「零行为变化」是错的**——构建/发布工具真的变了。
+  2. **六个方向信号**（每条带可复核计数）：运行时统一 / 工具面少而强 / 默认收紧 / 所有权上移 / connector 外扩 / 实验区毕业制。
+
+- **`dsh-plugin-peer-adapt`：新增 `VD-022-023-15`（台账 67 → 68 卡）**
+
+  卡住 alpha.2 的唯一实质主题——**把所有分发载体钉到同一个精确 Node（24.22.3）**：
+  桌面 lock 24.21.0→24.22.3（5 平台 sha256 全换）、Electron 44.7.0→44.11.5、Python SDK exe 的 Node
+  从自由档位改为钉死 `primaryLock.nodeVersion`、`run-gates` 重闸从版本号推断改为显式 `DSH_NODE_COMPAT_BUILD=1`、
+  undici 三个大版本钉最新安全版。**插件契约零变化**，受影响的是自建 CI / 自建打包链。
+
+### 本轮纠正的一条旧口径
+
+此前把 alpha.2 记成「packages 3 文件全注释 → 零行为变化」。**前半句对，后半句不对。**
+改判依据：`scripts/build-exe-for-python-sdk.ts` 的 Node 从「`/^node\d+$/` 任意档」变钉死、
+`run-gates.ts` 的重闸开关语义换掉、`pnpm-workspace.yaml` 加三条 undici override —— 都不是注释。
+
+### 方向段摘录（详见分析文档 §三）
+
+> 0.2.3 线在把 DSH 从「能跑 agent 的框架」收紧成「按宿主规则跑、能接进企业工具链、
+> 且在所有分发形态上行为一致的 agent 平台」。
+
+三个抓手：**一致性**（同一 Node / loader / auth，alpha.1+alpha.2 两车完成）、
+**收权**（样式/会话目录/设置/plan 状态回宿主，插件变薄）、
+**外扩**（connector 九包 + 会话控制进模型面）。
+
+附带观察：`experimental/` **63 → 59 净减 4**，7 个包转正、1 个删除、4 个新进 —— 这一版是**收口版**不是铺摊版。
+
+### 自查
+
+- 闸：`verify-layout` OK（5 skills）；`check-anchor-map` OK（**40 claims**）
+- 卡片计数自洽：文件内 `### VD-` 标题 68 = 统计表合计 68
+- 修了 2 处 YAML 引号内 `\.` 转义（真实解析器报 ScannerError）
+
+### 未做（照实记）
+
+- Electron 44.11.5 内嵌 Node 24.22.3 取自内部 note 表述，未独立验证 Electron 的 Node 指纹
+- 工具包「37→37」是包级计数，同一包内暴露的**模型工具名**未逐名 diff
+- 方向信号属**基于代码动作的推断**，非官方路线图
+
 ## [0.2.3] - 2026-11-27
 
 ### 新增（0.2.2-rc.5 → 0.2.3-alpha.2 全量断代分析）

@@ -863,6 +863,22 @@
 
 ---
 
+### VD-022-023-15 · alpha.1 → alpha.2「运行时统一车」（症状：桌面/Python SDK 装出来的 Node 与 npm 装的不同 / CI 重闸误触发删掉待测产物）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | **0.2.3-alpha.2**（同日双车，距 alpha.1 约 6 小时）唯一实质主题 = **把所有分发载体钉到同一个精确 Node release（24.22.3）**：①`scripts/primary-runtime/lock.json` `nodeVersion` 24.21.0 → **24.22.3**（5 平台 sha256 全换）；②`pnpm-workspace.yaml` `electron@44.7.0` → **44.11.5** + `node-addon-require-builtin@0.1.9` → `0.1.10`（Electron 换代改了 Node/V8 fingerprint，原生 addon 必须跟版）；③`scripts/build-exe-for-python-sdk.ts` 的 Node 从**自由档位**（只校验 `/^node\d+$/`）改为**钉死 `primaryLock.nodeVersion`**；④`scripts/run-gates.ts` `BUILD_BACKED_NODE_COMPAT_VERSION` 24.9 → **24.22.3**，且重闸开启从「版本号前缀推断」改为**显式 `DSH_NODE_COMPAT_BUILD=1`**（否则主车道跑同版本时会误删待测构建产物 → 直接 throw）；⑤undici 三个大版本全部钉最新安全版（`^6→6.29.1`、`^7→7.30.2`、`^8→8.12.4`，与 Node 24.22.3/26.13.1 内嵌版对齐）；⑥`packages/` 仅 3 文件、全为 v8-ignore 注释口径统一（结论句：**受支持 Node 全部用 v2 私有模块 loader，v1 适配器在支持面上已不可达**） |
+| 断裂面 | **插件契约面零变化**（闸门 blob `2e4ca5736a77`、seams、slots、persistence、error 全同）。受影响的是**构建/分发/CI 面**：自建 CI 若照旧按 Node 版本号推断是否跑重闸会失效；依赖「Python SDK exe 内嵌任意 node24」做兼容测试的流程会失败（现在固定 24.22.3）；自建桌面打包的 Electron 版本须与 `verified-versions.json` 对齐 |
+| 运行时症状 | 桌面/Python SDK 可执行文件的 Node 与 npm 装的不同（此前 24.21.0 vs 任意 24.x；现在统一 24.22.3）；CI 上 `run-gates` 在非 24.22.3 上抛 `DSH_NODE_COMPAT_BUILD requires Node 24.22.3`；原生 addon 指纹不匹配 |
+| 检测点代码 | `node --version`（须 24.22.3+ 或 26.13.1+）；CI 里 `grep -rn "BUILD_BACKED_NODE_COMPAT_VERSION\|DSH_NODE_COMPAT_BUILD" scripts/ .github/`；打包链 `grep -n electron pnpm-workspace.yaml` |
+| 兜底处方 | 插件作者**零动作**。自建 CI：把「按版本号决定跑重闸」改成显式传 `DSH_NODE_COMPAT_BUILD=1`；自建 SDK exe 打包：接受固定 Node 24.22.3（不再能指定其它 24.x）；桌面打包：Electron 跟到 44.11.5+ |
+| 证据 | VERIFIED（2026-11-27 完整克隆实测）：`git diff --shortstat alpha.1 alpha.2` = **488 / +806 / −707**，排除 `package.json` 后 **75** 实质文件，其中 `packages/` 仅 **3** 个且全为注释；`diff scripts/primary-runtime/lock.json` 24.21.0→24.22.3；`diff pnpm-workspace.yaml` electron 44.7.0→44.11.5、undici 三条新 override；`diff scripts/run-gates.ts` 见 `BUILD_BACKED_NODE_COMPAT_VERSION` 与 `DSH_NODE_COMPAT_BUILD` |
+| 先例仓 | 自建 CI/自建打包链的部署仓；用 Python SDK 单文件可执行做分发的集成方 |
+
+**这条卡纠正了一句旧口径**：此前把 alpha.2 记成「packages 3 文件全注释 → 零行为变化」。前半句对，后半句**不对**——`packages/` 确实零行为变化，但**构建/发布工具真的变了**（Python SDK 的 Node 从自由档位变钉死、CI 重闸从推断变显式开关）。方向解读见 `dsh-version-docs-sync/references/alpha1-to-alpha2-and-direction.md`。
+
+---
+
 ## 附：症状词 → VD-ID 路由候选表（供 SKILL.md 首屏，症状词做首词）
 
 | 症状词（用户/日志原话形态） | 首选 VD-ID | 备选 |
@@ -930,6 +946,7 @@
 | Web 路由突然 401 / DeepSeek 请求要求装新插件 | VD-022-023-12 | — |
 | 自定义 PTC bootstrap 协议不匹配 / Python PTC 导入失败 | VD-022-023-13 | — |
 | `instanceof TypeError` 分支失效 / 工具失败读不到错误码 | VD-022-023-14 | — |
+| 桌面/Python SDK 装出来的 Node 与 npm 装的不同 / CI 重闸误删待测产物 | VD-022-023-15 | VD-022-023-01 |
 
 ---
 
@@ -945,8 +962,8 @@
 | §6 0.1.7→0.2.0 | 8 | 5 | 1 | 2 | 0 |
 | §7 0.2.0→0.2.1（含线内断代） | 10 | 10 | 0 | 0 | 0 |
 | §8 0.2.1→0.2.2（含线内断代） | 6 | 6 | 0 | 0 | 0 |
-| §9 0.2.2→0.2.3（alpha.1 重组 + alpha.2 收尾 + 补遗 + 五十六篇指南归并） | 14 | 14 | 0 | 0 | 0 |
-| **合计** | **67** | **61** | **2** | **4** | **0** |
+| §9 0.2.2→0.2.3（alpha.1 重组 + alpha.2 运行时统一 + 补遗 + 指南归并） | 15 | 15 | 0 | 0 | 0 |
+| **合计** | **68** | **62** | **2** | **4** | **0** |
 
 > 说明：VD-016-017-07（bind 面 `update`→`mutate`/+`dispose`）已并入 VD-016-017-03 的迁移公式条目；VD-011-012-02b 为补号卡。
 > 等级取卡内**最高可用级**（同卡内若部分 PENDING 已在字段栏注明，不因局部待证降级）。

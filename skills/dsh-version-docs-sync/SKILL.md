@@ -122,6 +122,15 @@ node <本技能目录>/scripts/sync.mjs
 4. **台账三同步**（内容型包的副作用，漏一个就 red）：`package.json` `version` ↑ / 改过的 `SKILL.md` 的 `contentVersion`+`contentUpdated` ↑ / `CHANGELOG.md` 首节版本号 == 新 version。`verify-layout.mjs` 的 D1–D4 就是钉这四个。
 5. **过闸 + 部署一致性**：仓内跑 `verify-layout.mjs` 与 `check-anchor-map.mjs`；再把仓内 `skills/` 逐文件同步到 `~/.agents/skills/`，用 **EOL 不敏感**比对确认（Windows 侧 CRLF 差异不算内容差异，见 §7）。
 
+## 5b. 两篇配套分析（深读用）
+
+| 文档 | 回答什么 |
+|---|---|
+| `references/rc5-to-alpha2-analysis.md` | **这段区间变了什么**：18 个探针的三列落地证据表、56 篇新增指南按受众五类归类、对本包自身的影响 |
+| `references/alpha1-to-alpha2-and-direction.md` | **方向是什么**：alpha.1→alpha.2 逐文件断代（75 实质文件）+ 六个可验证的方向信号（运行时统一 / 工具面少而强 / 默认收紧 / 所有权上移 / connector 外扩 / 实验区毕业制） |
+
+读法：先看 §3 的「计划」，命中变化面后去第一篇查落地边界，再想「这条对插件意味着什么」时看第二篇的方向段。
+
 ## 6. 纪律（每轮都成立）
 
 - **删除边界看真文件，不看官方指南目录名**。指南目录 = *变更所属版本*，落地常在下一车：`useAnchoredPosition` 删于 `0.2.2-rc.2` 而指南挂 `v0.2.2-alpha.2/`；Node 地板在 `0.2.3-alpha.1` 而指南挂 `alpha.2`。照目录名抄 peer 上下界必错。

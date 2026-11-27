@@ -1,6 +1,6 @@
 ---
 name: dsh-plugin-peer-adapt
-contentVersion: "0.2.3"
+contentVersion: "0.2.4"
 contentUpdated: "2026-11-27"
 contentNote: "2026-11-27 二轮：把 0.2.3-alpha.1 一次落地的 56 篇官方指南归并为 7 卡（Cordis 4.x 七项 API 换代 / 包导出清理 / 客户端 UI 重组含 CSS 类名换代 / 工具面换代 / 认证收紧 / PTC / 错误模型）→ 67 卡，基线仓换为完整克隆"
 description: DSH 插件跨版本适配主技能——同时支持 0.1.0-rc.8 / 0.1.1 / 0.1.2 / 0.1.5 / 0.1.6 / 0.1.7 / 0.2.0 / 0.2.1 / 0.2.2 / 0.2.3 十线宿主（闸门存在 engines.dsh 优先的换代：≤0.2.1-alpha.3 纯 peer，≥0.2.1-alpha.4 engines.dsh 独裁；闸门 blob 2e4ca5736a77 自 0.2.2 全线跨到 0.2.3 双 alpha）。凡涉及：配置面适配（cordis Config schema/schemastery/volatile/settings 表单）、老线装不上/被拒载、installSection is not a function、设置卡不派发、卡片头有但表单空白、改值不热生效、语言包不生效、peer range 怎么写、engines.dsh 拒载、requirements 字段改名、宿主换代适配（compat-0.2.0 类）、devDeps 假绿、双清单/tag 门禁、跨线发版核对、write 不再要求先 read / FS_NOT_OBSERVED 消失 / apply_patch 工具突然出现、签名块不显示 / rawText 分流、useAnchoredPosition is not a function、拒答 CONTENT_REFUSED、搜索 provider 自动选、EBADENGINE、import 宿主内部包路径断、会话 JSONL 跨版本读空——一律先查本技能症状路由表。与 dsh-host-farm（沙箱操作）、cordis-plugin-development（宿主一方 authoring）互补不重叠。
@@ -86,8 +86,9 @@ description: DSH 插件跨版本适配主技能——同时支持 0.1.0-rc.8 / 0
 | Web 路由突然 401 / DeepSeek 请求要求装 `dsh-deepseek-auth` | VD-022-023-12 | ≥0.2.3-alpha.1 WebServer 路由默认要求认证；DeepSeek 路由要求新认证插件 |
 | 自定义 PTC bootstrap 协议不匹配 / Python PTC 导入失败 | VD-022-023-13 | ≥0.2.3-alpha.1 bootstrap 协议 v3、Python PTC 整族删除、Node PTC 默认 scoped REPL |
 | `instanceof TypeError` 分支失效 / 工具失败读不到错误码 | VD-022-023-14 | ≥0.2.3-alpha.1 skills provider 抛 `SkillError`+`SKILL_INVALID_DEFINITION`；工具/web 错误码分类化 |
+| 桌面/Python SDK 的 Node 与 npm 装的不同 / CI 重闸误删待测产物 | VD-022-023-15 | ≥0.2.3-alpha.2 四个载体统一钉 Node 24.22.3；重闸改显式 `DSH_NODE_COMPAT_BUILD=1`；插件契约零变化 |
 
-完整卡与 PENDING 项 → `references/version-delta-ledger.md`（**67 卡**，含 §7 0.2.0→0.2.1、§8 0.2.1→0.2.2、§9 0.2.2→0.2.3 各十/六/十四卡）。未命中症状：Grep 台账文件症状列。
+完整卡与 PENDING 项 → `references/version-delta-ledger.md`（**68 卡**，含 §7 0.2.0→0.2.1、§8 0.2.1→0.2.2、§9 0.2.2→0.2.3 各十/六/十五卡）。未命中症状：Grep 台账文件症状列。
 
 ## 核心定论（已裁决，不得与旧文档混读）
 
@@ -107,7 +108,7 @@ description: DSH 插件跨版本适配主技能——同时支持 0.1.0-rc.8 / 0
 
 ## 参考分片（按需加载，勿全读）
 
-- `references/version-delta-ledger.md` — 67 变化卡（本技能核心数据）
+- `references/version-delta-ledger.md` — 68 变化卡（本技能核心数据）
 - `references/host-matrix.yaml` — 十线×5 列矩阵 + git tag 探针取证
 - `references/gate-checklist.md` — D1-D11/V1-V6/G1-G6/T 门禁 42 条（分级已按裁决重标）
 - `references/settings-registration-migration.md` — installSection 迁移 549 行全篇（三代定性+处方）

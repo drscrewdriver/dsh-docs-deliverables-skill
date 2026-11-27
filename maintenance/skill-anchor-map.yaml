@@ -367,3 +367,27 @@ claims:
       - "MAIN: 反例：ctx.root 指南在 docs/upgrade-guide/v0.2.2-rc.2/cordis-root-and-intercept-metadata/，而 symbols.root 在 rc.5 命中 0、alpha.1 命中 3"
     status: VERIFIED
     feeds: [peer-adapt SKILL 纪律, dsh-version-docs-sync SKILL §6, rc5-to-alpha2-analysis]
+
+  alpha2-runtime-unification:
+    source: peer-adapt VD-022-023-15；alpha1-to-alpha2-and-direction.md §二
+    evidence:
+      - "MAIN: git diff --shortstat dsh-v0.2.3-alpha.1 dsh-v0.2.3-alpha.2  # 488 / +806 / -707"
+      - "MAIN: git diff --numstat 同区间 | grep -vc 'package.json$'  # 75 实质文件"
+      - "MAIN: git diff --numstat 同区间 -- packages | grep -v 'package.json$'  # 仅 3 个 .ts，全为 v8-ignore 注释口径"
+      - "MAIN: git diff <a1> <a2> -- scripts/primary-runtime/lock.json  # nodeVersion 24.21.0 → 24.22.3（5 平台 sha256 全换）"
+      - "MAIN: git diff <a1> <a2> -- pnpm-workspace.yaml  # electron 44.7.0→44.11.5；node-addon-require-builtin 0.1.9→0.1.10；新增 undici 6.29.1/7.30.2/8.12.4 override"
+      - "MAIN: git diff <a1> <a2> -- scripts/run-gates.ts  # BUILD_BACKED_NODE_COMPAT_VERSION 24.9→24.22.3；改用 DSH_NODE_COMPAT_BUILD=1 显式开启"
+      - "MAIN: git diff <a1> <a2> -- scripts/build-exe-for-python-sdk.ts  # Node 从自由档位改为钉死 primaryLock.nodeVersion"
+    status: VERIFIED   # 2026-11-27 完整克隆实测；纠正「alpha.2 零行为变化」旧口径
+    feeds: [peer-adapt VD-022-023-15, alpha1-to-alpha2-and-direction §一/§二]
+
+  direction-signals-023:
+    source: alpha1-to-alpha2-and-direction.md §三（基于代码动作的推断，非官方路线图）
+    evidence:
+      - "MAIN: capability-seams 表行 rc.5=110 / alpha.2=121（缝增长 11）"
+      - "MAIN: packages 包数 374 → 397；顶层分组 53 → 55（新增 connector/ 与 interaction/）"
+      - "MAIN: experimental 包数 63 → 59；转正 7 个（action-cards 族 + 3 个 recommendations）、删除 1 个（ptc-runtime-python）、新增 4 个（cua-mcp/cua-windows/forge-gitlab/timeline）"
+      - "MAIN: tool-catalog 工具包 37 → 37，但删 tool-working-directory/action-cards、增 tool-session-control/tool-session-list"
+      - "MAIN: packages/bundle/base/cordis.patch.yml  # fs-observation-policy disabled: true（默认关）"
+    status: VERIFIED (计数) / PENDING (方向解读属推断，非官方声明)
+    feeds: [alpha1-to-alpha2-and-direction §三, peer-adapt SKILL 纪律]

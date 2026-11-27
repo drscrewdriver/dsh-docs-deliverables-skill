@@ -27,7 +27,7 @@ The layout is exactly the host's native discovery format (`<skill>/SKILL.md`), a
 | skill | one-liner |
 |---|---|
 | `dsh-plugin-dev` | plugin file structure, dual-half architecture, family section contract, 9-language i18n, judgment semantics |
-| `dsh-plugin-peer-adapt` | symptom routing table → 67 change-point cards across ten host lines, gates D/V/G, our 32-repo adaptation case law |
+| `dsh-plugin-peer-adapt` | symptom routing table → 68 change-point cards across ten host lines, gates D/V/G, our 32-repo adaptation case law |
 | `dsh-plugin-release` | awesome-dsh-plugin submission, npm registry/dist-tag discipline, stale-build triple defense |
 | `dsh-host-internals` | 12 host-subsystem digests + 100 re-anchored source pointers @0.2.0 + 0.2.3 package-level drift map |
 | `dsh-version-docs-sync` | **post-release sync entry point**: one command wires the harness git repo in your cwd to this knowledge base and prints which files need editing (16 watched surfaces; `--check` doubles as a CI gate) |
