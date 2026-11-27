@@ -11,6 +11,31 @@
 
 ---
 
+## [0.2.5] - 2026-11-27（口径更正）
+
+### 更正两处被我写粗了的表述
+
+用户追问「删 `tool-working-directory`（模型不能再改会话目录）；删 `action-cards`（转为应答内容走）是什么意思」，
+复核后发现两句都**不够准**：
+
+| 原写法 | 问题 | 更正后 |
+|---|---|---|
+| 模型不能再改会话目录 | **过强**。模型仍能改目录，只是失去了「任意 `cd`」 | 删掉的是 `working_directory({cd})` 这个**可跳到任何存在目录**的工具；保留 `enter_worktree`/`exit_worktree`——**它们仍是模型工具**，但走宿主 worktree 池、从钉住的 commit 建分支、在既有写权限内、每次记 `workspace-root/change`。`working-directory` **服务本身保留**，Host/SDK 仍可 `setWorkingDirectory` 到任意目录 |
+| 删 `action-cards` | **歧义**。删的是工具目录里的**工具包行**，不是包 | 删的是 `propose_action` **工具**；`@deepseek-ai/dsh-action-cards` 包还在（并从 `experimental/` 迁到 `interaction/`）。卡片改为模型在**最终回答末尾写 fenced ```action-card 块**产出，从记录的 answer 文本解析，不再走工具调用；`callId`→`cardId`、`ActionCardKind` 去掉 `skill`/`invitation`、`ActionCardError` 不再导出、`Config` 只剩 `enabled` |
+
+### 为什么这两处值得较真
+
+`working_directory` 那一条的真正含义是**收窄作用域**，不是**禁止操作**：
+任意 `cd` 能跳到 `C:\Windows` 或任何会话目录之外的位置——那是作用域逃逸面；
+worktree 移动则被三道闸约束（宿主池 / 钉 commit / 既有写权限）且留 `workspace-root/change` 审计。
+把「收窄」写成「禁止」，会让读者误判自己的插件是否受影响（**能改目录这一事实没变**）。
+
+`action-cards` 那一条的真实含义是**把一次工具往返换成一段文本**：
+少一次 round-trip、少一次工具调用记录、卡片随回答一起落盘。
+
+落盘：`references/alpha1-to-alpha2-and-direction.md` §三 两行改写；
+`VD-022-023-11` 新增「⚠ 精度说明」行（含「残留 6 处 working_directory 全是 hooks bridge 的向后兼容测试」这一取证细节）。
+
 ## [0.2.4] - 2026-11-27
 
 ### 新增（两个此前被漏掉的题：alpha.1→alpha.2、方向研判）

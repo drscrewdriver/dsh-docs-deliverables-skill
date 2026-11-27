@@ -65,8 +65,8 @@ alpha.1 只改声明（`engines.node`），alpha.2 才把桌面 lock、SDK exe�
 
 | 动作 | 具体 |
 |---|---|
-| 删 | `tool-working-directory`（模型不再能改会话目录，改由 Host 操作 `enter_worktree`/`exit_worktree`/SDK 承担） |
-| 删 | `action-cards`（作为工具包退场，改为 action-card block 走回答内容） |
+| 删 | `tool-working-directory`（**模型失去「任意 cd」能力**：`working_directory({cd})` 可跳到任何存在的目录；保留的是 worktree 受限移动 `enter_worktree`/`exit_worktree`——它们**仍是模型工具**，但走宿主池、钉 commit、每次记 `workspace-root/change`） |
+| 删 | `action-cards` 的**工具包行**（`propose_action` 工具删除，包本身还在、迁 `interaction/`）：卡片改由模型在**最终回答末尾写 fenced ```action-card 块**产出，从记录的 answer 文本解析，不再走一次工具调用 |
 | 并 | `create_worktree` → 并入 `enter_worktree`；`cordis_inspect_list`/`_query` → 合并成 `cordis_inspect` |
 | 并 | `office-docx/pptx/xlsx` 三 skill → 单个 `office` skill |
 | 增 | `tool-session-control`、`tool-session-list`（**会话控制进模型面**——让它能直接发消息/列会话） |
