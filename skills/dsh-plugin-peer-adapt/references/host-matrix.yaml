@@ -22,7 +22,7 @@ meta:
   baselines:
     MAIN: <ws>/deepseek-harness      # 0.2.0-rc.2 基线树，git 仓含 0.2.1 线全 tag + dsh-v0.2.2-alpha.2/alpha.3/rc.1..rc.5 + dsh-v0.2.3-alpha.1/alpha.2（2026-11-27 补拉；0.2.3 实证树可 git worktree add <dir> 4b399c39a6d1；各线探针用 git show|grep <tag>）
     AUX:  <ws>/.harness-017rc2-wt    # 0.1.7-rc.2
-    OLD:  <ws>/dsh-repo              # 0.1.5-rc.2（文档口径为 0.1.5-rc.3 线）
+    OLD:  <ws>/deepseek-harness      # 0.1.5-rc.2（git show dsh-v0.1.5-rc.2:<path>；文档口径为 0.1.5-rc.3 线）
     # <ws> = 本知识库所在工作区根目录（可移植占位）
   probe_metric: "git grep -l <pattern> <tag> 命中文件数（源码级存在性，不证运行时渲染）"
   gate_source: "packages/boot/app-boot/src/plugin-compatibility.ts:61-88@0.1.7-rc.2+0.2.0-rc.2（纯 peer 时代）；同文件@0.2.1-alpha.4（engines.dsh 优先时代，unmetRequirements()，peers→requirements）"
@@ -457,7 +457,7 @@ lines:
       value: "Node 地板 `^24.22.3 || >=26.13.1`（宿主部署面）；包结构 47 处重组（新 connector/ 域 9 包、experimental 五包转正、credentials→account/{deepseek-account,deepseek-auth}、host/authentication-{token,desktop}；删 tool-working-directory / ui-settings-plugins / ui-settings-plugin-inventory）；10 条加性新缝（deepseekAuth/cliAccounts/connectorAccounts/cuaPrograms/sessionStatus/upstreamSkills/mcpAccounts/mcpClientHost/remoteConnection/connection.authentication）；persistence-catalog 五类 event SHA 重算"
       marked: VERIFIED
       anchors: ["git show dsh-v0.2.3-alpha.1:package.json（engines）", "docs/capability-seams.md:766 ctx.deepseekAuth", "VD-022-023-01", "VD-022-023-02", "VD-022-023-03", "VD-022-023-05"]
-    note: "47 处包级变动只打**import 宿主内部包路径**的插件；走公开 `ctx.*` 缝的零动作。官方 Node 迁移指南挂在 `docs/upgrade-guide/v0.2.3-alpha.1/node-24-22-3/` 但 **alpha.2 才落地**（目录名 = 变更所属版本惯例的又一例）。⚠ 另有本车漏项已补 VD-022-023-07：cordis 根上下文符号化（`ctx.root`→`ctx[Context.root]`）、primitives 删 `rankByName`、槽目录 116→131（+17/−2，删 `settings.plugins.tab` 与 `conversation.session.header.actions.subagent.footer`）"
+    note: "47 处包级变动只打**import 宿主内部包路径**的插件；走公开 `ctx.*` 缝的零动作。官方 Node 迁移指南挂在 `docs/upgrade-guide/v0.2.3-alpha.1/node-24-22-3/` 但 **alpha.2 才落地**（目录名 = 变更所属版本惯例的又一例）。⚠ 本车是 master 四个月积累的**跨线合并车**：官方指南 145→200 篇，且这 55 篇对应的行为变更**全部在本车落地**（指南目录名 = 变更所属版本 ≠ 落地版本）。除 VD-022-023-07 的三条外，另归并 7 卡 VD-022-023-08..14 覆盖 Cordis 4.x 七项 API 换代、七个子路径删除、客户端 UI/CSS 重组、工具面换代、认证默认收紧、PTC 与错误模型体系化。"
 
   - id: dsh-0.2.3-alpha.2
     generation: 3

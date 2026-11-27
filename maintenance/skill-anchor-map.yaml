@@ -2,7 +2,7 @@
 # 结构: claim_id → source(原文档§位置) → evidence(file:line@宿主版本 | 复现命令) → status
 # status: VERIFIED(源码命中) / FARM(farm 实测,静态源码不可复核) / PENDING(待核) / CONFLICT-ADJUDICATED(已裁决) / UNVERIFIED(保留不收录正文)
 # 复核纪律: 宿主每升 rc 后逐条重跑 evidence;未命中→对应 skill 段落加「⚠ 待重新核实 <date>」
-# 基准: MAIN=<ws>/deepseek-harness（**完整克隆，44 个 dsh-v* tag，非 shallow**，2026-11-27 ghfast 拉取；探针 git show|rev-parse|ls-tree <tag>）/ AUX=.harness-017rc2-wt(0.1.7-rc.2) / OLD=dsh-repo(**shallow 浅克隆，29 tag，已降为历史残留**——浅克隆会给出「找不到」的假阴性，别再用它下结论)
+# 基准: MAIN=<ws>/deepseek-harness（**完整克隆，44 个 dsh-v* tag，非 shallow**，2026-11-27 ghfast 拉取；探针 git show|rev-parse|ls-tree <tag>）/ AUX=.harness-017rc2-wt(0.1.7-rc.2) / OLD=<ws>/deepseek-harness@dsh-v0.1.5-rc.2（同仓 tag；旧独立仓 dsh-repo 已于 2026-11-27 删除，本地分支存为 bundle）
 # 建档: 2026-10-11 ｜ 0.2.1 线追加: 2026-10-17
 
 meta:
@@ -15,10 +15,10 @@ meta:
     #     初判之所以错，是因为当时的仓基线 `dsh-repo` 是 **shallow 浅克隆**（29 tag，且完全没有 0.2.0 线）
     #     → 「找不到该 tag / 找不到该 blob」全是浅克隆的假阴性。
     #   ③现状：已把 <ws>/deepseek-harness 换成 ghfast 拉取的**完整克隆**（44 tag、非 shallow），
-    #     它同时充当「线下代码坐标」与「tag 间 diff 基线」，dsh-repo 降为历史残留（可删）。
+    #     它同时充当「线下代码坐标」与「tag 间 diff 基线」；旧浅克隆 dsh-repo 已删除。
     main: { path: "<ws>/deepseek-harness", version: 0.2.0-rc.2, git: true, role: "**完整克隆（44 个 dsh-v* tag，非 shallow）**，2026-11-27 经 ghfast 拉取；工作树 = 最新 tag 0.2.3-alpha.2。tag 间 diff、包清单、符号级探针一律用它（git show|rev-parse|ls-tree <tag>）" }
     aux:  { path: "<ws>/.harness-017rc2-wt", version: 0.1.7-rc.2, git: true }
-    old:  { path: "<ws>/dsh-repo", version: 0.1.5-rc.2, git: true }
+    old:  { path: "<ws>/deepseek-harness", tag: dsh-v0.1.5-rc.2, git: true, role: "同 MAIN 仓的 tag（原独立旧仓 dsh-repo 已删除，其本地分支归档为 dsh-docs-deliverables/_archive-dsh-repo-local/*.bundle）" }
     snapshot-study-docs: { path: "<ws>/dsh-study-docs/deepseek-harness", version: 0.1.0-rc.5, git: false, role: 引用坐标不作判据 }
 
 claims:
@@ -94,7 +94,7 @@ claims:
       - MAIN: packages/web/web-search-deepseek/src/index.ts:67-76       # zod 字段 .volatile() 实产用法
       - MAIN: packages/client/product-analytics/src/index.ts:30,37      # .volatile() + loader/volatile-update 监听
       - MAIN: vendor/loader/src/index.ts:34 (经 scripts/gen-cordis-catalog.ts:1004 索引) # loader/volatile-update 事件定义
-      - OLD:  0.1.5/0.1.6 schemastery 无 volatile 待证(次批 grep dsh-repo)
+      - OLD:  0.1.5/0.1.6 schemastery 无 volatile 待证(次批 git show dsh-v0.1.5-rc.2:vendor/schemastery/src/index.ts)
     status: PENDING   # MAIN 侧已 VERIFIED;仅「老线不存在」半边待证
 
   superseded-quartet:
@@ -289,3 +289,81 @@ claims:
       - "MAIN: 移除项 = settings.plugins.tab（gen-2 设置页注入槽）、conversation.session.header.actions.subagent.footer"
     status: VERIFIED
     feeds: [peer-adapt VD-022-023-07, host-matrix dsh-0.2.3-alpha.1 client_card_seat]
+
+  cordis-4x-api-overhaul-023:
+    source: peer-adapt VD-022-023-08（指南 v0.2.2-rc.2/cordis-root-and-intercept-metadata）
+    evidence:
+      - "MAIN: git grep -c symbols.root <tag> -- vendor/cordis/src/context.ts  # rc.5=0 / 0.2.3-alpha.1=3 / alpha.2=3"
+      - "MAIN: git grep -c Service.config / Service.metadata  # rc.5: 1/0 → alpha.1: 0/1"
+      - "MAIN: git grep -c Service.resolveConfig / Service.resolveIntercept  # rc.5: 1/0 → alpha.1: 0/2"
+      - "MAIN: vendor/cordis/src/service.ts:26,28,86,99  # static readonly mergeIntercept/resolveIntercept 符号定义"
+      - "MAIN: vendor/cordis/src/events.ts:199  # ctx.parallel 失败抛 AggregateError"
+    status: VERIFIED   # 2026-11-27 完整克隆逐 tag 实测
+    feeds: [peer-adapt VD-022-023-08, host-internals anchors 漂移对照, rc5-to-alpha2-analysis §一]
+
+  package-subpath-cleanup-023:
+    source: peer-adapt VD-022-023-09（指南 v0.2.2-rc.1|rc.2/package-export-cleanup）
+    evidence:
+      - "MAIN: git grep -l '@deepseek-ai/dsh-{commands,jobs,llm}/brand' 0.2.3-alpha.2 -- packages  # 全 0 文件"
+      - "MAIN: git grep -l 'dsh-tools/presentation' 0.2.3-alpha.2 -- packages  # 0"
+      - "MAIN: git grep -l 'file-reference-local/search' 0.2.3-alpha.2 -- packages  # 0"
+      - "MAIN: packages/client/ui-primitives/src/index.ts  # rc.5 有 rankByName / alpha.2 无"
+    status: VERIFIED
+    feeds: [peer-adapt VD-022-023-09, VD-022-023-07]
+
+  client-ui-and-css-overhaul-023:
+    source: peer-adapt VD-022-023-10（指南 client-module-metadata / settings-section-plugins-page / session-panel-entries）
+    evidence:
+      - "MAIN: git grep -c data-plugin-css <tag> -- packages/client  # rc.5=4 / alpha.2=0"
+      - "MAIN: git grep -c data-path <tag> -- packages/client  # alpha.2=53"
+      - "MAIN: packages/client/ui-renderer/src/client/styles/document-styles.ts:168  # element.setAttribute('data-path', path)"
+      - "MAIN: packages/client/ui-renderer/README.md:52  # meta.stylesheets 契约 + data-plugin/data-path 说明"
+      - "MAIN: 槽目录 key: 条目 rc.5=116 / alpha.2=131；settings.plugins.tab 在 rc.5 有、alpha.2 无"
+    status: VERIFIED
+    feeds: [peer-adapt VD-022-023-10, plugin-dev settings-surface-wiring §4（选择器纪律）]
+
+  tool-surface-overhaul-023:
+    source: peer-adapt VD-022-023-11（指南 working-directory-tool-removed / create-worktree-tool-merged / list-agents-capacity）
+    evidence:
+      - "MAIN: git grep -c working_directory <tag> -- packages  # rc.5=31 / alpha.1=6 / alpha.2=6"
+      - "MAIN: git grep -c create_worktree <tag> -- packages  # rc.5=23 / alpha.1=0"
+      - "MAIN: git grep -c exit_worktree <tag> -- packages  # rc.5=0 / alpha.1=16"
+      - "MAIN: git grep -c cordis_inspect_list <tag> -- packages  # rc.5=18 / alpha.1=9"
+      - "MAIN: git grep -c inspectSession <tag> -- packages  # rc.5=17 / alpha.1=9"
+      - "MAIN: git grep -c office-docx <tag> -- packages  # rc.5=46 / alpha.1=2"
+    status: VERIFIED
+    feeds: [peer-adapt VD-022-023-11]
+
+  auth-defaults-tightened-023:
+    source: peer-adapt VD-022-023-12（指南 connection-page-peer / deepseek-request-auth）
+    evidence:
+      - "MAIN: docs/capability-seams.md  # ctx.deepseekAuth 服务行（alpha.2 表体 :766）"
+      - "MAIN: packages/account/deepseek-auth  # 0.2.3-alpha.1 新增包（rc.5 无 account/ 域）"
+    status: VERIFIED (缝与包) / PENDING (WebServer 路由默认键名未逐行核)
+    feeds: [peer-adapt VD-022-023-12, VD-022-023-05]
+
+  ptc-surface-overhaul-023:
+    source: peer-adapt VD-022-023-13（指南 ptc-bootstrap-protocol / python-ptc-removal / ptc-default-scoped-repl）
+    evidence:
+      - "MAIN: packages/experimental/ptc-runtime-python  # rc.5 存在 / alpha.2 不存在"
+      - "MAIN: packages/ptc-runtime/  # 保留（TypeScript 侧）"
+    status: VERIFIED (包删除) / PENDING (bootstrap 协议号与 replScoped 默认值未逐行核)
+    feeds: [peer-adapt VD-022-023-13]
+
+  skill-error-model-023:
+    source: peer-adapt VD-022-023-14（无官方指南，源码实测）
+    evidence:
+      - "MAIN: git grep -c SkillError <tag> -- packages  # rc.5=7 / alpha.1=64 / alpha.2=64"
+      - "MAIN: git grep -c SKILL_INVALID_DEFINITION <tag> -- packages  # rc.5=0 / alpha.1=32"
+      - "MAIN: packages/skill/skill/src/error.ts  # alpha.2 新增文件，导出 SkillError/SkillErrorCode"
+      - "MAIN: packages/skill/skill/src/index.ts  # 全部 provider 校验 throw new SkillError(..., 'SKILL_INVALID_DEFINITION')"
+    status: VERIFIED
+    feeds: [peer-adapt VD-022-023-14, 本包自身（skill provider 插件）兼容性自查]
+
+  guides-land-in-alpha1-not-guide-dir:
+    source: rc5-to-alpha2-analysis §一/§四（本轮最重要方法论）
+    evidence:
+      - "MAIN: git ls-tree -r --name-only <tag> -- docs/upgrade-guide | grep -c guide.md  # rc.5=145 / alpha.1=200 / alpha.2=201"
+      - "MAIN: 反例：ctx.root 指南在 docs/upgrade-guide/v0.2.2-rc.2/cordis-root-and-intercept-metadata/，而 symbols.root 在 rc.5 命中 0、alpha.1 命中 3"
+    status: VERIFIED
+    feeds: [peer-adapt SKILL 纪律, dsh-version-docs-sync SKILL §6, rc5-to-alpha2-analysis]

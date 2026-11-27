@@ -1,4 +1,4 @@
-> 溯源｜12-家族节契约 v1.0（自带「与旧文档冲突以本文为准」优先声明） 的冻结副本（2026-10-11）。核验宿主基准：0.2.0-rc.2(MAIN deepseek-harness) + 0.1.7-rc.2(AUX .harness-017rc2-wt) + 0.1.5-rc.2(OLD dsh-repo)。三态断言台账见 `.agents/plans/skill-drafts/assertions-ledger-improve.md`；锚点唯一闸见 `.agents/prd/skill-anchor-map.yaml`。原文档冻结不改，本副本为 skill 唯一出口。
+> 溯源｜12-家族节契约 v1.0（自带「与旧文档冲突以本文为准」优先声明） 的冻结副本（2026-10-11）。核验宿主基准：0.2.0-rc.2(MAIN deepseek-harness) + 0.1.7-rc.2(AUX .harness-017rc2-wt) + 0.1.5-rc.2(OLD <ws>/deepseek-harness@dsh-v0.1.5-rc.2)。三态断言台账见 `.agents/plans/skill-drafts/assertions-ledger-improve.md`；锚点唯一闸见 `.agents/prd/skill-anchor-map.yaml`。原文档冻结不改，本副本为 skill 唯一出口。
 
 # 家族节契约 — family-tab-contract（dsh-family 跨版本席位）
 

@@ -11,6 +11,57 @@
 
 ---
 
+## [0.2.3] - 2026-11-27
+
+### 新增（0.2.2-rc.5 → 0.2.3-alpha.2 全量断代分析）
+
+- **`dsh-version-docs-sync/references/rc5-to-alpha2-analysis.md`** —— 这段区间的完整分析：
+  三列落地证据表（rc.5 / α.1 / α.2 共 18 个探针）、56 篇新增官方指南按受众五类归类、
+  对本包自身的影响、可复核命令、未核实项。
+
+- **`dsh-plugin-peer-adapt`：新增 7 卡（`VD-022-023-08..14`），台账 60 → 67 卡**：
+
+  | 卡 | 内容 |
+  |---|---|
+  | 08 | **Cordis 4.x 七项 API 换代**：`ctx.root`→`ctx[Context.root]`、`Service.config`→`.metadata`、`resolveConfig`→`resolveIntercept`、`mergeIntercept`、`symbols.decorator`、inject 优先级反转、`isolate` 不回落 |
+  | 09 | 包导出面清理：七个包子路径删除（`/brand`×5、`/presentation`、`/search`）+ `rankByName` / `popupSelect.searchMode` |
+  | 10 | 客户端 UI 重组：`settings.plugins.tab` 与两包删除、session-status 迁包、jobs/subagent/forge 迁 session panel、**CSS Modules 类名 `_<local>_<hash>`→`<hash>_<local>`、`data-plugin-css`→`data-plugin`+`data-path`**、HMR `/plugins/events` 删除 |
+  | 11 | 工具面换代：`working_directory` 工具与包删除、subagent `cwd` 移除、`create_worktree`→`enter_worktree`、新增 `exit_worktree`、`cordis_inspect` 合并、`list_agents` 形状、office 三 skill→一 |
+  | 12 | 认证与连接默认收紧：WebServer 路由默认要求认证；DeepSeek 路由要求 `dsh-deepseek-auth` |
+  | 13 | PTC 换代：bootstrap 协议 v3、**Python PTC 整族删除**、Node PTC 默认 scoped REPL、输出截断语义 |
+  | 14 | 错误模型体系化：**`SkillError` + `SKILL_INVALID_DEFINITION`**（本包自己是 skill provider，属这一类）、工具错误码、`WEB_FETCH_*` |
+
+### 本轮最重要的方法论发现
+
+**官方指南目录名 ≠ 落地版本。** 56 篇新增指南分布在 `v0.2.2-rc.1…rc.5/` 目录下，
+但它们的**行为变更全部在 `0.2.3-alpha.1` 一次落地**（alpha.1 = master 四个月积累的跨线合并车）。
+实例：`ctx.root` 符号化的指南挂在 `v0.2.2-rc.2/cordis-root-and-intercept-metadata/`，
+而源码实测 α.1 才出现（rc.5 `symbols.root` 命中 0 → α.1 命中 3）。
+
+照目录名判「0.2.2-rc.2 就变了」会**误挡整条 0.2.2 线**——这条已写进卡 08 的证据栏与分析文档。
+
+### 路径更新（基线仓换代）
+
+- **11 个文件**里的 `dsh-repo` 路径全部改指完整克隆 `<ws>/deepseek-harness`（老线用同仓 tag
+  `dsh-v0.1.5-rc.2`，已无独立旧仓）。`anchor-map` 的 `old` 基线改为「同仓 tag」；
+  host-matrix 的 `OLD` 行同步；冻结副本的共同尾巴统一改写。
+- 旧浅克隆 `dsh-repo`（2.1 GB / 29 tag / shallow）**已删除**；其 5 个本地分支归档为
+  `dsh-docs-deliverables/_archive-dsh-repo-local/*.bundle`（164 MB，`git bundle verify` 通过），
+  唯一独有内容 = 本地修复 `fix/session-projection-row-containment`（另有 patch 存档）。
+
+### 自查
+
+- 闸：`verify-layout` OK（5 skills, v0.2.3, no drift, no absolute-path leaks）；
+  `check-anchor-map` OK（30 claims）
+- 卡片计数自洽：`§1..§9` 合计 = 文件内 `### VD-` 标题数 = **67**
+
+### 未做（照实记）
+
+- 56 篇指南未逐篇全读：已读并成卡 30 篇（口径见分析文档 §二），剩余 27 篇（CUA 6 / Forge 3 / 其它 18）
+  按 description 归类未读正文。
+- CUA / Forge 两族是否构成第三方插件断裂未判。
+- 我方 30+ 先例仓**未逐仓扫**影响面（命令已写入分析文档 §五）。
+
 ## [0.2.2] - 2026-11-27
 
 ### 新增

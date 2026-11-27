@@ -385,6 +385,30 @@ className: 'pb-dock-btn pb-dock-enable'   // ← pb-dock-enable 全仓零定义�
 在线自检（30 秒）：在宿主里打开出问题的那个面，DevTools 里 `document.querySelectorAll('style[id^="dsh-"]')` 看样式节点在不在 `head`；节点在 `head` 但控件仍裸 → 查类名（第 1 步）；节点根本不在 → 查因一/因二。
 
 
+
+## 4.6 选择器纪律（≥0.2.3-alpha.1 强制，实测定稿）
+
+0.2.3-alpha.1 换了客户端样式的**命名与挂载方式**，以类名/属性为锚的做法会集体失效：
+
+| 面 | ≤0.2.2-rc.5 | ≥0.2.3-alpha.1 | 实测 |
+|---|---|---|---|
+| CSS Modules 类名 | `_<local>_<hash>` | **`<hash>_<local>`** | 指南 `v0.2.2-rc.2/client-module-metadata` |
+| 生成样式元素属性 | `style[data-plugin-css]` | **`style[data-plugin][data-path]`** | `git grep -c data-plugin-css packages/client`：rc.5=4 → alpha.2=**0**；`data-path` alpha.2=**53** |
+| 样式归属 | 模块 factory 自己插 `<style>` | **renderer 在应用挂载时安装**（模块 `meta.stylesheets`，键=包内路径，描述符 `text(context)`） | `packages/client/ui-renderer/src/client/styles/document-styles.ts:168`；契约见该包 README:52 |
+
+**因此（对写设置面的插件直接相关）：**
+
+1. **禁止**用 `[class*="_header_"]`、`_<名字>_<哈希>` 这类生成类名做选择器——类名首位已从 local 变 hash。
+   改用 `data-*` 属性、`data-plugin` / `data-path`、或可访问角色（role/aria-*）。
+2. **禁止**用 `style[data-plugin-css]` 找自己的样式节点；改 `style[data-plugin="<你的包名>"]`。
+3. §4.4「样式全素三因」里"必须 `apply()` 期进 `document.head`"的**做法在 0.2.3 仍成立**（手写 CSS 串的场景），
+   但若你的 bundle 用新 `clientBundle` preset 并声明了 `meta.stylesheets`，**就不要再自己插 `<style>`**——
+   与 renderer 抢 DOM；旧 preset 的 style 也不会被 Modules 移除，禁用/热替换后样式残留到刷新。两种模式二选一，别混。
+4. `data-plugin` 的值是**所属包名**（不是插件 id、不是 entry id），拼错等于没匹配。
+
+> 复核：`git -C <ws>/deepseek-harness grep -c 'data-plugin-css' <tag> -- packages/client`
+> 与 `grep -n 'setAttribute' packages/client/ui-renderer/src/client/styles/document-styles.ts`。
+
 ## 5. 三道可执行闸（全部零依赖，可拷进任何仓）
 
 ### 5.1 样式类名完整性闸

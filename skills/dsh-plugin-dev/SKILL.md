@@ -1,8 +1,8 @@
 ---
 name: dsh-plugin-dev
-contentVersion: "0.2.1"
+contentVersion: "0.2.2"
 contentUpdated: "2026-11-27"
-contentNote: "宿主事实按 0.2.3-alpha.2（4b399c39a6d1）复核：设置面表补 0.2.1–0.2.3 三线、locale 锚点行号刷新 + 同目录硬约束、新增三条事故级禁则（内部包路径/Node 地板/alpha 枚举）"
+contentNote: "2026-11-27 二轮：新增 §4.6 选择器纪律（0.2.3 客户端 CSS 类名与样式属性换代）+ §7 第四条禁则；基线仓换为完整克隆（44 tag 非 shallow）"
 description: DSH（DeepSeek Harness）插件开发规范——文件结构/双半架构/host-client 声明分离/展示体系（client 卡片·槽位席位 slots·tab·DOM 主题令牌 --dsw-alias·渲染降级链）/家族节契约(family-tab)/10 语本地化（含 pt-BR）/判定语义四值档位与交付陷阱。凡在 mine-dsh-plugins 或等价仓新写或改造 DSH 插件（dsh.plugin.json、cordis.patch.yml、dsh.client.inject、ctx.slots、locales.ts、settings 表单面、卡片/面板展示）时用。跨版本装不上/换代适配 → 用 dsh-plugin-peer-adapt；沙箱运行 → dsh-host-farm。
 ---
 
@@ -31,7 +31,7 @@ description: DSH（DeepSeek Harness）插件开发规范——文件结构/双�
 
 ## 3. 设置面接线 5 铁律（`references/settings-surface-wiring.md`；新插件开工必读）
 
-> 症状索引：开关全禁 + 「只读挂载」文案 → §1.3；点了不生效 / 刷新丢失 → §1.5 + §2.1；分段钮/控件样式烂 → §4；star/跳过类按钮永久消失 → §5.3。
+> 症状索引：CSS 选择器全失效 / `style[data-plugin-css]` 查不到 → §4.6（0.2.3 换代）；开关全禁 + 「只读挂载」文案 → §1.3；点了不生效 / 刷新丢失 → §1.5 + §2.1；分段钮/控件样式烂 → §4；star/跳过类按钮永久消失 → §5.3。
 > **bundle 设置未挂载**（设置卡片整段不出现 / `data-slot-error` 空槽、console 有 `ReferenceError`）→ §7「bundle 漏模块」；**顺序调不动**（设置页拖不动、按键无效、卡片位置不对）→ §3 铁律 8。
 
 1. **`writable: false` 只能来自真实读取**——宿主 `get writable() { return true }` 恒可写；硬编码只读兜底会造出「宿主可写但 UI 全禁」的假只读，文案还会误导排查方向。
@@ -84,6 +84,7 @@ description: DSH（DeepSeek Harness）插件开发规范——文件结构/双�
 - ⛔ 「很多条/很长一段」的处理无上界、无失败半径、无终局态，且与后台填充/重依赖并存 → 六面不变量与面间冲突裁决见 `references/execution-scale-control.md`。
 - ⛔ **import 宿主内部包路径当公开契约**（0.2.3 线 47 处重组实证）：`packages/credentials/*`→`account/*`、`packages/experimental/*` 五 UI/推荐包转正到 `client/`·`interaction/`·`extensions/`、新增 `connector/` 域、`session/tool-working-directory` 与 `client/ui-settings-plugins`/`ui-settings-plugin-inventory` **删除**——只走 `ctx.*` 缝与公开 slot；确需内部包时按 peer-adapt VD-022-023-02 迁址并钉宿主上界。
 - ⛔ **把宿主 Node 地板当插件声明面**：0.2.3 起宿主 `engines.node = ^24.22.3 || >=26.13.1`（undici 安全修复驱动）——受影响的只有自托管/CI/源码检出/`DSH_RUNTIME_MODE=node` 载体；插件 `package.json` 不用改，但 CI 镜像与本地 Node 钉版必须跟（否则装不上宿主，也就装不上你的插件）。
+- ⛔ **用生成的 CSS Modules 类名或 `data-plugin-css` 做选择器**（≥0.2.3-alpha.1 换代）：类名从 `_<local>_<hash>` 变为 **`<hash>_<local>`**，样式属性从 `style[data-plugin-css]` 变为 **`style[data-plugin][data-path]`**（实测 `data-plugin-css` rc.5=4 → alpha.2=0，`data-path` alpha.2=53）→ 改锚 `data-*`/可访问角色；新 preset 下样式交给 renderer（`meta.stylesheets`），手插 `<style>` 会抢 DOM。详见 `references/settings-surface-wiring.md` §4.6。
 - ⛔ **枚举式 `engines.dsh` 漏 alpha 行**：闸门跨 0.2.2 全线 + 0.2.3 双 alpha 同一 blob（`2e4ca5736a77`，八 tag 连续），**α 车同样改变 runtime 字符串**——补 `0.2.3-alpha.1/alpha.2` 行，caret `^0.2.2-alpha.1` 或 `>=0.1.0-rc.8 <0.3.0-0` 免动。
 
 ## 参考分片

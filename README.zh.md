@@ -23,7 +23,7 @@ bundle 行挂载 `src/index.js`，向 `skills/` 注册 bundled SkillProvider。�
 | 技能 | 一句话 |
 |---|---|
 | `dsh-plugin-dev` | 文件结构、双半架构、家族节契约、9 语本地化、判定语义 |
-| `dsh-plugin-peer-adapt` | 症状路由表 → 十线 60 张变化卡、D/V/G 门禁、我方 32 仓适配判例 |
+| `dsh-plugin-peer-adapt` | 症状路由表 → 十线 67 张变化卡、D/V/G 门禁、我方 32 仓适配判例 |
 | `dsh-plugin-release` | awesome 投稿流程、npm registry/dist-tag 纪律、stale-build 三层防线 |
 | `dsh-host-internals` | 12 篇宿主子系统解读摘要 + 100 条 @0.2.0 重锚源码指针 + 0.2.3 包级漂移对照 |
 | `dsh-version-docs-sync` | **上游发版后同步入口**：一条命令对接 cwd 内 harness git 仓，出「哪份文档/skill 的哪段要改」的更新计划（16 个面 / `--check` 可当 CI 门） |

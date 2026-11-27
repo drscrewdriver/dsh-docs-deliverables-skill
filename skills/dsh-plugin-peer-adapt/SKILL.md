@@ -1,14 +1,14 @@
 ---
 name: dsh-plugin-peer-adapt
-contentVersion: "0.2.2"
+contentVersion: "0.2.3"
 contentUpdated: "2026-11-27"
-contentNote: "2026-11-27 增补 0.2.2 / 0.2.3 两线（§8/§9 十三卡）；同日由同步工具 dsh-version-docs-sync 首跑抓出 alpha.1 三处漏项并补 VD-022-023-07（ctx.root 符号化 / primitives rankByName 移除 / slot +17−2）"
+contentNote: "2026-11-27 二轮：把 0.2.3-alpha.1 一次落地的 56 篇官方指南归并为 7 卡（Cordis 4.x 七项 API 换代 / 包导出清理 / 客户端 UI 重组含 CSS 类名换代 / 工具面换代 / 认证收紧 / PTC / 错误模型）→ 67 卡，基线仓换为完整克隆"
 description: DSH 插件跨版本适配主技能——同时支持 0.1.0-rc.8 / 0.1.1 / 0.1.2 / 0.1.5 / 0.1.6 / 0.1.7 / 0.2.0 / 0.2.1 / 0.2.2 / 0.2.3 十线宿主（闸门存在 engines.dsh 优先的换代：≤0.2.1-alpha.3 纯 peer，≥0.2.1-alpha.4 engines.dsh 独裁；闸门 blob 2e4ca5736a77 自 0.2.2 全线跨到 0.2.3 双 alpha）。凡涉及：配置面适配（cordis Config schema/schemastery/volatile/settings 表单）、老线装不上/被拒载、installSection is not a function、设置卡不派发、卡片头有但表单空白、改值不热生效、语言包不生效、peer range 怎么写、engines.dsh 拒载、requirements 字段改名、宿主换代适配（compat-0.2.0 类）、devDeps 假绿、双清单/tag 门禁、跨线发版核对、write 不再要求先 read / FS_NOT_OBSERVED 消失 / apply_patch 工具突然出现、签名块不显示 / rawText 分流、useAnchoredPosition is not a function、拒答 CONTENT_REFUSED、搜索 provider 自动选、EBADENGINE、import 宿主内部包路径断、会话 JSONL 跨版本读空——一律先查本技能症状路由表。与 dsh-host-farm（沙箱操作）、cordis-plugin-development（宿主一方 authoring）互补不重叠。
 ---
 
 # DSH 插件跨版本适配（peer-adapt）
 
-> 用法（context7 式三段）：**①症状在本页路由表命中 VD-ID → ②到 `references/version-delta-ledger.md` 取完整卡（≤20 行/卡）→ ③可选：拿卡内锚点 grep 宿主源码现场核验**（**探针基线 = `<ws>/deepseek-harness`**：完整克隆，44 个 `dsh-v*` tag（0.1.0-rc.7 ～ 0.2.3-alpha.2），非 shallow——各线探针直接 `git show|rev-parse|ls-tree <tag>`；零改动实证树可 `git worktree add <dir> <tag>`。⚠ 旧的 `<ws>/dsh-repo` 是 **shallow 浅克隆**（29 tag、无 0.2.0 线），会让「找不到该 blob/tag」变成假阴性，**不要再用它下结论**；辅证 `<ws>/.harness-017rc2-wt`@0.1.7-rc.2；`<ws>`=本知识库所在工作区根，基线清单见 `maintenance/skill-anchor-map.yaml` meta.baselines，缺口计算跑 `dsh-version-docs-sync`）。
+> 用法（context7 式三段）：**①症状在本页路由表命中 VD-ID → ②到 `references/version-delta-ledger.md` 取完整卡（≤20 行/卡）→ ③可选：拿卡内锚点 grep 宿主源码现场核验**（**探针基线 = `<ws>/deepseek-harness`**：完整克隆，44 个 `dsh-v*` tag（0.1.0-rc.7 ～ 0.2.3-alpha.2），非 shallow——各线探针直接 `git show|rev-parse|ls-tree <tag>`；零改动实证树可 `git worktree add <dir> <tag>`。老线（0.1.5-rc.2）也在这个仓里（`git show dsh-v0.1.5-rc.2:<path>`）——原独立旧仓 `dsh-repo` 是 shallow 浅克隆，会给出「找不到该 blob/tag」的假阴性，**已删除**；辅证 `<ws>/.harness-017rc2-wt`@0.1.7-rc.2；`<ws>`=本知识库所在工作区根，基线清单见 `maintenance/skill-anchor-map.yaml` meta.baselines，缺口计算跑 `dsh-version-docs-sync`）。
 > 实证纪律：一切结论三态标注 VERIFIED/FARM/PENDING；原文档冻结，本技能为修订版唯一出口。
 
 ## 症状路由表（症状词 → VD-ID）
@@ -79,8 +79,15 @@ description: DSH 插件跨版本适配主技能——同时支持 0.1.0-rc.8 / 0
 | `ctx.root` 读到 undefined / `ctx.root.loader` 抛错 | VD-022-023-07 | ≥0.2.3-alpha.1 根上下文改符号键：`ctx.root` → `ctx[Context.root]`（旧宿主上反向不兼容，需版本分支） |
 | `rankByName is not a function` / primitives 工具函数消失 | VD-022-023-07 | ≥0.2.3-alpha.1 删 `rankByName`（新增 `MarqueeText`/`useHoverMarquee`）；要旧逻辑就仓内内联 |
 | 设置页插件自定义 tab 消失且不报错 | VD-022-023-07 | ≥0.2.3-alpha.1 `settings.plugins.tab` 槽从目录删除（0.1.2–0.1.6 gen-2 遗留） |
+| `cannot get property "root" without inject` / `Service.config is not defined` / 注入值被静默覆盖 | VD-022-023-08 | ≥0.2.3-alpha.1 **Cordis 4.x 七项 API 换代**（ctx.root/Service.config/resolveIntercept/mergeIntercept/symbols.decorator/inject 优先级/isolate 回落） |
+| `Cannot find module '@deepseek-ai/dsh-llm/brand'` / `rankByName is not a function` / `popupSelect` 的 `searchMode` 无效 | VD-022-023-09 | ≥0.2.3-alpha.1 删七个包子路径；标识类型改 `import type` 自 `/types` |
+| CSS 选择器全失效（`_header_` 类名）/ `style[data-plugin-css]` 查不到 / HMR 事件流 404 | VD-022-023-10 | ≥0.2.3-alpha.1 类名 `<hash>_<local>`、属性 `data-plugin`+`data-path`；`settings.plugins.tab` 与两包删除；jobs/subagent/forge 迁 session panel |
+| 模型调 `working_directory` 报 unknown tool / `create_worktree` 消失 / `list_agents` 形状变了 | VD-022-023-11 | ≥0.2.3-alpha.1 工具与包删除、subagent `cwd` 移除、新增 `exit_worktree`、`list_agents` 返 `{capacity,agents}` |
+| Web 路由突然 401 / DeepSeek 请求要求装 `dsh-deepseek-auth` | VD-022-023-12 | ≥0.2.3-alpha.1 WebServer 路由默认要求认证；DeepSeek 路由要求新认证插件 |
+| 自定义 PTC bootstrap 协议不匹配 / Python PTC 导入失败 | VD-022-023-13 | ≥0.2.3-alpha.1 bootstrap 协议 v3、Python PTC 整族删除、Node PTC 默认 scoped REPL |
+| `instanceof TypeError` 分支失效 / 工具失败读不到错误码 | VD-022-023-14 | ≥0.2.3-alpha.1 skills provider 抛 `SkillError`+`SKILL_INVALID_DEFINITION`；工具/web 错误码分类化 |
 
-完整卡与 PENDING 项 → `references/version-delta-ledger.md`（**60 卡**，含 §7 0.2.0→0.2.1、§8 0.2.1→0.2.2、§9 0.2.2→0.2.3 各十/六/七卡）。未命中症状：Grep 台账文件症状列。
+完整卡与 PENDING 项 → `references/version-delta-ledger.md`（**67 卡**，含 §7 0.2.0→0.2.1、§8 0.2.1→0.2.2、§9 0.2.2→0.2.3 各十/六/十四卡）。未命中症状：Grep 台账文件症状列。
 
 ## 核心定论（已裁决，不得与旧文档混读）
 
@@ -100,7 +107,7 @@ description: DSH 插件跨版本适配主技能——同时支持 0.1.0-rc.8 / 0
 
 ## 参考分片（按需加载，勿全读）
 
-- `references/version-delta-ledger.md` — 60 变化卡（本技能核心数据）
+- `references/version-delta-ledger.md` — 67 变化卡（本技能核心数据）
 - `references/host-matrix.yaml` — 十线×5 列矩阵 + git tag 探针取证
 - `references/gate-checklist.md` — D1-D11/V1-V6/G1-G6/T 门禁 42 条（分级已按裁决重标）
 - `references/settings-registration-migration.md` — installSection 迁移 549 行全篇（三代定性+处方）

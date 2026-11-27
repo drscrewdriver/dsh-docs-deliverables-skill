@@ -1,10 +1,10 @@
-> 溯源｜本计划核心交付（定稿 2026-10-11；2026-10-17 增补 §7；2026-11-27 增补 §8/§9 与 §9 补遗卡 → **60 卡**：VERIFIED 54 / FARM 2 / PENDING 4 / UNVERIFIED 0）。与旧文档冲突时以本台账+源码为准；farm 级结论自带共享格假满足警示。
+> 溯源｜本计划核心交付（定稿 2026-10-11；2026-10-17 增补 §7；2026-11-27 增补 §8/§9、§9 补遗卡、以及把 0.2.3-alpha.1 落地的 **56 篇官方指南**归并为 8 卡 → **68 卡**：VERIFIED 62 / FARM 2 / PENDING 4 / UNVERIFIED 0）。与旧文档冲突时以本台账+源码为准；farm 级结论自带共享格假满足警示。
 
 # A. version-delta-ledger —— DSH 宿主跨线变化点台账（草案 v0.1）
 
 > 组织方式：按六个线间迁移分节，**一变化一卡**；稳定 ID `VD-<from>-<to>-<序>`；卡头即症状词。
 > 检测点一律 **typeof / inject 探测**，禁止读宿主版本号（10 号手册:9-10 铁律）。
-> 基线坐标：MAIN=`deepseek-harness`(0.2.0-rc.2) / AUX=`.harness-017rc2-wt`(0.1.7-rc.2) / OLD=`dsh-repo`(0.1.5-rc.2)。
+> 基线坐标：MAIN=`deepseek-harness`(0.2.0-rc.2) / AUX=`.harness-017rc2-wt`(0.1.7-rc.2) / OLD=`<ws>/deepseek-harness`@dsh-v0.1.5-rc.2。
 > 探针方式：MAIN 为 git 仓、含 26 个 `dsh-v*` tag，故 0.1.0-rc.8…0.2.1-alpha.1 六线均可 `git grep -l` 取**文件数**做源码级断代（下表简称「tag 探针」）。
 > 证据等级：`VERIFIED`=三基线或 tag 探针源码锚定；`FARM`=仅六线 farm 实测（**共享格≠某线能力，外来 peer hoist 假满足**）；`PENDING`=有反证/两说并存待裁决；`UNVERIFIED`=文档口径未核到。
 
@@ -777,6 +777,92 @@
 
 ---
 
+### VD-022-023-08 · Cordis 4.x 内部 API 换代（症状：`cannot get property "root" without inject` / `Service.config is not defined` / 服务拦截不生效）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | **0.2.3-alpha.1** 起 `vendor/cordis` 换成上游 **Cordis 4.0.0-rc.12**（rc.5=4.1.0 → alpha.2=4.2.0-alpha.1，但源码换代在 alpha.1 已发生）。**七项破坏性变更**：①`ctx.root` 属性删除 → `ctx[Context.root]`（`Context.root` 是类上的 symbol）；②`Service.config` → `Service.metadata`；③`[Service.resolveConfig](base?, head?)` → `[Service.resolveIntercept]()`（无参）；④`Symbol.for('cordis.metadata')` 改键 `symbols.decorator`；⑤`Config.merge` 钩子不再被调用 → 改 `[Service.mergeIntercept](...values)`；⑥对象式 `inject` 声明的元数据降为**最低优先级**（此前高于 `ctx.intercept()`，现在被覆盖）；⑦`ctx.isolate(name)` 不再回落到外层插件注入的同名服务（读取抛 `cannot get property "<name>" without inject`）。附：`ctx.parallel()` 失败抛 `AggregateError`（message 带事件名），未激活即被 dispose 的 fiber 收敛到 `FiberState.DISPOSED` |
+| 断裂面 | **宿主内部 API 级**。闸门不换挡（blob `2e4ca5736a77` 照旧）→ 闸门**不会**拦下这类插件，装载成功、运行期才炸。TypeScript 侧 `ctx.root`/`Service.config`/`Service.resolveConfig` 编译即断；纯 JS 侧静默拿 `undefined` |
+| 运行时症状 | `cannot get property "root" without inject`；`ctx.root` 为 undefined → `ctx.root.loader` 抛 `Cannot read properties of undefined`；自定义 Service 的拦截配置读不到（`Service.config` undefined）；`inject` 与 `ctx.intercept()` 优先级反转导致**注入值被静默覆盖**；`isolate` 作用域内服务解析失败 |
+| 检测点代码 | `grep -rn "ctx\.root\b" src/`、`grep -rn "Service\.config\b\|resolveConfig\|Symbol\.for('cordis.metadata')" src/`。JS 无 import 时可 `ctx[Symbol.for('cordis.root')]` |
+| 兜底处方 | ①改 `ctx[Context.root]`（`import { Context } from '@deepseek-ai/cordis'` 作为值导入）；②Service 子类把 `declare [Service.config]` → `declare [Service.metadata]`、`[Service.resolveConfig]()` → `[Service.resolveIntercept]()`，base/head 参数改为在 `inject` 声明 base + `ctx.intercept()` 加覆盖；③`symbols.metadata` → `symbols.decorator`；④`Config.merge` 移到 `[Service.mergeIntercept]`；⑤依赖 `inject` 压过 `ctx.intercept()` 的地方改为在该插件 ctx 上显式 `ctx.intercept()`；⑥`isolate(name)` 内需要外层服务就在隔离上下文里自行提供。**这一整套需要版本分支**（老宿主没有符号键），或者直接把上界钉到 `<0.2.3-alpha.1` 走双版本包 |
+| 证据 | VERIFIED：`git grep -c` 逐 tag 实测（rc.5 / α.1）——`symbols.root`: 0→3；`Service.config`: 1→0；`Service.metadata`: 0→1；`Service.resolveConfig`: 1→0；`Service.resolveIntercept`: 0→2；`mergeIntercept`: 0→5；`symbols.decorator`: 0→1。服务类符号定义见 `vendor/cordis/src/service.ts:26,28,86,99`；AggregateError 见 `vendor/cordis/src/events.ts:199`。官方指南 `docs/upgrade-guide/v0.2.2-rc.2/cordis-root-and-intercept-metadata/`（**目录名 ≠ 落地版本**，落地在 alpha.1） |
+| 先例仓 | 任何读 `ctx.root` 的插件（rc.5 时 17 个宿主包用它，alpha.2 只剩 `extensions/cordis-host-runner`）；任何自定义 `Service` 子类并声明 intercept 类型的插件；任何用 `@Inject()` 装饰器的插件 |
+
+### VD-022-023-09 · 包导出面清理（症状：`Cannot find module '@deepseek-ai/dsh-llm/brand'` / `rankByName is not a function` / `popupSelect` 的 `searchMode` 无效）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | **0.2.3-alpha.1** 删除**七个**包子路径：`dsh-{commands,browser-use,computer-use,jobs,llm}/brand`、`dsh-tools/presentation`、`dsh-file-reference-local/search`。标识（branded）类型的**类型**导入迁到同包 `/types`；运行时构造器 `commands`/`jobs`/`llm` 可从包根导入，browser/computer 的 provider 名构造器改为 `brandString<ProviderName>(value)`（需直接依赖 `@deepseek-ai/dsh-brand`）。同时 `ui-primitives` 不再导出 `rankByName`（相关逻辑迁 `shared-search-filter`），`popupSelect` 命令不再接受 `searchMode` |
+| 断裂面 | 构建期解析失败（子路径消失）/ 运行期 `undefined`（具名导出消失）。`tsc` 能过是因为 devDeps 仍是老包 |
+| 运行时症状 | `Cannot find module '@deepseek-ai/dsh-xxx/brand'`；`rankByName is not a function`；`popupSelect({ searchMode })` 静默忽略 |
+| 检测点代码 | `grep -rn "dsh-\(commands\|browser-use\|computer-use\|jobs\|llm\)/brand\|dsh-tools/presentation\|file-reference-local/search\|rankByName\|searchMode" src/` |
+| 兜底处方 | 按表迁址：`/brand` → `/types`（**只能 `import type`**，`/types` 不含运行时值）；构造器按上面三类分别取；`rankByName` 需要在仓内内联（纯函数工具，不是契约） |
+| 证据 | VERIFIED：alpha.2 对七个旧子路径的引用文件数全为 **0**；`grep -c rankByName ui-primitives/src/index.ts` rc.5=有 / alpha.2=0。官方指南 `v0.2.2-rc.1|rc.2/package-export-cleanup/`、`v0.2.2-rc.2/shared-search-filter/`（同 VD-022-023-07 的 `rankByName` 条，本卡给完整替代表） |
+| 先例仓 | 引用宿主包具名导出做类型约束或工具复用的插件 |
+
+### VD-022-023-10 · 客户端 UI 面重组（症状：设置页自带 tab 消失 / 会话头部按钮不见了 / CSS 选择器全失效 / HMR 事件流 404）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | **0.2.3-alpha.1** 一批客户端面变化：①**`settings.plugins.tab` 槽 + `dsh-client-ui-settings-plugins` + `dsh-client-ui-settings-plugin-inventory` 两个包删除**（Settings→内置插件页取消，Settings→插件 改开 Plugins 页；`settings.section` 条目仍进 Settings，且在 Plugins 页对应 bundle 行/页也出现）；②`session-status` 的 `useSessionStatus` 等迁到 `dsh-client-ui-session-status`；③jobs/subagents/forge change-requests 从 **Session 头部与右侧栏迁到 session panel 席位**；④渲染 Conversation 的客户端插件需以 **conversation facet** 保留；⑤**客户端 CSS Modules 类名换代**：`_<local>_<hash>` → `<hash>_<local>`；`style[data-plugin-css]` → `style[data-plugin][data-path]`；⑥bundle 注册可带 `meta.stylesheets`（按包内路径为键、`text(context)` 描述符），factory **不再自己插 `<style>`**；静态库多一个 `__$dsh_client_module_manifest` 导出；⑦`dsh-client-hmr` 删除 `GET /plugins/events` 与 `EVENTS_ENDPOINT` |
+| 断裂面 | 槽/包删除 = **静默无渲染**（最阴）；CSS 类名与属性换代 = 以选择器为锚的 e2e/用户脚本**全假阴性**；factory 仍手插 `<style>` 在新 preset 下会与 renderer 抢 DOM（旧 preset 的 style 也不会被 Modules 移除，禁用/热替换后样式残留到刷新） |
+| 运行时症状 | 设置页自定义 tab 整段消失不报错；会话头部/右侧栏的业务入口消失；`[class*="_header_"]` 一类选择器匹配不到；`style[data-plugin-css]` 查不到节点 |
+| 检测点代码 | `grep -rn "settings\.plugins\.tab\|ui-settings-plugins\|ui-settings-plugin-inventory\|data-plugin-css\|class\*="_" src/ tests/`；`grep -rn "plugins/events\|EVENTS_ENDPOINT" src/` |
+| 兜底处方 | ①`settings.plugins.tab` 贡献迁到 `settings.section` 页或 Plugins 页槽（如 `plugins.bundle.config`）；`settings.section` 页若需离开 Settings（如启动 Session 后）要自己 navigate（在 Plugins 页上 `close()` 只回上一视图）；②选择器改用 `data-*` 属性或可访问角色；③用匹配的 `clientBundle` preset 重建 bundle，样式交给 renderer（`context.asset()` 解析资源），并把 `engines.dsh` 下界设到本版本 |
+| 证据 | VERIFIED：槽目录 `key:` 条目 rc.5=116 / alpha.2=131（`settings.plugins.tab` 在 rc.5 有、alpha.2 无）；`git grep -c data-plugin-css packages/client` rc.5=4 → alpha.2=**0**，`data-path` alpha.2=**53**；renderer 属性写入见 `packages/client/ui-renderer/src/client/styles/document-styles.ts:168`，契约说明见该包 README:52。指南 `v0.2.2-rc.2/client-module-metadata|session-status-package`、`v0.2.2-rc.3/settings-section-plugins-page|session-panel-entries|session-retain-conversation-facet|client-hmr-plugin-events-stream` |
+| 先例仓 | 任何在设置页挂自定义 tab 的插件；任何用 CSS Modules 类名或 `data-plugin-css` 做选择器的插件/e2e；依赖 HMR 事件流的开发工具 |
+
+### VD-022-023-11 · 模型工具面换代（症状：模型调 `working_directory` 报 unknown tool / `create_worktree` 消失 / `list_agents` 返回值形状变了）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | **0.2.3-alpha.1**：①**`working_directory` 工具与其包 `dsh-tool-working-directory` 删除**，`dsh-base`/`dsh-sdk-minimal` 不再挂该行；②subagent 与 `subagent_oar` 的 **`cwd` 参数删除**（子代理在调用方 workspace 启动）；③新增 **`exit_worktree()`**，`create_worktree` 工具删除 → **`enter_worktree({name})` 兼任创建与进入**；④`cordis_inspect` 合并 `cordis_inspect_list`/`cordis_inspect_query`；⑤`list_agents` 返回 **`{capacity, agents}`** 而非裸数组；⑥`office-docx/pptx/xlsx` 三 skill 删除 → 单个 `office`；⑦`ctx.sessionQuery.inspectSession` 删除；⑧Session 目录只能经 Host 操作变更（`enter_worktree`/`exit_worktree`/forge 面板/SDK `setWorkingDirectory`），每次记为 `workspace-root/change` 事件 |
+| 断裂面 | 行为级 + API 级混合：**prompt / skill / 评测集里提到这些工具或参数的全部对不上**；profile/patch 里仍写 `tool-working-directory` 行会在加载期报 `patch: entry not found`；解析 `workspace-root/change` 的工具是新事件 |
+| 运行时症状 | 模型调用旧工具名得到 `unknown tool "working_directory"`；`create_worktree` 不存在；按裸数组消费 `list_agents` 的代码 `agents.length` 为 undefined |
+| 检测点代码 | `grep -rn "working_directory\|create_worktree\|cordis_inspect_list\|cordis_inspect_query\|inspectSession\|tool-working-directory" src/ prompts/ skills/` |
+| 兜底处方 | ①prompt/skill 里把 `working_directory({cd})` 换成会话目录相对/绝对路径 + `bash`/`pwsh` 的 `workdir`；读目录用 user context 的 `Current working directory:` 行；②删掉 profile/patch 里的 `tool-working-directory` 行与依赖；③`create_worktree` → `enter_worktree({name})`，离开用 `exit_worktree()`；④`cwd` 参数移除，子目录写进任务描述（Host 自己要换启动目录用 `ctx.subagents.start({cwd})`）；⑤`list_agents` 消费改 `result.agents` |
+| 证据 | VERIFIED：`git grep -c` 逐 tag（rc.5 / α.1）——`working_directory`: 31→6；`create_worktree`: 23→**0**；`exit_worktree`: 0→16；`cordis_inspect_list`: 18→9；`inspectSession`: 17→9；`office-docx`: 46→2。指南 `v0.2.2-rc.3/working-directory-tool-removed|create-worktree-tool-merged|cordis-inspect-tool`、`v0.2.2-rc.5/list-agents-capacity|office-single-skill|session-query-inspect-session-removed|compaction-summary-preview` |
+| 先例仓 | 带自定义 prompt/技能说明的插件；编排 subagent 的插件；依赖 `create_worktree`/`working_directory` 的自动化脚本 |
+
+### VD-022-023-12 · 认证与连接默认收紧（症状：Web 路由突然 401 / DeepSeek 请求失败要求装新插件）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | **0.2.3-alpha.1**：①**WebServer 路由默认要求认证**（此前默认放行），默认 Token 登录移入 Provider（`connection-page-peer` 指南）；②DeepSeek 模型路由与 web provider **要求新的 `dsh-deepseek-auth` 插件**（`ctx.deepseekAuth` 缝的实体），`llm-deepseek-*` 不再自己取认证态 |
+| 断裂面 | 部署/集成面：依赖"内网直连不用认证"的自建部署会 401；直接对接 DeepSeek 的插件若绕过新插件取 key，行为改变 |
+| 运行时症状 | 本机/内网访问 webserver 路由返回 401；DeepSeek 模型调用报缺少认证提供方 |
+| 检测点代码 | `grep -rn "dsh-deepseek-auth\|deepseekAuth\|token\b" src/`；部署面查 profile 是否挂 `deepseek-auth` 行 |
+| 兜底处方 | 自建部署显式配置认证或调整路由策略；DeepSeek 集成改从 `ctx.deepseekAuth` 取认证（base 组合默认挂载） |
+| 证据 | VERIFIED（按指南 + 缝表）：`docs/capability-seams.md:766` 有 `ctx.deepseekAuth` 服务行（alpha.2）；指南 `v0.2.2-rc.2/connection-page-peer`、`v0.2.2-rc.3/deepseek-request-auth`。⚠ 路由默认值的**具体配置键未逐行核**，引用时按「默认收紧」表述 |
+| 先例仓 | 自托管部署；DeepSeek 集成类插件 |
+
+### VD-022-023-13 · PTC 执行面换代（症状：自定义 PTC bootstrap 报协议版本 / Python PTC 导入失败 / Node PTC 执行模型变了）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | **0.2.3-alpha.1**：①PTC bootstrap **协议升到 v3**（自定义 bootstrap 必须改）；②**Python PTC 运行时整族删除**（包、外部 provider、SDK renderer、Python 专用绑定 API）；③Node PTC 默认 **persistent-in-memory + scoped REPL**（除非 `replScoped: false`）；④PTC 展示输出溢出改为**截断但继续执行**；⑤TS PTC 通过 `inspect` 展示选中值并返回有序文本+图像；⑥MCP 图像块以 attachment 引用传进 PTC 程序（`Image` 值） |
+| 断裂面 | 只有做 PTC 的插件相关；闸门不拦 |
+| 运行时症状 | 自定义 bootstrap 版本不匹配；`@deepseek-ai/dsh-ptc-runtime-python*` 导入失败；原先按 per-call 函数执行假设写的 PTC 代码状态残留 |
+| 检测点代码 | `grep -rn "ptc-runtime-python\|protocolVersion\|replScoped" src/` |
+| 兜底处方 | bootstrap 按 v3 改写；Python PTC 使用者迁回 TypeScript PTC 或自管运行时；scoped REPL 行为差异按 `replScoped` 显式选择 |
+| 证据 | VERIFIED：`packages/experimental/ptc-runtime-python` 在 alpha.2 不存在（rc.5 有）；指南 `v0.2.2-rc.1/ptc-bootstrap-protocol|ptc-inspect-output|ptc-scoped-repl-default`、`v0.2.2-rc.2/python-ptc-removal`、`v0.2.2-rc.3/ptc-mcp-image-values|ptc-output-limit`、`v0.2.2-rc.5/ptc-default-scoped-repl` |
+| 先例仓 | 做 PTC / 代码执行类集成的插件 |
+
+### VD-022-023-14 · 错误模型体系化：`SkillError` + 工具错误码（症状：`instanceof TypeError` 分支失效 / 工具失败读不到错误码）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | **0.2.3-alpha.1**：①`ctx.skills` 的所有 provider 校验失败从 `TypeError`/`Error` 改为 **`SkillError` + 错误码 `SKILL_INVALID_DEFINITION`**，并新增 `src/error.ts`，`SkillError`/`SkillErrorCode` 成为包具名导出；②实验性/钩子插件工具失败记录错误码（`NativeError`/`OarFailure`/`Sta…`）；③`bash`/`pwsh` 对未宣告的 `sandbox_permissions` 与 `run_in_background` 报 `ToolArgsError`；④本地 HTTP fetch 传输失败抛分类化的 **`WEB_FETCH_*`** 码（不再 `WEB_PROVIDER_*`） |
+| 断裂面 | **按错误类型/错误码分类的插件**：`catch (e) { if (e instanceof TypeError) … }` 静默走 else；按旧码前缀匹配的分类逻辑失配 |
+| 运行时症状 | 技能 provider 校验错误不再被识别为"类型错误"分支；工具失败分类统计漏计；web fetch 错误分类表对不上 |
+| 检测点代码 | `grep -rn "instanceof TypeError\|WEB_PROVIDER_\|SkillError\|SKILL_INVALID_DEFINITION" src/` |
+| 兜底处方 | 分类改 `e instanceof SkillError` 或 `e.code === 'SKILL_INVALID_DEFINITION'`（**本知识库自己是 skill provider 插件，属这一类**，见下）；web 错误按 `WEB_FETCH_*` 前缀分支，或同时兼容新旧前缀 |
+| 证据 | VERIFIED：`git grep -c SkillError`（rc.5 / α.1）7→**64**；`SKILL_INVALID_DEFINITION` 0→**32**；`packages/skill/skill/src/error.ts` 为 alpha.2 新增文件。指南 `v0.2.2-rc.1/web-fetch-transport-error-codes`、`v0.2.2-rc.2/experimental-tool-error-codes|shell-fs-tool-error-codes` |
+| 先例仓 | **`dsh-docs-deliverables-skill` 本身**（用 `ctx.skills.registerProvider` 供技能）；任何 skill provider 插件；任何按工具错误码分类的观测插件 |
+
+---
+
 ## 附：症状词 → VD-ID 路由候选表（供 SKILL.md 首屏，症状词做首词）
 
 | 症状词（用户/日志原话形态） | 首选 VD-ID | 备选 |
@@ -837,6 +923,13 @@
 | ctx.root 读到 undefined / ctx.root.loader 抛错 / 权限与 profile 解析失效 | VD-022-023-07 | — |
 | rankByName is not a function（primitives 工具函数消失） | VD-022-023-07 | VD-021-022-01 |
 | 设置页插件自定义 tab 消失且无报错（settings.plugins.tab 已删） | VD-022-023-07 | VD-016-017-02 |
+| `cannot get property "root" without inject` / `Service.config is not defined` / 注入值被静默覆盖 | VD-022-023-08 | VD-022-023-07 |
+| `Cannot find module '@deepseek-ai/dsh-llm/brand'` / `popupSelect` 的 searchMode 无效 | VD-022-023-09 | VD-022-023-07 |
+| CSS 选择器全失效（`_header_` 类名）/ `style[data-plugin-css]` 查不到 / HMR 事件流 404 | VD-022-023-10 | VD-022-023-07 |
+| 模型调 `working_directory` 报 unknown tool / `create_worktree` 消失 / `list_agents` 形状变了 | VD-022-023-11 | — |
+| Web 路由突然 401 / DeepSeek 请求要求装新插件 | VD-022-023-12 | — |
+| 自定义 PTC bootstrap 协议不匹配 / Python PTC 导入失败 | VD-022-023-13 | — |
+| `instanceof TypeError` 分支失效 / 工具失败读不到错误码 | VD-022-023-14 | — |
 
 ---
 
@@ -852,8 +945,8 @@
 | §6 0.1.7→0.2.0 | 8 | 5 | 1 | 2 | 0 |
 | §7 0.2.0→0.2.1（含线内断代） | 10 | 10 | 0 | 0 | 0 |
 | §8 0.2.1→0.2.2（含线内断代） | 6 | 6 | 0 | 0 | 0 |
-| §9 0.2.2→0.2.3（alpha.1 重组 + alpha.2 收尾 + 补遗） | 7 | 7 | 0 | 0 | 0 |
-| **合计** | **60** | **54** | **2** | **4** | **0** |
+| §9 0.2.2→0.2.3（alpha.1 重组 + alpha.2 收尾 + 补遗 + 五十六篇指南归并） | 14 | 14 | 0 | 0 | 0 |
+| **合计** | **67** | **61** | **2** | **4** | **0** |
 
 > 说明：VD-016-017-07（bind 面 `update`→`mutate`/+`dispose`）已并入 VD-016-017-03 的迁移公式条目；VD-011-012-02b 为补号卡。
 > 等级取卡内**最高可用级**（同卡内若部分 PENDING 已在字段栏注明，不因局部待证降级）。

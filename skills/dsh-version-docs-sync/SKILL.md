@@ -35,7 +35,7 @@ node <本技能目录>/scripts/sync.mjs
 
 | 项 | 判据 | 本工作区的实际值 |
 |---|---|---|
-| harness git 仓 | 有 `.git` 且 `package.json` 的 `name` 含 `dsh-root`（或含 `packages/boot/app-boot/src/plugin-compatibility.ts`）；优先级 **非 shallow > tag 多 > 路径短** | `deepseek-harness`（完整克隆，44 tag）；旧 `dsh-repo` 是 shallow 29 tag，会被自动排后 |
+| harness git 仓 | 有 `.git` 且 `package.json` 的 `name` 含 `dsh-root`（或含 `packages/boot/app-boot/src/plugin-compatibility.ts`）；优先级 **非 shallow > tag 多 > 路径短** | `deepseek-harness`（完整克隆，44 tag）；shallow 仓会被自动排后 |
 | 技能侧输出 | 目录名 `dsh-docs-deliverables-skill`，备份/扫描副本（`backup`/`_bak`/`review-scan`/`副本`…）排最后 | `mine-dsh-plugins/dsh-docs-deliverables-skill` |
 | 数据层输出 | 目录名 `dsh-docs-deliverables`（`source-analysis/v*` 即「已登记版本事实」） | `mine-dsh-plugins/dsh-docs-deliverables` |
 | 已部署副本 | `~/.agents/skills`（存在才算） | 存在 |
@@ -57,7 +57,7 @@ node <本技能目录>/scripts/sync.mjs
 
 **这是本工具自己踩过的坑，写进来当反面教材：**
 
-1. 起初工作区的 git 仓是 `dsh-repo`——一个 **shallow 浅克隆**（29 个 tag，且完全没有 0.2.0 线）。
+1. 起初工作区的 git 仓是一个 **shallow 浅克隆**（29 个 tag，且完全没有 0.2.0 线）。
 2. 用它对 `deepseek-harness` 目录做核对，结论是「命中最多 3/9」「3 个文件在本仓历史里都不存在」
    → 据此判定「这是伪基线，不知道是哪一版」。
 3. 换成 **完整克隆**（44 tag、非 shallow）再核对：**9/9 命中 `dsh-v0.2.0-rc.2`** ——

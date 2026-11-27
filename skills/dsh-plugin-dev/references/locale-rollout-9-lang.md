@@ -1,4 +1,4 @@
-> 溯源｜`_locale_rollout_spec`（9 语真源，取代四语规范 03/FILE-STRUCTURE 语言行）的冻结副本（2026-10-11），**2026-11-18 扩为 10 语真源（+ pt-BR）**；**2026-11-27 对 0.2.3-alpha.2（`4b399c39a6d1`）重核宿主事实段**。文件名中的 `9-lang` 为历史命名，内容以本页为准。核验宿主基准：0.2.3-alpha.2(实证树) / 0.2.0-rc.2(MAIN deepseek-harness) + 0.1.7-rc.2(AUX .harness-017rc2-wt) + 0.1.5-rc.2(OLD dsh-repo)。三态断言台账见 `.agents/plans/skill-drafts/assertions-ledger-improve.md`；锚点唯一闸见 `.agents/prd/skill-anchor-map.yaml`。原文档冻结不改，本副本为 skill 唯一出口。
+> 溯源｜`_locale_rollout_spec`（9 语真源，取代四语规范 03/FILE-STRUCTURE 语言行）的冻结副本（2026-10-11），**2026-11-18 扩为 10 语真源（+ pt-BR）**；**2026-11-27 对 0.2.3-alpha.2（`4b399c39a6d1`）重核宿主事实段**。文件名中的 `9-lang` 为历史命名，内容以本页为准。核验宿主基准：0.2.3-alpha.2(实证树) / 0.2.0-rc.2(MAIN deepseek-harness) + 0.1.7-rc.2(AUX .harness-017rc2-wt) + 0.1.5-rc.2(OLD <ws>/deepseek-harness@dsh-v0.1.5-rc.2)。三态断言台账见 `.agents/plans/skill-drafts/assertions-ledger-improve.md`；锚点唯一闸见 `.agents/prd/skill-anchor-map.yaml`。原文档冻结不改，本副本为 skill 唯一出口。
 
 # Canonical multi-language locale rollout spec (VERIFIED, 10 languages)
 
