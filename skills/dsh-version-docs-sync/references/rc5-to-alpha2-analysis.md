@@ -6,8 +6,8 @@
 
 ## 一句话结论
 
-**`0.2.3-alpha.1` 是 master 四个月积累的跨线合并车**：`docs/upgrade-guide/` 从 145 篇涨到 **201 篇（+56）**，
-而这 +56 篇**全部在 alpha.1 一次落地**（alpha.2 只跟 1 篇 Node 指南 + 三个注释）。所以这段区间的真实形态是：
+**`0.2.3-alpha.1` 是从 master 出的跨线合并车（积累期约两周，指南实测 2026-11-06 ～ 11-20 陆续进树）**：`docs/upgrade-guide/` 从 145 篇涨到 **201 篇（+56 = 55 + 1）**，
+而其中 **55 篇在 alpha.1 落地**，**剩 1 篇（`node-24-22-3`）在 alpha.2**（alpha.2 同时带三个注释口径统一 + 构建工具变更）。所以这段区间的真实形态是：
 
 - **闸门零换挡**（blob `2e4ca5736a77` 八 tag 连续）→ 装载判据没变
 - **但插件作者面对的内部 API、包路径、客户端 CSS、模型工具面全部换代** → 这才是要写成卡的部分
@@ -101,7 +101,7 @@
 ```bash
 R=<ws>/deepseek-harness
 
-# 指南增量（应 145 → 201，且 56 篇里 55 篇在 alpha.1 落地）
+# 指南增量（应 145 → 201：alpha.1 +55 / alpha.2 +1）
 git -C $R ls-tree -r --name-only dsh-v0.2.2-rc.5 -- docs/upgrade-guide | grep -c 'guide\.md$'
 git -C $R ls-tree -r --name-only dsh-v0.2.3-alpha.2 -- docs/upgrade-guide | grep -c 'guide\.md$'
 
