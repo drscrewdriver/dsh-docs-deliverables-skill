@@ -180,7 +180,115 @@ const discoverOutputs = (ws) => {
   }
 }
 
+/* ───────────── ②b 非 git 快照核对（常见陷阱：源码树不是 git 仓） ─────────────
+ * 本工作区同时存在两种「harness 源码」：
+ *   - dsh-repo            有 .git、29 个 tag → 唯一能做 tag 间 diff 的
+ *   - deepseek-harness    无 .git、无根 package.json、缺 docs/ 与 packages/boot/
+ *                         → 部分源码快照，**只能当引用坐标，不能当 diff 基线**
+ * 而文档长期把后者写成「MAIN 基线 @0.2.0-rc.2」。所以这里做一个诚实的核对：
+ * 拿快照里的文件 hash 去问 git「它到底像哪个 tag」，并找出「任何一个提交里都不存在」的 blob
+ * （= 本地手改或来自未拉取的分支）。结论不许猜。
+ */
+
+const SNAPSHOT_MARKERS = ['pnpm-workspace.yaml']
+
+const isHarnessSnapshot = (dir) =>
+  !fs.existsSync(path.join(dir, '.git'))
+  && SNAPSHOT_MARKERS.every((m) => fs.existsSync(path.join(dir, m)))
+  && fs.existsSync(path.join(dir, 'packages'))
+  && fs.existsSync(path.join(dir, 'vendor'))
+
+const discoverSnapshots = (ws, explicit) => {
+  if (explicit === 'off') return []
+  if (explicit !== undefined) {
+    const abs = path.resolve(ws, explicit)
+    return fs.existsSync(abs) ? [abs] : []
+  }
+  const hits = walkDirs(ws, 4).filter(isHarnessSnapshot)
+  return hits.sort((a, b) => a.length - b.length)
+}
+
+const hashFile = (abs) => {
+  const r = spawnSync('git', ['hash-object', abs], { encoding: 'utf8' })
+  return r.status === 0 ? r.stdout.trim() : undefined
+}
+
+// 判断某 blob 是否出现在仓库历史里（该路径下）。找不到 = 本地改动或未拉取分支。
+const blobInHistory = (repo, blob, p) => {
+  const r = spawnSync('git', ['-C', repo, 'log', '--all', '--find-object', blob, '--format=%h', '--', p],
+    { encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 })
+  return r.status === 0 && r.stdout.trim() !== ''
+}
+
+const probeSnapshot = (repo, snapDir, tags, versionFromDocs) => {
+  const candidates = []
+  for (const surface of SURFACES) {
+    if (surface.tree !== undefined || surface.paths === undefined) continue
+    for (const p of surface.paths) candidates.push(p)
+  }
+  // 高价值样本优先：闸门/会话格式/设置面/cordis/primitives
+  const PRIORITY = ['gate', 'session-format', 'settings', 'cordis-root', 'primitives', 'locale', 'errors']
+  const ordered = []
+  for (const id of PRIORITY) {
+    const s = SURFACES.find((x) => x.id === id)
+    if (s?.paths !== undefined) for (const p of s.paths) ordered.push(p)
+  }
+  for (const p of candidates) if (!ordered.includes(p)) ordered.push(p)
+
+  const readable = []
+  for (const p of ordered) {
+    const abs = path.join(snapDir, p)
+    if (!fs.existsSync(abs) || !fs.statSync(abs).isFile()) continue
+    const blob = hashFile(abs)
+    if (blob !== undefined) readable.push({ p, abs, blob })
+    if (readable.length >= 12) break
+  }
+  if (readable.length === 0) {
+    return { dir: snapDir, sampled: 0, note: '快照里没有任何受监视面的文件可读（可能是极旧版本或裁剪过多）' }
+  }
+
+  const scored = []
+  for (const tag of tags) {
+    let hit = 0
+    for (const f of readable) if (blob(repo, tag, f.p) === f.blob) hit += 1
+    if (hit > 0) scored.push({ tag, hit })
+  }
+  scored.sort((a, b) => b.hit - a.hit || cmpVer(parseVer(tagToVer(b.tag)), parseVer(tagToVer(a.tag))))
+
+  // 「任何提交里都不存在」的样本 → 本地改动 / 非上游内容
+  const unknown = []
+  for (const f of readable.slice(0, 5)) {
+    if (!blobInHistory(repo, f.blob, f.p)) unknown.push(f.p)
+  }
+
+  const claimedTag = versionFromDocs === undefined ? undefined : `dsh-v${versionFromDocs}`
+  const claimedTagExists = claimedTag === undefined ? undefined : tags.includes(claimedTag)
+
+  return {
+    dir: snapDir,
+    sampled: readable.length,
+    claimedTagExists,
+    repoTags: tags.length,
+    best: scored.slice(0, 3),
+    exact: scored.length > 0 && scored[0].hit === readable.length ? scored[0].tag : undefined,
+    unknown,
+    unknownChecked: Math.min(5, readable.length),
+    claimedByDocs: versionFromDocs,
+    samples: readable.map((f) => f.p),
+  }
+}
+
 /* ────────────────── ③ 已登记版本（基线） ────────────────── */
+
+// 从技能仓 anchor-map 里读文档声称的 MAIN 基线版本（用来和快照实际内容对账）
+const plan_claimedBaseline = (outputs) => {
+  if (outputs.skillRepo === undefined) return undefined
+  const f = path.join(outputs.skillRepo, 'maintenance', 'skill-anchor-map.yaml')
+  if (!fs.existsSync(f)) return undefined
+  const text = fs.readFileSync(f, 'utf8')
+  const hit = /main:\s*\{[^}]*?version:\s*([0-9][\w.-]*)/.exec(text)
+  return hit === null ? undefined : hit[1]
+}
 
 const registeredTags = (repo, outputs) => {
   const tags = new Set()
@@ -571,6 +679,44 @@ const renderText = (plan) => {
     P()
   }
 
+  if (plan.snapshots !== undefined && plan.snapshots.length > 0) {
+    P('### ①b 非 git 快照核对（源码树 ≠ git 仓）')
+    P()
+    P('工作区里这些目录**长得像 harness 源码但没有 `.git`**——不能做 tag 间 diff，只能当引用坐标。')
+    P('拿文件 hash 去问「它实际像哪个 tag」，结论如下（**不猜**）：')
+    P()
+    for (const sn of plan.snapshots) {
+      P(`**\`${sn.dir}\`**`)
+      P()
+      if (sn.sampled === 0) { P(`- ${sn.note}`); P(); continue }
+      const claimNote = sn.claimedByDocs === undefined
+        ? ''
+        : sn.claimedTagExists === false
+          ? `；文档声称基线 = \`${sn.claimedByDocs}\`，但**本仓没有该 tag**（只拉了 ${sn.repoTags} 个）→ 该声称无法在此验证`
+          : `；文档声称基线 = \`${sn.claimedByDocs}\``
+      P(`- 抽样 ${sn.sampled} 个受监视面文件${claimNote}`)
+      if (sn.best !== undefined && sn.best.length > 0) {
+        P(`- 哈希命中：${sn.best.map((b) => `\`${tagToVer(b.tag)}\` ${b.hit}/${sn.sampled}`).join('　')}`)
+      } else {
+        P('- 哈希命中：**没有任何 tag** —— 与所有已拉取的版本都不同')
+      }
+      if (sn.exact !== undefined) {
+        P(`- ✅ 完整命中 \`${tagToVer(sn.exact)}\`：这是一份干净的该版本导出`)
+      } else if (sn.best !== undefined && sn.best.length > 0) {
+        P('- ⚠ **不是任何单一 tag 的完整导出**（只有部分文件命中）——混合树或裁剪树；引用其内容时必须标明实际命中情况，不能当版本事实')
+      }
+      if (sn.unknown !== undefined && sn.unknown.length > 0) {
+        P(`- ⚠ ${sn.unknown.length}/${sn.unknownChecked} 个抽样文件的 blob **在本仓已拉取的提交里找不到**——本地手改、裁剪，或来自未拉取的分支/浅克隆（三者现象相同，**不要直接断定是手改**）：`)
+        for (const u of sn.unknown) P(`  - \`${u}\``)
+      } else if (sn.unknownChecked !== undefined && sn.unknownChecked > 0) {
+        P(`- ✅ 抽查 ${sn.unknownChecked} 个文件全部能在本仓历史里追到 blob（说明是本仓某个状态，只是不落在任何 tag 上）`)
+      }
+      P()
+    }
+    P('处置：diff 一律用上表 ① 的 git 仓；快照只在「要指线下代码坐标」时用，且引用时注明它不是 tag。')
+    P()
+  }
+
   const changed = plan.surfaces.filter((s) => s.changed)
   const untouched = plan.surfaces.filter((s) => !s.changed)
   P('## ② 变化面（按严重度）')
@@ -713,6 +859,10 @@ const main = () => {
 
   const surfaces = SURFACES.map((s) => evalSurface(repoDir, s, baseline, target))
 
+  // 快照核对（不影响 diff，只回答「工作区里那个非 git 的 harness 目录算什么」）
+  const snapshots = discoverSnapshots(ws, arg('snapshot', undefined))
+    .map((dir) => probeSnapshot(repoDir, dir, versions, plan_claimedBaseline(outputs)))
+
   const plan = {
     generatedAt: new Date().toISOString().replace('T', ' ').slice(0, 19),
     workspace: ws,
@@ -724,6 +874,7 @@ const main = () => {
     target,
     gap,
     surfaces,
+    snapshots,
     fails: FAILS.slice(),
   }
 

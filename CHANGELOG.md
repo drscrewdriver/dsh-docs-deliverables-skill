@@ -31,6 +31,28 @@
   - 附 `references/outputs-registry.md`：三个输出面的**文件级职责表**（哪个文件管哪个面、
     改它的触发条件、提交纪律），是 `SURFACES[].outputs` 的人读镜像。
 
+### 修正（伪基线：`deepseek-harness` 目录不是 git 仓）
+
+用户问「E:\test\rewrite-agently\deepseek-harness 不是这里吗？」——查证结论：**是源码，但不是 git 仓**，
+而文档长期把它写成「MAIN 基线 @0.2.0-rc.2 / git:true」，这是错的。
+
+实测（2026-11-27，`dsh-version-docs-sync` 新增的 ①b 段自动产出）：
+- 该目录**无 `.git`**、**无根 `package.json`**、缺 `docs/`、`.agents/`、`packages/boot/`、`packages/connector/`
+  （53 个 packages 分组 vs 完整树 61），183 MB —— 是**部分源码快照**
+- 抽样 9 个受监视面文件做 blob hash：最好命中 `0.2.1-rc.3/rc.4/rc.5` 各 **3/9**，
+  **不落在任何单一 tag 上**；5 个抽样中 **3 个 blob 在本仓已拉取历史里都找不到**
+  （浅克隆/未拉取分支/手改三者现象相同，按纪律不硬判）
+- `dsh-study-docs/deepseek-harness` 同理：命中 `0.1.0-rc.7` 8/12，5/5 blob 能在历史里追到
+
+落盘：
+- `sync.mjs` 新增 ②b 快照发现与核对（`--snapshot off|<dir>`）：按内容认快照、逐 tag 算命中率、
+  `git log --all --find-object` 查「本仓见过吗」；**部分命中就说部分命中，找不到 tag 就说无法验证**
+- `skill-anchor-map.yaml`：`main` 基线改写为 `git: false` + 实测命中情况；新增 `main-git`（`<ws>/dsh-repo`，29 tag，
+  唯一可做 tag 间 diff 的基线）；头部基准注释同步
+- `dsh-plugin-peer-adapt` SKILL 用法行：探针基线改指 `<ws>/dsh-repo`，并显式警告别拿 `deepseek-harness` 做版本判据
+- `dsh-host-internals` SKILL 代际声明：标注该目录「无 .git、内容跨 0.2.1-rc.x、不落在任何 tag，仅作引用坐标」
+- `dsh-version-docs-sync` SKILL 新增 §2b「它会告发伪基线」
+
 ### 修正（工具首跑即抓出人工复核的三处漏项）
 
 - **`dsh-plugin-peer-adapt`**：新增 **`VD-022-023-07`**「0.2.3-alpha.1 三处断裂面补遗」——
