@@ -15,11 +15,12 @@
 # 2026-10-31 追加 dsh-0.2.1-rc.5（契约精化车，PR #7572，2026-10-29）卡片与探针行：reasoning body slot 契约换代——**新增必填 `rawText: string` + `text` 语义反转**（原始输出→Chat 处理后展示文本），`ReasoningContentInput` 不再 extends `ReasoningBodyOwnerProps`；闸门/capability-seams/slot key 集合/vendor/settings 核心/持久化 零 diff；官方指南 1 篇（`v0.2.1-rc.4/reasoning-body-props/`）；** 0.2.1 线尾版从 rc.4 推进至 rc.5**（master tip 仍为 0.2.2-alpha.2，与 rc.5 并行分叉）。
 # 2026-11-05 追加 dsh-0.2.2-alpha.3（功能交付段，`05b1cae8db`，2026-11-03，npm `alpha` 标现指此版）：a.2→a.3 树级 2315 files +87k/−27k；闸门/slot/持久化/设置核心**零 diff**；缝 +6/−3（新 `ctx.sessionLogDeepSeek`）；+3 新包（ui-context-menu/ui-file-actions/fs-patch）；指南 +17 篇；**行为 breaking ×1：`fs-observation-policy` 默认关（write/edit 不再强制先 read）+ apply_patch 进门**；SDK `onUserQuestion` 返值加宽（+`{cancelled}`）、`RunResult.finishReason`、Schedule 类型面重写、cordis `EntryTree.write()`删除→`commit(change)`；`next` 标已指 0.2.2-rc.1（`66491b05e3`）。**未建卡不入矩阵——0.2.2 线插件适配策略待全量缝隙分析后裁定**。
 # 2026-11-06 追加 dsh-0.2.2-rc.1（`66491b05e3`，2026-11-04，PR #7870）：纯版本 bump，387 package.json 零代码面变化；**npm `latest` 已从 0.2.1-rc.5 切换至此版，0.2.2 线接掌稳定通道**；功能面即 alpha.3；枚举式清单需单列 `0.2.2-rc.1` 行，caret 免动。
+# 2026-11-27 追加 0.2.2 线 rc.2..rc.5 与 0.2.3 双 alpha 卡片：rc.2 = 大重构车（primitives 删 useAnchoredPosition、capability-seams 8 面重排、桌面 cookie 清扫）；rc.4 = 新错误码 CONTENT_REFUSED + 拒答轮先 yield usage；rc.5 = 搜索默认值翻转（按模型路由自动选）+ latest 切此版；0.2.3-alpha.1 = 跨线重组车（Node 地板 ^24.22.3||>=26.13.1、包结构 47 处重组、seams +10 加性、persistence 五类 event SHA 重算、新槽 conversation.chat.aside）；0.2.3-alpha.2 = 收尾车（packages 3 文件仅注释、Node 迁移指南落地、master tip 与本 tag 同 commit）。闸门 blob 2e4ca5736a77 八 tag 连续。⚠ 14 键探针串本轮未复跑（口径命令未归档），下列新线的 probe 列一律记 PENDING，只写 blob/文件级可复核事实。
 
 meta:
   generated_for: skill-drafts (单一真源三件套 B)
   baselines:
-    MAIN: <ws>/deepseek-harness      # 0.2.0-rc.2，git 仓，含 dsh-v0.2.1-alpha.1..5/rc.1..rc.5 全 tag + dsh-v0.2.2-alpha.2 + alpha.3 + rc.1（= master tip 66491b05e3，2026-11-06 补拉；0.2.2 线无 alpha.1；0.2.1/0.2.2 线探针用 git show|grep <tag>）
+    MAIN: <ws>/deepseek-harness      # 0.2.0-rc.2 基线树，git 仓含 0.2.1 线全 tag + dsh-v0.2.2-alpha.2/alpha.3/rc.1..rc.5 + dsh-v0.2.3-alpha.1/alpha.2（2026-11-27 补拉；0.2.3 实证树可 git worktree add <dir> 4b399c39a6d1；各线探针用 git show|grep <tag>）
     AUX:  <ws>/.harness-017rc2-wt    # 0.1.7-rc.2
     OLD:  <ws>/dsh-repo              # 0.1.5-rc.2（文档口径为 0.1.5-rc.3 线）
     # <ws> = 本知识库所在工作区根目录（可移植占位）
@@ -366,10 +367,125 @@ lines:
       anchors: ["source-analysis/v0.2.1-rc.5/CHANGELOG.md"]
     note: "契约精化车，指南 1 篇（目录 `v0.2.1-rc.4/reasoning-body-props/`，按迁移源命名——同 rc.3 「New Session」惯例，非目标版本目录）。命中才动：不注入 `conversation.chat.reasoning.body` 的插件代码零改动；注入且需**含签名块的原始全文**（签名审计/字数含签名/原文复制/二次翻译源）必须切 `rawText`（助手仅处理 `<signature>`，非签名形态 text===rawText、`**`/`<thinking>` 正则不受影响，2026-10-31 重核）；曾依赖 `ReasoningContentInput extends ReasoningBodyOwnerProps` 做泛型约束 → 拆开显式声明；严格 props schema（zod strict 类）将 `rawText` 加入白名单。闸门/seams/持久化零变化，rc.1..rc.4 全部自查项原样适用；commit 数浅克隆 graft 下不可考（同 0.2.2-alpha.2 处理）"
 
+  - id: dsh-0.2.2-rc.2
+    generation: 3
+    inherits_from: dsh-0.2.1-rc.5
+    settings_registration_api:
+      value: "零断代：settings 核心 / 闸门两文件与 rc.1 同 blob；本车变化在客户端 primitives 导出面与 seams 命名"
+      marked: VERIFIED
+      anchors: ["git diff --stat dsh-v0.2.2-rc.1 dsh-v0.2.2-rc.2 -- packages/boot/app-boot/src/plugin-compatibility.ts", "VD-021-022-04"]
+    client_card_seat:
+      value: "slot-catalog 至 rc.5 零 diff（无槽增删改名）"
+      marked: VERIFIED
+      anchors: ["VD-020-021-03", "VD-021-022-04"]
+    host_settings_page:
+      value: "有；未断代"
+      marked: VERIFIED
+    gate_peer_range_semantics:
+      value: "engines.dsh 时代延续（同一 blob 2e4ca5736a77）；runtime 字符串 `0.2.2-rc.2`，caret `^0.2.2-alpha.1` 命中；**枚举式清单缺 rc.2 行即拒载**"
+      marked: VERIFIED
+      anchors: ["VD-021-022-06"]
+    key_package_names:
+      value: "primitives 删 `useAnchoredPosition`（保留 useDismissOnOutsidePointer / Icon*）；seams：officeToPdf→officeKit、新 ctx.mcpManager、deepseekAccount seam→service、agent-team→packages/team 语义收缩、web provider 去 exa/perplexity；包 +6/−5；桌面启动清扫 dsh-auth-* 前缀 cookie"
+      marked: VERIFIED
+      anchors: ["git show dsh-v0.2.2-rc.1:packages/client/ui-primitives/src/index.ts", "git show dsh-v0.2.2-rc.2:docs/capability-seams.md", "VD-021-022-01", "VD-021-022-04", "VD-021-022-05"]
+    note: "**删除边界 = rc.2**（指南目录名 `v0.2.2-alpha.2/css-anchored-menus/` 只表示变更所属版本）——照指南抄 peer 上界会误挡仍兼容的 alpha.2 / alpha.3 / rc.1 三个宿主"
+
+  - id: dsh-0.2.2-rc.4
+    generation: 3
+    inherits_from: dsh-0.2.2-rc.2
+    settings_registration_api:
+      value: "零断代（闸门 / settings src 与 rc.3 同 blob）"
+      marked: VERIFIED
+      anchors: ["VD-021-022-02"]
+    client_card_seat:
+      value: "slot 零 diff"
+      marked: VERIFIED
+    host_settings_page:
+      value: "有；未断代"
+      marked: VERIFIED
+    gate_peer_range_semantics:
+      value: "engines.dsh 时代延续（同一 blob）；runtime `0.2.2-rc.4`，同三元组；枚举需 rc.4 行"
+      marked: VERIFIED
+      anchors: ["VD-021-022-06"]
+    key_package_names:
+      value: "新错误码 `CONTENT_REFUSED`（DeepSeek stop_reason=refusal 独立成码，无 retryChoice、不进默认重试集）+ 拒答轮改为**先 yield usage 再 throw**（按 usage 计费方开始统计到拒答轮）"
+      marked: VERIFIED
+      anchors: ["git show dsh-v0.2.2-rc.3:packages/llm/llm/src/error.ts（命中 0）vs rc.4（命中 1）", "VD-021-022-02"]
+
+  - id: dsh-0.2.2-rc.5
+    generation: 3
+    inherits_from: dsh-0.2.2-rc.4
+    settings_registration_api:
+      value: "零断代；设置页文案面变：`providerLegacy` 8 语改名（旧版→服务端搜索）+ 新键 `searchAutoHint`"
+      marked: VERIFIED
+      anchors: ["VD-021-022-03"]
+    client_card_seat:
+      value: "slot 零 diff"
+      marked: VERIFIED
+    host_settings_page:
+      value: "有；未断代（文案面变更影响以设置页文案为锚的 e2e）"
+      marked: VERIFIED
+    gate_peer_range_semantics:
+      value: "engines.dsh 时代延续（同一 blob）；runtime `0.2.2-rc.5` = **npm latest/next**；枚举需 rc.5 行"
+      marked: VERIFIED
+      anchors: ["VD-021-022-06"]
+    key_package_names:
+      value: "搜索默认值翻转：base 组合删 `searchProvider: deepseek-search-api`，dsh-web 按模型路由自动选（DeepSeek 路由走 deepseek-official 服务端搜索，追加 `web/deepseek-search-llm-request` 事件）；`WebSearchRequest` 新增可选 `llmProvider`（不传 = 旧行为）"
+      marked: VERIFIED
+      anchors: ["git show dsh-v0.2.2-rc.4:packages/bundle/base/cordis.patch.yml | grep -c searchProvider = 1 vs rc.5 = 0", "VD-021-022-03"]
+
+  - id: dsh-0.2.3-alpha.1
+    generation: 3
+    inherits_from: dsh-0.2.2-rc.5
+    settings_registration_api:
+      value: "零断代：settings 核心 / 闸门两文件跨线同 blob；本车变化在包结构、seams 与宿主运行时地板"
+      marked: VERIFIED
+      anchors: ["git rev-parse dsh-v0.2.3-alpha.1:packages/boot/app-boot/src/plugin-compatibility.ts = 2e4ca5736a77", "VD-022-023-06"]
+    client_card_seat:
+      value: "slot-catalog 换 blob（617b47fe2f29→499e54817fd3）：**+`conversation.chat.aside`**（single/session，transcript 旁 occupant，发布 `--dsh-chat-aside-gutter`）+ context-menu keyDomain 新占 `reference.addToChat`（官方 occupant client-ui-reference）；无删改名"
+      marked: VERIFIED
+      anchors: ["grep -n conversation.chat.aside packages/extensions/cordis-client-runner/src/client/slot-catalog.ts（:221/:258）", "VD-022-023-04"]
+    host_settings_page:
+      value: "有；未断代（无 locale 键改名实测）"
+      marked: VERIFIED
+    gate_peer_range_semantics:
+      value: "engines.dsh 时代延续（八 tag 同一 blob）；runtime `0.2.3-alpha.1`，**α 车同样换 runtime 字符串**——枚举式清单必须加 alpha.1 行，caret `^0.2.2-alpha.1` / 有界 `<0.3.0-0` 天然命中"
+      marked: VERIFIED
+      anchors: ["VD-022-023-06"]
+    key_package_names:
+      value: "Node 地板 `^24.22.3 || >=26.13.1`（宿主部署面）；包结构 47 处重组（新 connector/ 域 9 包、experimental 五包转正、credentials→account/{deepseek-account,deepseek-auth}、host/authentication-{token,desktop}；删 tool-working-directory / ui-settings-plugins / ui-settings-plugin-inventory）；10 条加性新缝（deepseekAuth/cliAccounts/connectorAccounts/cuaPrograms/sessionStatus/upstreamSkills/mcpAccounts/mcpClientHost/remoteConnection/connection.authentication）；persistence-catalog 五类 event SHA 重算"
+      marked: VERIFIED
+      anchors: ["git show dsh-v0.2.3-alpha.1:package.json（engines）", "docs/capability-seams.md:766 ctx.deepseekAuth", "VD-022-023-01", "VD-022-023-02", "VD-022-023-03", "VD-022-023-05"]
+    note: "47 处包级变动只打**import 宿主内部包路径**的插件；走公开 `ctx.*` 缝的零动作。官方 Node 迁移指南挂在 `docs/upgrade-guide/v0.2.3-alpha.1/node-24-22-3/` 但 **alpha.2 才落地**（目录名 = 变更所属版本惯例的又一例）"
+
+  - id: dsh-0.2.3-alpha.2
+    generation: 3
+    inherits_from: dsh-0.2.3-alpha.1
+    settings_registration_api:
+      value: "与 alpha.1 逐项同（闸门 / seams / persistence / error 全同 blob）；packages 实质仅 3 文件且全为 v8-ignore 注释口径统一，零行为变化"
+      marked: VERIFIED
+      anchors: ["git diff dsh-v0.2.3-alpha.1 dsh-v0.2.3-alpha.2 -- packages/（3 文件，全注释）", "VD-022-023-06"]
+    client_card_seat:
+      value: "slot 零 diff（与 alpha.1 同 blob 499e54817fd3）"
+      marked: VERIFIED
+    host_settings_page:
+      value: "有；零变化"
+      marked: VERIFIED
+    gate_peer_range_semantics:
+      value: "engines.dsh 时代延续（第 8 个连续同 blob tag）；runtime `0.2.3-alpha.2` = **npm alpha 标现值**、master tip 同 commit；枚举需补 alpha.2 行"
+      marked: VERIFIED
+      anchors: ["VD-022-023-06"]
+    key_package_names:
+      value: "0 增 / 0 删 / 0 改名；+1 官方迁移指南（201 篇）；CI / 桌面白名单小改（工程面）"
+      marked: VERIFIED
+      anchors: ["git ls-tree -r --name-only dsh-v0.2.3-alpha.2 -- docs/upgrade-guide | grep -c 'guide.md$' = 201"]
+    note: "收尾车：判据与 alpha.1 完全一致，可直接按 alpha.1 结论适配"
+
   - id: dsh-future
     generation: unknown
     placeholder: true
-    status_note: "0.2.2-rc.1（`66491b05e3`，2026-11-04，**现 npm `latest`**，从 0.2.1-rc.5 切换至此）已发——纯 bump 387 package.json，功能面即 alpha.3。**0.2.2 线正式接掌稳定通道**。闸门/slot/持久化零 diff；行为 breaking 仅 fs-observation-policy 默认关（VD-020-021-10）；未建独立卡/不入矩阵——跟进 0.2.2 线前仍需全量缝隙分析后按仓裁定；枚举式清单加 `0.2.2-rc.1` 行，caret `^0.2.2-alpha.1` 免动；0.2.1 线尾版 rc.5；自有插件侧 rc.5 适配 23/23 仓已完成（2026-10-31）"
+    status_note: "**2026-11-27 更新**：`latest`/`next` = 0.2.2-rc.5，`alpha` = 0.2.3-alpha.2（同日双车：alpha.1 → alpha.2 收尾）。0.2.2 线已全线建卡（rc.2/rc.4/rc.5 见上）；0.2.3 线双 alpha 建卡，**下一版（rc/0.3.0）仍为 TBD**——跟进前按本矩阵 probe_metric 重跑探针，禁止据旧版 peer-only 铁律或 master 在研树写白名单"
     settings_registration_api:
       value: "TBD —— 唯一合法判据是重新跑探针：installSection / settingsScope / configForms / volatile / evaluatePluginCompatibility 五面文件数"
       marked: UNVERIFIED

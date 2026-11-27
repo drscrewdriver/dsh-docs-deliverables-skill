@@ -1,4 +1,4 @@
-> 溯源｜`_locale_rollout_spec`（9 语真源，取代四语规范 03/FILE-STRUCTURE 语言行）的冻结副本（2026-10-11），**2026-11-18 扩为 10 语真源（+ pt-BR）**。文件名中的 `9-lang` 为历史命名，内容以本页为准。核验宿主基准：0.2.0-rc.2(MAIN deepseek-harness) + 0.1.7-rc.2(AUX .harness-017rc2-wt) + 0.1.5-rc.2(OLD dsh-repo)。三态断言台账见 `.agents/plans/skill-drafts/assertions-ledger-improve.md`；锚点唯一闸见 `.agents/prd/skill-anchor-map.yaml`。原文档冻结不改，本副本为 skill 唯一出口。
+> 溯源｜`_locale_rollout_spec`（9 语真源，取代四语规范 03/FILE-STRUCTURE 语言行）的冻结副本（2026-10-11），**2026-11-18 扩为 10 语真源（+ pt-BR）**；**2026-11-27 对 0.2.3-alpha.2（`4b399c39a6d1`）重核宿主事实段**。文件名中的 `9-lang` 为历史命名，内容以本页为准。核验宿主基准：0.2.3-alpha.2(实证树) / 0.2.0-rc.2(MAIN deepseek-harness) + 0.1.7-rc.2(AUX .harness-017rc2-wt) + 0.1.5-rc.2(OLD dsh-repo)。三态断言台账见 `.agents/plans/skill-drafts/assertions-ledger-improve.md`；锚点唯一闸见 `.agents/prd/skill-anchor-map.yaml`。原文档冻结不改，本副本为 skill 唯一出口。
 
 # Canonical multi-language locale rollout spec (VERIFIED, 10 languages)
 
@@ -17,9 +17,16 @@ Verified against host source:
   if absent the whole `locale/` dir is ignored. Each `<lang>.json` → `meta.title` / `meta.description`,
   each (if present) MUST be a non-empty string or it throws into the card `error`. Files resolved via
   `<pkg>/locale/<name>.json`, so `exports` MUST map `./locale/*.json`.
+  **（2026-11-27 @0.2.3-alpha.2 复核，行号已漂移：`dictionariesOf()` :124-137 / en.json 读取 :179）**
+  - :128 资源拼法 = `<specifier>/locale/<file>.json`；:130-131 文件名必须是语言 id；
+  - :133 重复 language id → 抛 `duplicates locale`；
+  - **:134-135 硬约束（易漏）**：每个 `<lang>.json` 解析出的真实路径必须与 `en.json` **同目录**，否则抛
+    `must share the English locale directory`——即 `exports` 里 `./locale/*.json` 的目标目录必须真的是
+    `<pkg>/locale/`（别用 `dist/locale` 之类分叉目录，宿主按 specifier 解析后再比对目录）。
 
-## HOST LANGUAGE REALITY (2026-11-19 实测 app.asar — 决定为什么是这 10 语)
-- `@deepseek-ai/dsh-client-locale`: `LOCALE_IDS = ['zh','en']` (`locale-settings.ts:15`) — 宿主 UI 目前只能切这两种。
+## HOST LANGUAGE REALITY (2026-11-19 实测 app.asar；2026-11-27 @0.2.3-alpha.2 源码复核未变 — 决定为什么是这 10 语)
+- `@deepseek-ai/dsh-client-locale`: `LOCALE_IDS = ['zh','en']` (`locale-settings.ts:15`) — 宿主 UI 目前只能切这两种（0.2.3-alpha.2 仍是这两项）。
+- 宿主实发语集唯一真源 = `scripts/shipped-locales.ts:2` `SHIPPED_LOCALE_IDS = ['en','zh','ja','es','fr','de','ru','pt']`（8 语，**无 it/ko**）——`client/locale/tests/apply.client.spec.ts:159` 用它断言语言选择器选项集。
 - `BUILT_IN_LOCALE_METADATA = { zh:{label:'中文', fallback:'en'}, en:{label:'English'} }` — 回落链 zh→en。
 - 宿主包内 `locale/` 资源目录实发 8 语：de en es fr ja **pt** ru zh。**无 it、无 ko。**
 - 推论①：`pt` 是宿主资源集里唯一长期被插件族 9 语门禁遗漏的语言 → 补 pt 是向官方生态对齐，不是扩边。

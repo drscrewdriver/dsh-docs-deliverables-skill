@@ -1,4 +1,4 @@
-> 溯源｜本计划核心交付（定稿 2026-10-11，2026-10-17 增补 §7 至 7 卡）。44 卡 VERIFIED38/FARM2/PENDING4。与旧文档冲突时以本台账+源码为准；farm 级结论自带共享格假满足警示。
+> 溯源｜本计划核心交付（定稿 2026-10-11；2026-10-17 增补 §7；2026-11-27 增补 §8/§9 → **59 卡**：VERIFIED 53 / FARM 2 / PENDING 4 / UNVERIFIED 0）。与旧文档冲突时以本台账+源码为准；farm 级结论自带共享格假满足警示。
 
 # A. version-delta-ledger —— DSH 宿主跨线变化点台账（草案 v0.1）
 
@@ -607,6 +607,158 @@
 
 ---
 
+## §8 0.2.1 → 0.2.2（含线内 alpha.2..rc.5 断代；逐版数据层见 `<ws>/mine-dsh-plugins/dsh-docs-deliverables/source-analysis/v0.2.2-*`）
+
+### VD-021-022-01 · primitives 导出面收缩：`useAnchoredPosition` 移除（症状：`useAnchoredPosition is not a function` / composer 胶囊被错误边界卸载）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | `@deepseek-ai/dsh-client-ui-primitives` 的具名导出 `useAnchoredPosition` 在 **0.2.2-rc.2** 被删（rc.1 仍在）；同批 `useDismissOnOutsidePointer` 与 `Icon*` 系列**保留**。官方指南 `docs/upgrade-guide/v0.2.2-alpha.2/css-anchored-menus/` 要求迁 **CSS Anchor Positioning**（`anchor-name` / `position-anchor` / `anchor()`） |
+| 断裂面 | 客户端渲染期才炸（`tsc` 能过是因为 devDeps 里仍装老 primitives）；删除边界 = `rc.2`，**不是指南目录名所示的 alpha.2** |
+| 运行时症状 | 「`useAnchoredPosition is not a function`」；使用该 hook 的 dock/菜单被 React 错误边界卸载，页面其余部分正常 |
+| 检测点代码 | `grep -R "useAnchoredPosition" src/`；能力探测只许探 W3C 标准能力：`CSS.supports('anchor-name: --probe')`，**禁止**探测包私有导出（会把 peer 门禁永久吞掉） |
+| 兜底处方 | 迁 CSS Anchor Positioning + 同时把 peer 翻到 `>=0.2.2-rc.2 <0.3.0-0`（代码与声明成对改）；桌面 Electron ≥44 原生支持，`--profile web` 远程部署态按 `CSS.supports` 留降级分支 |
+| 证据 | VERIFIED：`git show dsh-v0.2.2-rc.1:packages/client/ui-primitives/src/index.ts \| grep -c useAnchoredPosition` = 2；同命令 @rc.2 = 0；@alpha.3 = 2。事故链：dsh-live-token-stats 0.4.6（上游 PR #16/#17/#19） |
+| 先例仓 | 所有用 `useAnchoredPosition` 做下拉/胶囊定位的 UI 插件 |
+
+### VD-021-022-02 · 新错误码 `CONTENT_REFUSED` + 拒答轮先 yield usage（症状：拒答被当 `MALFORMED_RESPONSE` 重试 / 计费统计突然多出拒答轮）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | 0.2.2-rc.4 起 DeepSeek `stop_reason: "refusal"` 从 `MALFORMED_RESPONSE` 独立成 **`CONTENT_REFUSED`**（无 `retryChoice`，不进默认重试集）；同一车把拒答轮的 usage 从「不产出」改为「**先 yield usage 再 throw**」。该错误码在 0.2.3-alpha.2 保持 |
+| 断裂面 | 按错误码做分支的插件：未知 code 走默认分支 → 拒答被当可重试错误；按 usage 累加计费的插件开始统计到拒答轮 |
+| 运行时症状 | 拒答轮被自动重试（重复计费/重复日志）；token 统计比旧版多出拒答轮的 usage |
+| 检测点代码 | `grep -R "MALFORMED_RESPONSE\|contentFiltered\|stop_reason" src/`——命中即需加 `CONTENT_REFUSED` 分支 |
+| 兜底处方 | 错误分类显式加 `CONTENT_REFUSED`（终态、不重试）；usage 累加按事件流而非「成功才统计」 |
+| 证据 | VERIFIED：`git show <tag>:packages/llm/llm/src/error.ts \| grep -c CONTENT_REFUSED` = rc.3 **0** / rc.4 **1** / rc.5 1 / 0.2.3-alpha.2 1；指南 `docs/upgrade-guide/v0.2.2-rc.3/deepseek-refusal-code/` |
+| 先例仓 | 计费/统计类（live-token-stats 系）、自动重试类包装插件 |
+
+### VD-021-022-03 · 搜索默认值翻转 + `WebSearchRequest.llmProvider`（症状：自调 web 搜索突然走错 provider / 设置页 `config.searchProvider === undefined` 推不出实际 provider）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | 0.2.2-rc.5：base 组合删掉 `searchProvider: deepseek-search-api`，`dsh-web` 改为**按模型路由自动选**——DeepSeek 路由走 `deepseek-official`（服务端搜索，无按次费用、按 token 计费，追加 `web/deepseek-search-llm-request` 事件），其余仍 `deepseek-search-api`；`WebSearchRequest` 新增可选 `llmProvider`（`tool-web` 由 `session.requestContext().provider` 填充，**不传 = 旧行为**）；设置页 `providerLegacy` 8 语改名（旧版→**服务端搜索**）+ 新键 `searchAutoHint` |
+| 断裂面 | 行为面（provider 选择）+ 文案面（设置页选项名）；`config.searchProvider === undefined` 不再是「未配置」，而是「自动选」 |
+| 运行时症状 | 自调用搜索拿到与服务端搜索不同的 provider/计费口径；用旧文案定位设置项的选择器假阴性 |
+| 检测点代码 | `grep -R "searchProvider\|providerLegacy" src/`；需要固定 provider 的调用方显式传 `config.searchProvider` 或 `Request.llmProvider` |
+| 兜底处方 | 网关/代理部署要把 Messages Base URL 配好（服务端搜索端点不跟模型 base URL）；按 provider 计费的统计要认新事件 `web/deepseek-search-llm-request` |
+| 证据 | VERIFIED：`git show dsh-v0.2.2-rc.4:packages/bundle/base/cordis.patch.yml \| grep -c searchProvider` = 1；@rc.5 = 0；指南 `docs/upgrade-guide/v0.2.2-rc.4/deepseek-search-routing/`（按变更版本命名） |
+| 先例仓 | 自带搜索 provider 的插件（union-search 系）、网关类部署、以设置页文案为锚的 e2e |
+
+### VD-021-022-04 · capability-seams rc.2 重排（症状：`officeToPdf` 取不到 / `ctx.deepseekAccount` 从缝变服务 / agent-team 语义收缩）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | 0.2.2-rc.2：`officeToPdf` → **`officeKit`**；新缝 `ctx.mcpManager` 进门；`deepseekAccount` **从 seam 降为 service**；`agent-team` 从 experimental 转 `packages/team` 且**语义收缩**；web provider 去掉 exa/perplexity。line 内 `slot-catalog` / `persistence-catalog` 至 rc.5 零 diff |
+| 断裂面 | 按缝名 inject 的插件：名字变即静默取不到（无报错）；把 deepseekAccount 当缝注入的写法要改成服务 |
+| 运行时症状 | `ctx.get('officeToPdf')` / `inject: ['officeToPdf']` 返回 undefined；team 类能力面对齐旧语义的调用失败 |
+| 检测点代码 | `grep -R "officeToPdf\|deepseekAccount\|agent-team\|exa\|perplexity" src/` |
+| 兜底处方 | 改名 + 声明同批改；team 语义按 rc.2 后的公开面重写，不按 experimental 旧行为假设 |
+| 证据 | VERIFIED：`git show <tag>:docs/capability-seams.md \| grep -c officeKit` = rc.1 **0** / rc.2 **5**；`ctx.mcpManager` = rc.1 **0** / rc.2 **2** |
+| 先例仓 | office 系、MCP 管理面、团队协作面插件 |
+
+### VD-021-022-05 · 桌面启动清扫 `dsh-auth-*` cookie（症状：桌面端登录态每次重启丢失）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | 0.2.2-rc.2 起桌面宿主启动时执行 `removeLegacyHostCookies`，清扫 `dsh-auth-*` 前缀 cookie（431 根因修复）。**归版纠正：在 rc.2，不在 rc.3** |
+| 断裂面 | 插件若用 `dsh-auth-*` 前缀存自己的 cookie → 被当遗留清扫 |
+| 运行时症状 | 桌面端登录态每次启动消失；web profile 不复现（只 desktop host 执行） |
+| 检测点代码 | `grep -R "dsh-auth-" src/`；cookie 前缀换自有命名 |
+| 兜底处方 | 避开 `dsh-auth-*` 前缀；或改存 profile 存储面 |
+| 证据 | VERIFIED（知识库）：`source-analysis/v0.2.2-rc.2/README.md` §桌面 cookie 431 |
+| 先例仓 | 自带登录态的桌面端插件 |
+
+### VD-021-022-06 · 0.2.2 线装载判据零变化 + 枚举需覆盖 rc.1..rc.5（症状：`latest` 换版后枚举式清单拒载）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | 0.2.2 全线 `plugin-compatibility.ts` 同一 blob `2e4ca5736a77`（engines.dsh 时代延续）；`SESSION_FORMAT_VERSION` 恒 4。rc.5 发布次日切 `latest`（此前 `latest` 停 rc.1 三车） |
+| 断裂面 | 仅枚举式 `engines.dsh` 清单：缺 `0.2.2-rc.2/rc.3/rc.4/rc.5` 行即拒载；caret `^0.2.2-alpha.1` / 有界 `<0.3.0-0` 天然命中 |
+| 运行时症状 | `incompatible with this host` 拒载记录 |
+| 检测点代码 | 看拒载记录 `requirements` 键值即知枚举缺口 |
+| 兜底处方 | 枚举补行；caret 免动；详见 VD-020-021-01 的判据纪律 |
+| 证据 | VERIFIED：`git rev-parse <tag>:packages/boot/app-boot/src/plugin-compatibility.ts` 逐 tag 同 blob；npm dist-tags 实测（知识库 `plugin-framework/v0.2.2-migration.md`） |
+| 先例仓 | 全部枚举式 peer 清单仓 |
+
+---
+
+## §9 0.2.2 → 0.2.3（alpha.1 跨线重组车 + alpha.2 收尾车；数据层见 `<ws>/mine-dsh-plugins/dsh-docs-deliverables/source-analysis/v0.2.3-alpha.{1,2}`）
+
+### VD-022-023-01 · 宿主 Node 地板抬升（症状：`EBADENGINE` / 宿主装不上 / CI 装依赖失败）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | 根 `engines.node`：`>=24.9.0` → **`^24.22.3 \|\| >=26.13.1`**（0.2.3-alpha.1；官方迁移指南 `docs/upgrade-guide/v0.2.3-alpha.1/node-24-22-3/` 在 alpha.2 落地）。动因 = 首批捆绑 2026-11 undici 安全修复的 Node |
+| 断裂面 | 部署/CI 面：npm 安装、源码检出、Python SDK `DSH_RUNTIME_MODE=node` 开发载体。**打包桌面应用与 SDK 捆绑可执行文件自带 24.22.3，不受影响**；插件 `package.json` 无需改声明 |
+| 运行时症状 | 安装期 `EBADENGINE`；旧 24.x（<24.22.3）或 26.x（<26.13.1）直接拒装 |
+| 检测点代码 | `node --version` 对照 `^24.22.3 \|\| >=26.13.1`；`grep -A2 '"engines"' package.json` |
+| 兜底处方 | 升 Node（24.22.3+ 或 26.13.1+）+ CI/容器/自托管钉版同步；`pnpm install` + 启动冒烟 |
+| 证据 | VERIFIED：`git show 4b399c39a6d1:package.json \| grep -A2 '"engines"'`；指南 200→201 篇 |
+| 先例仓 | 自托管/CI 部署仓（非桌面打包仓） |
+
+### VD-022-023-02 · 包结构 47 处重组（症状：import 宿主内部包路径解析失败 / 依赖 `ui-settings-plugins` 的界面挂不上）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | 0.2.3-alpha.1：新 `connector/` 域 9 包（cli-account/dingtalk/feishu/linear/notion/tencent-docs/tencent-meeting/wecom/upstream-skills）；experimental 五 UI/推荐包转正到 `interaction/`、`client/`、`extensions/`；`credentials/deepseek-account` → `account/{deepseek-account,deepseek-auth}`；新增 `host/authentication-{token,desktop}`；**删除** `session/tool-working-directory`、`client/ui-settings-plugins`、`client/ui-settings-plugin-inventory`（`working-directory` 服务保留） |
+| 断裂面 | 只影响 **import 宿主内部包路径**（非公开契约）的插件；走公开缝 `ctx.*` 的零动作 |
+| 运行时症状 | 构建期解析失败（`Cannot find module '@deepseek-ai/dsh-...'`）；依赖被删客户端包做挂载点的 UI 面整段不出现 |
+| 检测点代码 | `grep -RE "from '@deepseek-ai/dsh-(tools-working-directory\|ui-settings-plugin)" src/`；`pnpm why <pkg>` 查内部包引用 |
+| 兜底处方 | 按迁址表改 import（`account/`、`connector/`、`interaction/`、`client/`、`extensions/`）；被删包的界面迁到 `ctx.connectorAccounts` / Plugins 页域 |
+| 证据 | VERIFIED：`git ls-tree -d --name-only 4b399c39a6d1:packages/session \| grep -c tool-working-directory` = 0（rc.5 为 1）；`ls packages/connector` = 9 包；`packages/account`、`packages/host` 实测 |
+| 先例仓 | 引用宿主内部包做类型/工具复用的重插件 |
+
+### VD-022-023-03 · 持久化五类 event 载荷形状变化（症状：会话恢复器/token 统计器跨版本读空或断言炸）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | `docs/persistence-catalog.md` +473/−203：**五类 event SHA 重算 = 载荷形状变化**——`user/message`、`system/message`、`developer/message`、`agent/inbox/spliced`、`session/title-llm-request`；新增承认 `workspace-root/change`、`action-cards/decision`（log-only）。`SESSION_FORMAT_VERSION` **恒 4**（会话文件框架未换代） |
+| 断裂面 | 直接解析会话 JSONL 的工具（恢复器、统计器、导出器）：跨版本数据上**新旧 SHA 行并存于历史会话** |
+| 运行时症状 | 新宿主写的行在旧解析器里读空/字段 undefined；`instanceof`/严格 shape 断言失败 |
+| 检测点代码 | `grep -R "SESSION_FORMAT_VERSION\|user/message" tools/` + 对真会话文件 `head -1` 看 `type`+hash 双字段 |
+| 兜底处方 | 按 SHA 分支处理（或改用官方 `sessionPersistence`/`session-query` 缝，别手解析）；`SESSION_FORMAT_VERSION` 仍 4，别按 4→5 写迁移 |
+| 证据 | VERIFIED：`git diff --shortstat dsh-v0.2.2-rc.5 dsh-v0.2.3-alpha.1 -- docs/persistence-catalog.md`（+473/−203）；源码漂移 `packages/core/session/src/types.ts` Sources 行 439/447/470/506 → 446/454/477/513 |
+| 先例仓 | 会话恢复/导出/计费统计类工具 |
+
+### VD-022-023-04 · 新槽 `conversation.chat.aside` + keyDomain `reference.addToChat`（症状：想在 transcript 旁挂 Session 级面板却无席位）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | 0.2.3-alpha.1：`slot-catalog.ts` 换 blob（`617b47fe2f29`→`499e54817fd3`）——新槽 **`conversation.chat.aside`**（`single`/`session`，transcript 旁 occupant，发布 `--dsh-chat-aside-gutter` 自定义属性）；context-menu `keyDomain` 新增 `reference.addToChat`（官方 occupant `client-ui-reference`） |
+| 断裂面 | 纯加性；`single` 席位先到先得（同槽第二个注册方被拒） |
+| 运行时症状 | 旧宿主上注入该槽静默无渲染（旧槽表没有它）；新宿主上席位已被占则注册失败 |
+| 检测点代码 | `ctx.slots.register({ name: 'conversation.chat.aside' }, …)`，探测 `ctx.get('slots')` 目录里有无该 key |
+| 兜底处方 | 必须 `ctx.slots.inject(...)` 包裹注册（见 family-tab 铁律 3）；跨线兼容用旧席位（如 conversation 头/侧栏）做降级 |
+| 证据 | VERIFIED：`grep -n "conversation.chat.aside" packages/extensions/cordis-client-runner/src/client/slot-catalog.ts`（:221 定义、:258 注册示例）+ `reference.addToChat`（:160/:168） |
+| 先例仓 | summary/进度/侧栏类 Session 面板插件 |
+
+### VD-022-023-05 · 10 条加性新缝（症状：DeepSeek 认证态各家各写一套 / CLI 账户与上游技能没有统一入口）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | 0.2.3-alpha.1 `docs/capability-seams.md` 重写（+89/−26）：`ctx.deepseekAuth`、`ctx.cliAccounts`、`ctx.connectorAccounts`、`ctx.cuaPrograms`、`ctx.sessionStatus`、`ctx.upstreamSkills`、`ctx.mcpAccounts`、`ctx.mcpClientHost`、`ctx.remoteConnection`、`ctx.connection.authentication`。**全是加性**（未删旧缝） |
+| 断裂面 | 无（不用者零动作）；做 DeepSeek 集成的插件可改从 `ctx.deepseekAuth` 统一取「API key 或账号登录」，不再各写一套 |
+| 运行时症状 | 无断代症状；误把新缝当既有缝 inject → 老宿主上 `inject` 卡死/启动审计失败 |
+| 检测点代码 | `ctx.get('deepseekAuth') !== undefined` 再注册消费者（软依赖用 `ctx.get`，硬依赖才写 `inject`） |
+| 兜底处方 | 新缝只用软探测；base 组合默认挂 `deepseek-auth`/`cli-account`/`upstream-skills` |
+| 证据 | VERIFIED：`docs/capability-seams.md:766` `ctx.deepseekAuth` 服务行；`git diff --shortstat dsh-v0.2.2-rc.5 dsh-v0.2.3-alpha.1 -- docs/capability-seams.md`（+89/−26） |
+| 先例仓 | DeepSeek 集成类、CLI 生态对接类插件 |
+
+### VD-022-023-06 · 0.2.3 装载判据不变 + 枚举需加 alpha 两行（症状：`0.2.3-alpha.x` 宿主上枚举式清单拒载）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | `plugin-compatibility.ts` 在 0.2.2 全线 + 0.2.3 双 alpha = **八 tag 同一 blob `2e4ca5736a77`**；`SESSION_FORMAT_VERSION` 恒 4；`error.ts` 零 diff；alpha.2 = 收尾车（packages 仅 3 文件注释口径，零行为变化） |
+| 断裂面 | 仅枚举式 `engines.dsh`：**alpha 车同样改变 runtime 字符串，闸门不区分 alpha/rc** → 必须加 `0.2.3-alpha.1`、`0.2.3-alpha.2` 两行；caret `^0.2.2-alpha.1` / `>=0.1.0-rc.8 <0.3.0-0` 天然命中 |
+| 运行时症状 | `incompatible with this host` 拒载 |
+| 检测点代码 | 拒载记录 `requirements` 里看到 runtime 字符串即知枚举缺口 |
+| 兜底处方 | 枚举补两行；上游 `master` tip 与 alpha.2 同 commit（无在研分叉），可照 tag 写清单 |
+| 证据 | VERIFIED：`git rev-parse <tag>:packages/boot/app-boot/src/plugin-compatibility.ts` 逐 tag = `2e4ca5736a77`；`git show 4b399c39a6d1:packages/llm/llm/src/error.ts` 与 rc.5 同 blob；alpha.2 ↔ alpha.1 仅 3 个 packages 文件且全为 v8-ignore 注释 |
+| 先例仓 | 全部枚举式 peer 清单仓 |
+
+---
+
 ## 附：症状词 → VD-ID 路由候选表（供 SKILL.md 首屏，症状词做首词）
 
 | 症状词（用户/日志原话形态） | 首选 VD-ID | 备选 |
@@ -652,6 +804,18 @@
 | 升级宿主后插件不更新 / 官方插件市场 | VD-020-021-07 | VD-020-021-01 |
 | 签名块不显示 / 签名审计不命中 / 复制得到去签名文本 / 签名计入字数偏少 | VD-020-021-09 | — |
 | write 不再要求先 read / FS_NOT_OBSERVED 消失 / apply_patch 工具突然出现 | VD-020-021-10 | — |
+| useAnchoredPosition is not a function / 胶囊被错误边界卸载 | VD-021-022-01 | — |
+| 拒答被当 MALFORMED_RESPONSE 重试 / 计费多出拒答轮 | VD-021-022-02 | — |
+| 自调搜索走错 provider / searchProvider===undefined 推不出实际 provider | VD-021-022-03 | — |
+| officeToPdf 取不到 / deepseekAccount 从缝变服务 / agent-team 语义收缩 | VD-021-022-04 | — |
+| 桌面端登录态每次重启丢失 | VD-021-022-05 | — |
+| 0.2.2 的 latest 换版后枚举清单拒载 | VD-021-022-06 | VD-020-021-01 |
+| EBADENGINE / 宿主装不上 / CI 装依赖失败 | VD-022-023-01 | — |
+| import 宿主内部包路径解析失败 / ui-settings-plugins 挂不上 | VD-022-023-02 | — |
+| 会话恢复器/token 统计器跨版本读空或断言炸 | VD-022-023-03 | VD-016-017-10 |
+| 想挂 transcript 旁 Session 级面板但无席位 | VD-022-023-04 | VD-020-021-03 |
+| DeepSeek 认证态各写一套 / CLI 账户与上游技能无统一入口 | VD-022-023-05 | VD-020-021-01 |
+| 0.2.3-alpha.x 宿主上枚举式清单拒载 | VD-022-023-06 | VD-020-021-01 |
 
 ---
 
@@ -666,7 +830,9 @@
 | §5 0.1.6→0.1.7 | 10 | 9 | 0 | 1 | 0 |
 | §6 0.1.7→0.2.0 | 8 | 5 | 1 | 2 | 0 |
 | §7 0.2.0→0.2.1（含线内断代） | 10 | 10 | 0 | 0 | 0 |
-| **合计** | **47** | **41** | **2** | **4** | **0** |
+| §8 0.2.1→0.2.2（含线内断代） | 6 | 6 | 0 | 0 | 0 |
+| §9 0.2.2→0.2.3（alpha.1 重组 + alpha.2 收尾） | 6 | 6 | 0 | 0 | 0 |
+| **合计** | **59** | **53** | **2** | **4** | **0** |
 
 > 说明：VD-016-017-07（bind 面 `update`→`mutate`/+`dispose`）已并入 VD-016-017-03 的迁移公式条目；VD-011-012-02b 为补号卡。
 > 等级取卡内**最高可用级**（同卡内若部分 PENDING 已在字段栏注明，不因局部待证降级）。

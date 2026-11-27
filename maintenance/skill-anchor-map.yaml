@@ -2,13 +2,13 @@
 # 结构: claim_id → source(原文档§位置) → evidence(file:line@宿主版本 | 复现命令) → status
 # status: VERIFIED(源码命中) / FARM(farm 实测,静态源码不可复核) / PENDING(待核) / CONFLICT-ADJUDICATED(已裁决) / UNVERIFIED(保留不收录正文)
 # 复核纪律: 宿主每升 rc 后逐条重跑 evidence;未命中→对应 skill 段落加「⚠ 待重新核实 <date>」
-# 基准: MAIN=deepseek-harness(0.2.0-rc.2, 含 dsh-v0.2.1-alpha.1..5/rc.1/rc.2/rc.3/rc.4/rc.5 全 tag，dsh-v0.2.2-alpha.2 + alpha.3 + rc.1，0.2.1/0.2.2 线探针直接 git show/grep <tag>；rc.1=最新 tag 66491b05e3 且= master tip，2026-11-06 补拉) / AUX=.harness-017rc2-wt(0.1.7-rc.2) / OLD=dsh-repo(0.1.5-rc.2)
+# 基准: MAIN=deepseek-harness(0.2.0-rc.2 基线树；git 仓含 0.2.1 线全 tag + dsh-v0.2.2-alpha.2/alpha.3/rc.1..rc.5 + dsh-v0.2.3-alpha.1/alpha.2，各线探针直接 git show/grep <tag>；0.2.3 实证树 `git worktree add <dir> 4b399c39a6d1`，2026-11-27 补拉) / AUX=.harness-017rc2-wt(0.1.7-rc.2) / OLD=dsh-repo(0.1.5-rc.2)
 # 建档: 2026-10-11 ｜ 0.2.1 线追加: 2026-10-17
 
 meta:
   # <ws> = 本知识库所在工作区/仓库根目录（可移植路径占位，不保留任何机器绝对地址）
   baselines:
-    main: { path: "<ws>/deepseek-harness", version: 0.2.0-rc.2, git: true, role: 含 0.2.1 线全 tag（a.1..rc.5）+ dsh-v0.2.2-alpha.2/alpha.3/rc.1（= master tip 66491b05e3，符号级/闸门探针用 git show|grep <tag> 即得）}
+    main: { path: "<ws>/deepseek-harness", version: 0.2.0-rc.2, git: true, role: "0.2.0-rc.2 基线树；含 0.2.1 线全 tag + dsh-v0.2.2-alpha.2/alpha.3/rc.1..rc.5 + dsh-v0.2.3-alpha.1/alpha.2（最新 alpha.2 = 4b399c39a6d1 = master tip）。符号级/闸门/包清单探针用 git show|grep <tag> 即得；0.2.3 实证树可 git worktree add <dir> 4b399c39a6d1"}
     aux:  { path: "<ws>/.harness-017rc2-wt", version: 0.1.7-rc.2, git: true }
     old:  { path: "<ws>/dsh-repo", version: 0.1.5-rc.2, git: true }
     snapshot-study-docs: { path: "<ws>/dsh-study-docs/deepseek-harness", version: 0.1.0-rc.5, git: false, role: 引用坐标不作判据 }
@@ -183,3 +183,77 @@ claims:
       - "RUN: 加 --dir / 自动探测链（src/client → client/src → src → 仓根）+ --ext 后，同一命令在 progress-union 正确 FAIL"
     status: VERIFIED   # 「跳过 = 假绿」是闸设计事故，已固化进脚本头注释
     feeds: [check-surface-classes.mjs 用法段, settings-surface-wiring §5.1]
+
+  # ───────────────────────── line-022-023 ：0.2.2 / 0.2.3 两线（2026-11-27 立）
+  # 起源：0.2.3-alpha.2 上线（同日 alpha.1 → alpha.2 双车），技能内容仍停在 0.2.0/0.2.1 基线。
+  # 纪律：本组断言一律「按真 tag blob / 真包导出面」取证，不照官方指南目录名推断（目录名 = 变更所属版本，
+  #       落地常在下一车：useAnchoredPosition 删于 rc.2 而指南挂 v0.2.2-alpha.2/；Node 地板在 alpha.1 而指南挂 alpha.2）。
+
+  gate-blob-continuity-022-023:
+    source: peer-adapt SKILL 核心定论 7
+    evidence:
+      - "MAIN: for t in dsh-v0.2.2-rc.{1,2,3,4,5} dsh-v0.2.3-alpha.{1,2}; do git rev-parse $t:packages/boot/app-boot/src/plugin-compatibility.ts; done  # 八 tag 同一 blob 2e4ca5736a77"
+      - "MAIN: git diff --shortstat dsh-v0.2.3-alpha.1 dsh-v0.2.3-alpha.2 -- packages/plugin-compatibility 文件  # 零 diff（alpha.2 收尾车）"
+      - "MAIN: git show dsh-v0.2.3-alpha.2:packages/core/session/src/types.ts | grep -n 'SESSION_FORMAT_VERSION ='  # 恒 4"
+    status: VERIFIED   # 2026-11-27 逐 tag 实测
+    feeds: [peer-adapt SKILL 核心定论7, VD-021-022-06, VD-022-023-06, host-matrix dsh-0.2.2-*/dsh-0.2.3-*]
+
+  node-floor-023:
+    source: 官方指南 docs/upgrade-guide/v0.2.3-alpha.1/node-24-22-3/（alpha.2 落地）
+    evidence:
+      - "MAIN: git show 4b399c39a6d1:package.json | grep -A2 '\"engines\"'  # node: ^24.22.3 || >=26.13.1"
+      - "MAIN: git show 4b399c39a6d1:docs/upgrade-guide/v0.2.3-alpha.1/node-24-22-3/guide.md  # 受影响面 = npm 安装 / 源码检出 / SDK node 载体；桌面与 SDK 捆绑自带 24.22.3"
+    status: VERIFIED   # 2026-11-27
+    feeds: [VD-022-023-01]
+
+  package-reorg-023:
+    source: 知识库 source-analysis/v0.2.3-alpha.1/README.md §1
+    evidence:
+      - "MAIN: ls packages/connector  # 9 包（cli-account dingtalk feishu linear notion tencent-docs tencent-meeting wecom upstream-skills）"
+      - "MAIN: git ls-tree -d --name-only 4b399c39a6d1:packages/session | grep -c tool-working-directory  # 0（rc.5 为 1）"
+      - "MAIN: ls packages/account packages/host  # account/{deepseek-account,deepseek-auth}；host/authentication-{token,desktop}"
+      - "MAIN: ls packages/experimental | grep -cE 'action-cards|creation-recommendations'  # 转正后残留为 0（迁 client/ interaction/ extensions/）"
+    status: VERIFIED   # 2026-11-27
+    feeds: [VD-022-023-02, host-internals anchors]
+
+  persistence-sha-023:
+    source: 知识库 source-analysis/v0.2.3-alpha.1/README.md §3
+    evidence:
+      - "MAIN: git diff --shortstat dsh-v0.2.2-rc.5 dsh-v0.2.3-alpha.1 -- docs/persistence-catalog.md  # 1 file changed, +473/−203"
+      - "MAIN: git show <tag>:packages/core/session/src/types.ts  # Sources 行 439/447/470/506 → 446/454/477/513"
+    status: VERIFIED
+    feeds: [VD-022-023-03]
+
+  slot-aside-023:
+    source: 知识库 source-analysis/v0.2.3-alpha.1/README.md 关键事实表（slot-catalog blob 617b47fe2f29→499e54817fd3）
+    evidence:
+      - "MAIN: grep -n 'conversation.chat.aside' packages/extensions/cordis-client-runner/src/client/slot-catalog.ts  # :221 定义 / :258 注册示例 / :2642 occupant 说明"
+      - "MAIN: grep -n 'reference.addToChat' 同文件  # :160/:168 keyDomain 新占用"
+    status: VERIFIED   # 2026-11-27 路径直测（勿再用 client/ui-shell/src/catalog 旧路径）
+    feeds: [VD-022-023-04]
+
+  primitives-hook-removed-022:
+    source: 知识库 plugin-framework/v0.2.2-migration.md §一
+    evidence:
+      - "MAIN: git show dsh-v0.2.2-rc.1:packages/client/ui-primitives/src/index.ts | grep -c useAnchoredPosition  # 2"
+      - "MAIN: git show dsh-v0.2.2-rc.2:packages/client/ui-primitives/src/index.ts | grep -c useAnchoredPosition  # 0（alpha.3 仍为 2）"
+      - "MAIN: git show dsh-v0.2.3-alpha.2:packages/client/ui-primitives/src/index.ts | grep -c useDismissOnOutsidePointer  # 保留"
+    status: VERIFIED
+    feeds: [VD-021-022-01]
+
+  content-refused-code-022:
+    source: 知识库 plugin-framework/v0.2.2-migration.md §三
+    evidence:
+      - "MAIN: git show dsh-v0.2.2-rc.3:packages/llm/llm/src/error.ts | grep -c CONTENT_REFUSED  # 0"
+      - "MAIN: git show dsh-v0.2.2-rc.4:packages/llm/llm/src/error.ts | grep -c CONTENT_REFUSED  # 1（0.2.3-alpha.2 仍 1）"
+    status: VERIFIED
+    feeds: [VD-021-022-02]
+
+  locale-dict-same-dir:
+    source: locale-rollout-9-lang.md 宿主事实段
+    evidence:
+      - "MAIN: git show 4b399c39a6d1:packages/boot/app-boot/src/package-meta.ts  # :128 resource 拼法；:133-135 各 <lang>.json 必须与 en.json 同目录，否则抛错；:179 en.json 为必需基准"
+      - "MAIN: git show 4b399c39a6d1:scripts/shipped-locales.ts | head -3  # SHIPPED_LOCALE_IDS = en zh ja es fr de ru pt（8 语，无 it/ko）"
+      - "MAIN: grep -n LOCALE_IDS packages/client/locale/src/locale-settings.ts  # ['zh','en'] 至 0.2.3-alpha.2 未变"
+    status: VERIFIED   # 2026-11-27 行号刷新（旧锚 :104-112,151 已漂移）
+    feeds: [plugin-dev SKILL §5, locale-rollout-9-lang.md 宿主事实段]

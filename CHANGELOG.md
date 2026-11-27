@@ -11,6 +11,29 @@
 
 ---
 
+## [0.2.1] - 2026-11-27
+
+### 新增（0.2.3-alpha.2 线知识）
+
+- **`dsh-plugin-peer-adapt`**：
+  - `references/version-delta-ledger.md` 新增 **§8 0.2.1→0.2.2（6 卡）** 与 **§9 0.2.2→0.2.3（6 卡）**，合计 47→**59 卡**：
+    `useAnchoredPosition` 移除（删除边界 = rc.2，非指南目录名所示的 alpha.2）、`CONTENT_REFUSED` 错误码与拒答轮先 yield usage、
+    搜索默认值翻转（按模型路由自动选）+ `WebSearchRequest.llmProvider`、capability-seams rc.2 重排、桌面 `dsh-auth-*` cookie 清扫、
+    Node 地板 `^24.22.3 || >=26.13.1`、47 处包结构重组、持久化五类 event SHA 重算、新槽 `conversation.chat.aside`、
+    十条加性新缝、闸门 blob `2e4ca5736a77` 八 tag 连续。
+  - 症状路由表 +11 行；核心定论新增第 7 条（0.2.2/0.2.3 判据事实）。
+  - `references/host-matrix.yaml` 新增 0.2.2-rc.2/rc.4/rc.5 与 0.2.3-alpha.1/alpha.2 五行（含 blob 级证据），`dsh-future` 占位更新为现役通道态。
+- **`dsh-plugin-dev`**：设置面表补 0.2.1–0.2.3 三线（零断代，附 0.2.3 实测锚：`PluginManagerPage.tsx:729` / `slot-contract.ts:143-185`）；
+  locale 段刷新行号并补**同目录硬约束**（`must share the English locale directory`）；§7 新增三条事故级禁则（内部包路径 / Node 地板 / alpha 枚举）。
+- **`dsh-host-internals`**：`references/anchors.md` 新增「0.2.3 漂移对照」表（账户域拆分、experimental 转正、connector 新域、三个被删包、PluginManagerPage 行号）。
+- **`dsh-plugin-release`**：`references/registry-and-dist-tag.md` 新增 **R2b 通道现状快照**（2026-11-27 实测 `latest`/`next`=0.2.2-rc.5、`alpha`=0.2.3-alpha.2）与 alpha 接力读法纪律。
+- **`maintenance/skill-anchor-map.yaml`**：新增 8 条 claim（闸门 blob 连续性 / Node 地板 / 包重组 / 持久化 SHA / 新槽 / primitives 移除 / CONTENT_REFUSED / locale 同目录），19→**27 条**；基线行更新到 `0.2.3-alpha.2 = 4b399c39a6d1`。
+
+### 纪律
+
+- 全部新断言按**真 tag blob / 真包导出面**取证（`git show <tag>:<path>`、`git rev-parse`、`git ls-tree`），不照官方指南目录名推断版本边界。
+- 未复跑项照实记录：14 键计数探针串口径命令未归档 → 新线 probe 列记 PENDING；host-internals 100 条行号锚仍以 0.2.0-rc.2 为基线，未逐条重验。
+
 ## [0.2.0] - 2026-11-26
 
 ### 新增

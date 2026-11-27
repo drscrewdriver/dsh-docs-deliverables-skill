@@ -1,14 +1,14 @@
 ---
 name: dsh-plugin-peer-adapt
-contentVersion: "0.1.0"
-contentUpdated: "2026-10-11"
-contentNote: "编纂基线，未改动"
-description: DSH 插件跨版本适配主技能——同时支持 0.1.0-rc.8 / 0.1.1 / 0.1.2 / 0.1.5 / 0.1.6 / 0.1.7 / 0.2.0 / 0.2.1 八线宿主（闸门存在 engines.dsh 优先的换代：≤0.2.1-alpha.3 纯 peer，≥0.2.1-alpha.4 engines.dsh 独裁；0.2.2-alpha.3 已登记未建卡）。凡涉及：配置面适配（cordis Config schema/schemastery/volatile/settings 表单）、老线装不上/被拒载、installSection is not a function、设置卡不派发、卡片头有但表单空白、改值不热生效、语言包不生效、peer range 怎么写、engines.dsh 拒载、requirements 字段改名、宿主换代适配（compat-0.2.0 类）、devDeps 假绿、双清单/tag 门禁、跨线发版核对、write 不再要求先 read / FS_NOT_OBSERVED 消失 / apply_patch 工具突然出现、签名块不显示 / rawText 分流——一律先查本技能症状路由表。与 dsh-host-farm（沙箱操作）、cordis-plugin-development（宿主一方 authoring）互补不重叠。
+contentVersion: "0.2.1"
+contentUpdated: "2026-11-27"
+contentNote: "2026-11-27 增补 0.2.2 / 0.2.3 两线（§8/§9 十二卡）：primitives useAnchoredPosition 移除、CONTENT_REFUSED、搜索默认值翻转、Node 地板、包结构重组、持久化 SHA、新槽与加性缝"
+description: DSH 插件跨版本适配主技能——同时支持 0.1.0-rc.8 / 0.1.1 / 0.1.2 / 0.1.5 / 0.1.6 / 0.1.7 / 0.2.0 / 0.2.1 / 0.2.2 / 0.2.3 十线宿主（闸门存在 engines.dsh 优先的换代：≤0.2.1-alpha.3 纯 peer，≥0.2.1-alpha.4 engines.dsh 独裁；闸门 blob 2e4ca5736a77 自 0.2.2 全线跨到 0.2.3 双 alpha）。凡涉及：配置面适配（cordis Config schema/schemastery/volatile/settings 表单）、老线装不上/被拒载、installSection is not a function、设置卡不派发、卡片头有但表单空白、改值不热生效、语言包不生效、peer range 怎么写、engines.dsh 拒载、requirements 字段改名、宿主换代适配（compat-0.2.0 类）、devDeps 假绿、双清单/tag 门禁、跨线发版核对、write 不再要求先 read / FS_NOT_OBSERVED 消失 / apply_patch 工具突然出现、签名块不显示 / rawText 分流、useAnchoredPosition is not a function、拒答 CONTENT_REFUSED、搜索 provider 自动选、EBADENGINE、import 宿主内部包路径断、会话 JSONL 跨版本读空——一律先查本技能症状路由表。与 dsh-host-farm（沙箱操作）、cordis-plugin-development（宿主一方 authoring）互补不重叠。
 ---
 
 # DSH 插件跨版本适配（peer-adapt）
 
-> 用法（context7 式三段）：**①症状在本页路由表命中 VD-ID → ②到 `references/version-delta-ledger.md` 取完整卡（≤20 行/卡）→ ③可选：拿卡内锚点 grep 宿主源码现场核验**（基准 `<ws>/deepseek-harness`@0.2.0-rc.2，含 dsh-v0.2.1-alpha.1..5 与 rc.1..rc.5 全 tag + dsh-v0.2.2-alpha.2 + alpha.3（master tip 现指 05b1cae8db）——0.2.1/0.2.2 线探针直接 `git show|grep <tag>` / `<ws>/.harness-017rc2-wt`@0.1.7-rc.2 / `<ws>/dsh-repo`@0.1.5-rc.2；`<ws>`=本知识库所在工作区根，基线清单见 `.agents/prd/skill-anchor-map.yaml` meta.baselines）。
+> 用法（context7 式三段）：**①症状在本页路由表命中 VD-ID → ②到 `references/version-delta-ledger.md` 取完整卡（≤20 行/卡）→ ③可选：拿卡内锚点 grep 宿主源码现场核验**（基准 `<ws>/deepseek-harness`@0.2.0-rc.2，含 dsh-v0.2.1-alpha.1..5/rc.1..rc.5、dsh-v0.2.2-alpha.2/alpha.3/rc.1..rc.5、dsh-v0.2.3-alpha.1/alpha.2 全 tag——各线探针直接 `git show|grep <tag>`；**0.2.3 实证树另可 `git worktree add <dir> 4b399c39a6d1`** / `<ws>/.harness-017rc2-wt`@0.1.7-rc.2 / `<ws>/dsh-repo`@0.1.5-rc.2；`<ws>`=本知识库所在工作区根，基线清单见 `.agents/prd/skill-anchor-map.yaml` meta.baselines）。
 > 实证纪律：一切结论三态标注 VERIFIED/FARM/PENDING；原文档冻结，本技能为修订版唯一出口。
 
 ## 症状路由表（症状词 → VD-ID）
@@ -65,8 +65,19 @@ description: DSH 插件跨版本适配主技能——同时支持 0.1.0-rc.8 / 0
 | 0.2.1-alpha/rc 互相打不中 | VD-020-021-05 | 同三元组预发布序 alpha<rc：^0.2.1-alpha.1 含 rc.1；>=0.2.1-rc.1 不含 alpha；rc.1 本身=纯 bump 面同 a.5 |
 | 签名块不显示 / 签名审计不命中 / 复制得到去签名文本 / 签名计入字数偏少 | VD-020-021-09 | ≥rc.5：body slot `text` 目标口径转"展示文本"（助手仅剥/隐 `<signature>` 签名块，非 `<` 前缀原样透传，多数模型 text===rawText）；需原始含签名全文读 `rawText`；`ReasoningContentInput` 脱钩 `ReasoningBodyOwnerProps` |
 | write 不再要求先 read / FS_NOT_OBSERVED 消失 / apply_patch 工具突然出现 | VD-020-021-10 | ≥0.2.2-alpha.3：`fs-observation-policy` 默认 disabled；保留旧行为需显式 `disabled: false`；普通插件零改动 |
+| useAnchoredPosition is not a function / composer 胶囊被错误边界卸载 | VD-021-022-01 | ≥0.2.2-**rc.2**（不是 alpha.2）primitives 删该导出；迁 CSS Anchor Positioning，探测只探 `CSS.supports` |
+| 拒答被当 MALFORMED_RESPONSE 重试 / 计费统计多出拒答轮 | VD-021-022-02 | ≥0.2.2-rc.4 新错误码 `CONTENT_REFUSED`（终态、不重试）；拒答轮先 yield usage 再 throw |
+| 自调搜索走错 provider / `config.searchProvider === undefined` 推不出实际 provider | VD-021-022-03 | ≥0.2.2-rc.5 按模型路由自动选；不传 `llmProvider` = 旧行为 |
+| officeToPdf 取不到 / deepseekAccount 从缝变服务 / agent-team 语义收缩 | VD-021-022-04 | ≥0.2.2-rc.2 `officeKit`、`ctx.mcpManager`、account 转 service |
+| 桌面端登录态每次重启丢失 | VD-021-022-05 | ≥0.2.2-rc.2 启动清扫 `dsh-auth-*` 前缀 cookie |
+| EBADENGINE / 宿主装不上 / CI 装依赖失败 | VD-022-023-01 | ≥0.2.3-alpha.1 Node 地板 `^24.22.3 \|\| >=26.13.1`（插件声明无需改） |
+| import 宿主内部包路径解析失败 / ui-settings-plugins 挂不上 | VD-022-023-02 | ≥0.2.3-alpha.1 47 处包重组（`account/`/`connector/`/`interaction/`）；走 `ctx.*` 的零动作 |
+| 会话恢复器 / token 统计器跨版本读空或断言炸 | VD-022-023-03 | ≥0.2.3-alpha.1 五类 event SHA 重算；`SESSION_FORMAT_VERSION` 仍 4 |
+| 想挂 transcript 旁 Session 级面板但无席位 | VD-022-023-04 | ≥0.2.3-alpha.1 新槽 `conversation.chat.aside`（single/session） |
+| DeepSeek 认证态各写一套 / CLI 账户与上游技能无统一入口 | VD-022-023-05 | ≥0.2.3-alpha.1 十条加性缝，`ctx.deepseekAuth` 统一认证 |
+| 0.2.2 / 0.2.3-alpha 宿主上枚举式清单拒载 | VD-022-023-06 | 闸门八 tag 同一 blob：判据不变，**枚举必须补 rc.2..rc.5 与 alpha.1/alpha.2 行** |
 
-完整卡与 PENDING 项 → `references/version-delta-ledger.md`（47 卡，含 §7 0.2.0→0.2.1 十卡）。未命中症状：Grep 台账文件症状列。
+完整卡与 PENDING 项 → `references/version-delta-ledger.md`（**59 卡**，含 §7 0.2.0→0.2.1、§8 0.2.1→0.2.2、§9 0.2.2→0.2.3 各十/六/六卡）。未命中症状：Grep 台账文件症状列。
 
 ## 核心定论（已裁决，不得与旧文档混读）
 
@@ -78,6 +89,7 @@ description: DSH 插件跨版本适配主技能——同时支持 0.1.0-rc.8 / 0
 4. **版本识别三级优先**：能力探测（`typeof x==='function'`，禁止读版本号）> 宿主版本号双锚点（realpath+prefix）> **禁止**用插件自己 node_modules 判宿主。分支决策集中一个窄腰文件。
 5. **inject 强校验**：`dsh.client.inject` 清单 0.2.0+ 挂载期报错；插件级 inject 卡 PENDING 会触发启动审计失败——能 scoped 就 scoped。
 6. **取证口径红线**：farm 共享格 ≠ 某线能力源（外来 peer hoist「假满足」四例实证）；逐线断言须用 `npm pack <pkg>@<rc>` 读类型面或只装目标包的干净格。npm 查询钉 `--registry`（镜像污染）。
+7. **0.2.2 / 0.2.3 两线的判据事实（2026-11-27 复核）**：①删除边界只看真包导出面/真 tag，不照指南目录名（`useAnchoredPosition` 删于 **0.2.2-rc.2**，指南却挂在 `v0.2.2-alpha.2/` 目录）；②闸门 `plugin-compatibility.ts` blob `2e4ca5736a77` 自 0.2.2 全线跨到 0.2.3 双 alpha（八 tag 连续）——**装载判据的重心全在枚举串维护**，α 车同样换 runtime 字符串；③0.2.3 的 Node 地板是**宿主** `engines.node`（`^24.22.3 || >=26.13.1`），不是插件声明面；④包结构重组（47 处）只打「import 宿主内部包路径」的插件，走公开 `ctx.*` 缝的零动作。逐版数据层（含未核实项）→ `<ws>/mine-dsh-plugins/dsh-docs-deliverables/source-analysis/v0.2.2-*`、`v0.2.3-alpha.{1,2}`。
 
 ## 老线支持六步配方（对任插件跨任一线）
 
@@ -85,8 +97,8 @@ description: DSH 插件跨版本适配主技能——同时支持 0.1.0-rc.8 / 0
 
 ## 参考分片（按需加载，勿全读）
 
-- `references/version-delta-ledger.md` — 45 变化卡（本技能核心数据）
-- `references/host-matrix.yaml` — 七线×5 列矩阵 + git tag 探针取证
+- `references/version-delta-ledger.md` — 59 变化卡（本技能核心数据）
+- `references/host-matrix.yaml` — 十线×5 列矩阵 + git tag 探针取证
 - `references/gate-checklist.md` — D1-D11/V1-V6/G1-G6/T 门禁 42 条（分级已按裁决重标）
 - `references/settings-registration-migration.md` — installSection 迁移 549 行全篇（三代定性+处方）
 - `references/peer-enum-adapt-guide.md` — 09 枚举 peer 指导全篇（含逐插件适配卡）

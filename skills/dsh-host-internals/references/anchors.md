@@ -184,3 +184,25 @@
 | volatile Config 投影（跨代实锚同线） | 旧文述注册式 | AUX `.harness-017rc2-wt/packages/settings/settings/src/index.ts:223/:266` 与 MAIN `:223` 同行号 | VERIFIED（peer-adapt 锚） |
 
 > **写代码时的处置**：凡详解里出现"settings 注册 API"的句子，一律视为 **0.1.0 事实、0.1.7+ 已变**，改读 **peer-adapt**（0.1.7/0.2.0 适配说明），不要照抄 `installSection` / `settingsNamespace`。
+
+---
+
+## 附：0.2.3 漂移对照（2026-11-27 @0.2.3-alpha.2 `4b399c39a6d1`，路径级实测）
+
+> 本表**只登记 0.2.3-alpha.1 的 47 处包级重组中会让本文上面 100 条锚点失效的项**；行号漂移不逐条重验（本侧车仍以 0.2.0-rc.2 为行号基线）。一律 `test -d <new path>` 复核后再引用。
+
+| 面 | 0.2.0 坐标（本文写法） | 0.2.3 实际 | 状态 |
+|---|---|---|---|
+| DeepSeek 账户/认证 | `packages/credentials/deepseek-account` | `packages/account/deepseek-account` + 新 `packages/account/deepseek-auth` | DRIFTED（域拆分） |
+| 动作卡 | `packages/experimental/action-cards`、`experimental/client-ui-action-cards` | `packages/interaction/action-cards`、`packages/client/ui-action-cards` | DRIFTED（转正） |
+| 推荐面 | `packages/experimental/{creation,plugin}-recommendations`、`experimental/client-ui-{creation,plugin}-recommendations` | `packages/extensions/{creation,plugin}-recommendations`、`packages/client/ui-{creation,plugin}-recommendations` | DRIFTED（转正） |
+| CLI/连接器生态 | 无（0.2.0 不存在） | 新 `packages/connector/` 9 包：`cli-account dingtalk feishu linear notion tencent-docs tencent-meeting wecom upstream-skills` | N-A@0.2.0 → VERIFIED@0.2.3 |
+| 连接认证 | 无 | 新 `packages/host/authentication-token`、`host/authentication-desktop` | N-A@0.2.0 → VERIFIED@0.2.3 |
+| 工具侧工作目录 | `packages/session/tool-working-directory` | **删除**（`working-directory` 服务保留） | N-A@0.2.3 |
+| 旧插件管理设置面 | `packages/client/ui-settings-plugins`、`ui-settings-plugin-inventory` | **删除**（管理面重组；`ui-plugin-manager` 本体仍在） | N-A@0.2.3 |
+| Python PTC 运行时 | `packages/experimental/ptc-runtime-python` | **删除**（`packages/ptc-runtime/*` 保留） | N-A@0.2.3 |
+| 客户端新包 | 无 | `client/{config,remote-connection,script-realm,script-realm-iframe,ui-connector-account,ui-session-panel,ui-session-status}`、`session/session-persistence-sqlite`、`session-query/tool-session-list`、`mcp/mcp-account`、`util/text-search` | N-A@0.2.0 → VERIFIED@0.2.3 |
+| 槽目录（本文多处引用） | `packages/extensions/cordis-client-runner/src/client/slot-catalog.ts` | **路径不变**（blob 换为 `499e54817fd3`；**勿再用 `client/ui-shell/src/catalog` 旧路径**，那是首轮探针误判） | VERIFIED（+1 槽 `conversation.chat.aside`） |
+| 插件详情页 DOM 锚 | `PluginManagerPage.tsx:449/:494` | `PluginManagerPage.tsx:679/:729/:843`（`div.detailSections[data-plugin-config]` 在 `:729`；CSS `display:flex` 在 `PluginManagerPage.module.css:1528`） | DRIFTED（行号） |
+
+> 结论纪律：**路径重组只打「按路径 import/引用宿主内部包」的代码**，走 `ctx.*` 缝与公开 slot 的插件零动作（逐条处方见 peer-adapt `VD-022-023-02`）。

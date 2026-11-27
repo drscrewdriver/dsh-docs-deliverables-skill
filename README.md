@@ -2,9 +2,9 @@
 
 MIT | zero runtime deps | bundle plugin
 
-A DSH bundle plugin that ships the **DSH plugin-development knowledge base as agent skills**: four skills (plugin dev contract / cross-version adaptation ledger covering the six 0.1.x–0.2.0 host lines / release & awesome-submission discipline / host architecture digests), served through the official `ctx.skills` provider registry — plus the raw `skills/` tree you can also drop into any `.agents/skills` directory.
+A DSH bundle plugin that ships the **DSH plugin-development knowledge base as agent skills**: four skills (plugin dev contract / cross-version adaptation ledger covering the ten 0.1.0-rc.8 → 0.2.3-alpha.2 host lines / release & awesome-submission discipline / host architecture digests), served through the official `ctx.skills` provider registry — plus the raw `skills/` tree you can also drop into any `.agents/skills` directory.
 
-Every technical claim inside the skills is code-verified against `deepseek-harness@0.2.0-rc.2` (main) and `0.1.7-rc.2` (auxiliary), labeled VERIFIED / FARM / PENDING / UNVERIFIED, with `file:line@version` anchors and a maintenance gate (`maintenance/skill-anchor-map.yaml`) that re-greps them on every host bump. No machine-absolute paths — references are workspace-relative (`<ws>` placeholder).
+Every technical claim inside the skills is code-verified against `deepseek-harness@0.2.3-alpha.2` (`4b399c39a6d1`, added 2026-11-27) plus `0.2.0-rc.2` (main) and `0.1.7-rc.2` (auxiliary), labeled VERIFIED / FARM / PENDING / UNVERIFIED, with `file:line@version` anchors and a maintenance gate (`maintenance/skill-anchor-map.yaml`) that re-greps them on every host bump. No machine-absolute paths — references are workspace-relative (`<ws>` placeholder).
 
 ## Install (as a DSH plugin)
 
@@ -27,9 +27,9 @@ The layout is exactly the host's native discovery format (`<skill>/SKILL.md`), a
 | skill | one-liner |
 |---|---|
 | `dsh-plugin-dev` | plugin file structure, dual-half architecture, family section contract, 9-language i18n, judgment semantics |
-| `dsh-plugin-peer-adapt` | symptom routing table → 38 change-point cards across six host lines, gates D/V/G, our 32-repo adaptation case law |
+| `dsh-plugin-peer-adapt` | symptom routing table → 59 change-point cards across ten host lines, gates D/V/G, our 32-repo adaptation case law |
 | `dsh-plugin-release` | awesome-dsh-plugin submission, npm registry/dist-tag discipline, stale-build triple defense |
-| `dsh-host-internals` | 12 host-subsystem digests + 100 re-anchored source pointers @0.2.0 |
+| `dsh-host-internals` | 12 host-subsystem digests + 100 re-anchored source pointers @0.2.0 + 0.2.3 package-level drift map |
 
 ## Development
 
