@@ -35,7 +35,7 @@ node <本技能目录>/scripts/sync.mjs
 
 | 项 | 判据 | 本工作区的实际值 |
 |---|---|---|
-| harness git 仓 | 有 `.git` 且 `package.json` 的 `name` 含 `dsh-root`（或含 `packages/boot/app-boot/src/plugin-compatibility.ts`）；多候选取 **tag 最多**的 | 叫 `dsh-repo`，**不叫 deepseek-harness**——按目录名找必踩空 |
+| harness git 仓 | 有 `.git` 且 `package.json` 的 `name` 含 `dsh-root`（或含 `packages/boot/app-boot/src/plugin-compatibility.ts`）；优先级 **非 shallow > tag 多 > 路径短** | `deepseek-harness`（完整克隆，44 tag）；旧 `dsh-repo` 是 shallow 29 tag，会被自动排后 |
 | 技能侧输出 | 目录名 `dsh-docs-deliverables-skill`，备份/扫描副本（`backup`/`_bak`/`review-scan`/`副本`…）排最后 | `mine-dsh-plugins/dsh-docs-deliverables-skill` |
 | 数据层输出 | 目录名 `dsh-docs-deliverables`（`source-analysis/v*` 即「已登记版本事实」） | `mine-dsh-plugins/dsh-docs-deliverables` |
 | 已部署副本 | `~/.agents/skills`（存在才算） | 存在 |
@@ -44,35 +44,34 @@ node <本技能目录>/scripts/sync.mjs
 
 > 基线从**输出侧**读，不从参数猜——这是「输出已跟上没有」的唯一事实来源。两者相等即表示**没有缺口**（计划会直说「无需改动」）。
 
-## 2b. 它会告发「伪基线」：源码树 ≠ git 仓
+## 2b. 两个真实的坑：伪基线 与 浅克隆假阴性
 
-工作区里常有**长得像 harness 源码但没有 `.git`** 的目录（导出快照、裁剪树、手改树）。
-文档里容易被写成「基线 @某版本」，但**没有 git 就无法用 tag 做判据**——这类目录一旦被当成版本事实，
-后面每一张卡都建在沙子上。
+### 坑一：源码树 ≠ git 仓
 
-所以计划里多一段 **①b 非 git 快照核对**，它做三件事（都不猜）：
+工作区里常有**长得像 harness 源码但没有 `.git`** 的目录（导出快照、裁剪树）。没有 git 就无法用 tag 做判据，
+所以计划里多一段 **①b 非 git 快照核对**：按内容认快照（`pnpm-workspace.yaml` + `packages/` + `vendor/` 且无 `.git`），
+抽样受监视面文件算 blob hash，与**所有 tag** 逐个比对给出命中数（`0.2.0-rc.2 9/9` 这种）。
+全中 → ✅ 干净导出，可信；部分中 → ⚠ 混合/裁剪树，引用时必须标注命中情况。
 
-1. **按内容认快照**：有 `pnpm-workspace.yaml` + `packages/` + `vendor/` 且无 `.git`。
-2. **问「它像哪个 tag」**：抽样受监视面文件算 blob hash，与**所有 tag** 逐个比对，给出命中数（如 `0.2.1-rc.5 3/9`）。
-   - 全部命中 → ✅ 干净导出，可信
-   - 部分命中 → ⚠ 混合/裁剪树，**引用时必须标注命中情况**
-3. **问「这内容本仓见过吗」**：抽 5 个文件做 `git log --all --find-object`。
-   找不到 ≠ 一定手改（浅克隆 / 未拉取分支现象相同），所以措辞留余地。
-   另外若文档声称的版本在本仓**根本没有对应 tag**，会直接说「该声称无法在此验证」。
+### 坑二（更隐蔽）：shallow 浅克隆会把「找不到」变成假阴性
 
-本工作区的实际输出（2026-11-27）：
+**这是本工具自己踩过的坑，写进来当反面教材：**
 
-```
-deepseek-harness               抽样 9；文档声称 0.2.0-rc.2，但本仓没有该 tag
-                               命中 0.2.1-rc.3/rc.4/rc.5 各 3/9 → 非任何单一 tag 的完整导出
-                               3/5 抽样 blob 在本仓已拉取历史里找不到
-dsh-study-docs/deepseek-harness 抽样 12；命中 0.1.0-rc.7 8/12（文档声称 0.1.0-rc.5，无 tag）
-                               5/5 抽样 blob 都能在历史里追到 → 是本仓某个状态，只是不落在 tag 上
-```
+1. 起初工作区的 git 仓是 `dsh-repo`——一个 **shallow 浅克隆**（29 个 tag，且完全没有 0.2.0 线）。
+2. 用它对 `deepseek-harness` 目录做核对，结论是「命中最多 3/9」「3 个文件在本仓历史里都不存在」
+   → 据此判定「这是伪基线，不知道是哪一版」。
+3. 换成 **完整克隆**（44 tag、非 shallow）再核对：**9/9 命中 `dsh-v0.2.0-rc.2`** ——
+   它是一份干净的 0.2.0-rc.2 导出（裁掉 `docs/`、`apps/`、`.agents/`，含 `lib/` 构建产物）。
+   **初判完全错**，错因就是浅克隆缺 object：找不到 tag、找不到 blob，全是假阴性。
 
-**结论**：diff 一律用 git 仓；快照只在「要指线下代码坐标」时用，并注明它不是 tag。
+因此工具现在有两条硬规则：
 
-## 3. 计划怎么读
+- `discoverRepo` **优先非 shallow 仓**，shallow 排最后（同时 `--repo` 可强制）；
+- 仓是 shallow 时，**快照段直接关闭「blob 在不在历史里」这项判断**，只打 `ℹ 不可判`，绝不据此下结论。
+
+计划 ① 表里若出现「⚠ shallow 浅克隆」，就说明该仓不适合回答「某内容是否存在于上游」。
+
+## 3. 计划怎么读## 3. 计划怎么读
 
 计划六段：
 
@@ -132,7 +131,7 @@ dsh-study-docs/deepseek-harness 抽样 12；命中 0.1.0-rc.7 8/12（文档声�
 
 ## 7. 能做什么 / 做不到什么（说清边界）
 
-**能**：找仓、认基线、算缺口、逐面抽事实并 diff、把变化映射到具体输出文件、给闸命令、`--check` 当 CI 门、**核对非 git 快照是不是干净 tag 导出**。
+**能**：找仓（并识别 shallow）、认基线、算缺口、逐面抽事实并 diff、把变化映射到具体输出文件、给闸命令、`--check` 当 CI 门、**核对非 git 快照是不是干净 tag 导出**。
 
 **不能**：
 

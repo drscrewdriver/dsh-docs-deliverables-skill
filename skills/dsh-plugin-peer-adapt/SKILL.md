@@ -8,7 +8,7 @@ description: DSH 插件跨版本适配主技能——同时支持 0.1.0-rc.8 / 0
 
 # DSH 插件跨版本适配（peer-adapt）
 
-> 用法（context7 式三段）：**①症状在本页路由表命中 VD-ID → ②到 `references/version-delta-ledger.md` 取完整卡（≤20 行/卡）→ ③可选：拿卡内锚点 grep 宿主源码现场核验**（**探针基线 = `<ws>/dsh-repo`**：唯一 git 仓，含 dsh-v0.2.1-rc.1..rc.5、v0.2.2-alpha.2..rc.5、v0.2.3-alpha.1..alpha.2 共 29 个 tag——各线探针直接 `git show|rev-parse|ls-tree <tag>`；0.2.3 实证树可 `git worktree add <dir> 4b399c39a6d1`。⚠ `<ws>/deepseek-harness` **不是 git 仓**（无 .git / 无根 package.json / 缺 docs 与 boot），2026-11-27 实测其内容不落在任何单一 tag，只能当引用坐标，**不要拿它做版本判据**；辅证 `<ws>/.harness-017rc2-wt`@0.1.7-rc.2；`<ws>`=本知识库所在工作区根，基线清单见 `maintenance/skill-anchor-map.yaml` meta.baselines，缺口计算跑 `dsh-version-docs-sync`）。
+> 用法（context7 式三段）：**①症状在本页路由表命中 VD-ID → ②到 `references/version-delta-ledger.md` 取完整卡（≤20 行/卡）→ ③可选：拿卡内锚点 grep 宿主源码现场核验**（**探针基线 = `<ws>/deepseek-harness`**：完整克隆，44 个 `dsh-v*` tag（0.1.0-rc.7 ～ 0.2.3-alpha.2），非 shallow——各线探针直接 `git show|rev-parse|ls-tree <tag>`；零改动实证树可 `git worktree add <dir> <tag>`。⚠ 旧的 `<ws>/dsh-repo` 是 **shallow 浅克隆**（29 tag、无 0.2.0 线），会让「找不到该 blob/tag」变成假阴性，**不要再用它下结论**；辅证 `<ws>/.harness-017rc2-wt`@0.1.7-rc.2；`<ws>`=本知识库所在工作区根，基线清单见 `maintenance/skill-anchor-map.yaml` meta.baselines，缺口计算跑 `dsh-version-docs-sync`）。
 > 实证纪律：一切结论三态标注 VERIFIED/FARM/PENDING；原文档冻结，本技能为修订版唯一出口。
 
 ## 症状路由表（症状词 → VD-ID）

@@ -8,7 +8,7 @@ description: DSH（DeepSeek Harness）宿主内部架构查阅——12 篇模块
 
 # DSH 宿主架构查阅（dsh-host-internals）
 
-> **代际声明**：原文 12 篇（`dsh-study-docs\详解`）基于宿主快照 0.1.0-rc.5；本技能的 digest 已按 MAIN=`deepseek-harness`（目录内子包自称 0.2.0-rc.2；**⚠ 2026-11-27 实测该目录无 .git、内容跨 0.2.1-rc.x 且不落在任何单一 tag，仅作引用坐标**）（辅证 AUX=.harness-017rc2-wt@0.1.7-rc.2）逐锚 grep 重验，anchors 侧车 100 条（VERIFIED 65 / DRIFTED 29 / N-A@0.2.0 5 / UNVERIFIED 1）。**跳转失败或行号对不上时先查 `references/anchors.md` 的漂移标注，勿拿 0.1.0 行号硬贴新源码。**
+> **代际声明**：原文 12 篇（`dsh-study-docs\详解`）基于宿主快照 0.1.0-rc.5；本技能的 digest 已按 MAIN=`<ws>/deepseek-harness`@**0.2.0-rc.2**（2026-11-27 已换为完整克隆，44 tag 非 shallow，该版本可随时 `git show dsh-v0.2.0-rc.2:<path>` 复核）（辅证 AUX=.harness-017rc2-wt@0.1.7-rc.2）逐锚 grep 重验，anchors 侧车 100 条（VERIFIED 65 / DRIFTED 29 / N-A@0.2.0 5 / UNVERIFIED 1）。**跳转失败或行号对不上时先查 `references/anchors.md` 的漂移标注，勿拿 0.1.0 行号硬贴新源码。**
 > **0.2.3 路径级公告（2026-11-27，@0.2.3-alpha.2 `4b399c39a6d1`）**：0.2.3-alpha.1 做过 47 处包级重组——`credentials/deepseek-account`→`account/{deepseek-account,deepseek-auth}`、experimental 五包转正到 `client/`·`interaction/`·`extensions/`、新增 `connector/` 域 9 包与 `host/authentication-{token,desktop}`、**删除** `session/tool-working-directory` 与 `client/ui-settings-plugins`/`ui-settings-plugin-inventory`、`experimental/ptc-runtime-python` 消失。**本页与 digest 里的 `packages/...` 路径一律是 0.2.0 坐标**——命中上述包时先按 `references/anchors.md` 末节「0.2.3 漂移对照」换路径再 grep；其余子系统（core/session/llm/shell/sandbox/subagent/goal/workflow）0.2.3 未改路径，行号漂移属正常。
 > 用法：**①下表演找「要加/查什么 → 读 digest-NN」→ ②读该 digest 的文件导航表 → ③需一手权威时读 MAIN 仓库内 `docs\subsystems\*.md` 原文（digest 延伸阅读已换成这些指针）**。
 

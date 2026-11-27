@@ -31,27 +31,37 @@
   - 附 `references/outputs-registry.md`：三个输出面的**文件级职责表**（哪个文件管哪个面、
     改它的触发条件、提交纪律），是 `SURFACES[].outputs` 的人读镜像。
 
-### 修正（伪基线：`deepseek-harness` 目录不是 git 仓）
+### 基础设施（基线仓更换）与一次被推翻的自我判断
 
-用户问「E:\test\rewrite-agently\deepseek-harness 不是这里吗？」——查证结论：**是源码，但不是 git 仓**，
-而文档长期把它写成「MAIN 基线 @0.2.0-rc.2 / git:true」，这是错的。
+**结果先说**：`<ws>/deepseek-harness` 已换成 **ghfast 拉取的完整克隆**（44 个 `dsh-v*` tag、非 shallow、658 MB、
+版本 0.2.3-alpha.2），它现在同时充当「线下代码坐标」与「tag 间 diff 基线」。
 
-实测（2026-11-27，`dsh-version-docs-sync` 新增的 ①b 段自动产出）：
-- 该目录**无 `.git`**、**无根 `package.json`**、缺 `docs/`、`.agents/`、`packages/boot/`、`packages/connector/`
-  （53 个 packages 分组 vs 完整树 61），183 MB —— 是**部分源码快照**
-- 抽样 9 个受监视面文件做 blob hash：最好命中 `0.2.1-rc.3/rc.4/rc.5` 各 **3/9**，
-  **不落在任何单一 tag 上**；5 个抽样中 **3 个 blob 在本仓已拉取历史里都找不到**
-  （浅克隆/未拉取分支/手改三者现象相同，按纪律不硬判）
-- `dsh-study-docs/deepseek-harness` 同理：命中 `0.1.0-rc.7` 8/12，5/5 blob 能在历史里追到
+**过程中的错判（留档，因为它比结论更有用）**：
 
-落盘：
-- `sync.mjs` 新增 ②b 快照发现与核对（`--snapshot off|<dir>`）：按内容认快照、逐 tag 算命中率、
-  `git log --all --find-object` 查「本仓见过吗」；**部分命中就说部分命中，找不到 tag 就说无法验证**
-- `skill-anchor-map.yaml`：`main` 基线改写为 `git: false` + 实测命中情况；新增 `main-git`（`<ws>/dsh-repo`，29 tag，
-  唯一可做 tag 间 diff 的基线）；头部基准注释同步
-- `dsh-plugin-peer-adapt` SKILL 用法行：探针基线改指 `<ws>/dsh-repo`，并显式警告别拿 `deepseek-harness` 做版本判据
-- `dsh-host-internals` SKILL 代际声明：标注该目录「无 .git、内容跨 0.2.1-rc.x、不落在任何 tag，仅作引用坐标」
-- `dsh-version-docs-sync` SKILL 新增 §2b「它会告发伪基线」
+1. 用户问「E:\test\rewrite-agently\deepseek-harness 不是这里吗？」——查证发现该目录**无 `.git`**，
+   于是本包上一轮把它判成「伪基线 / 内容不落在任何单一 tag」，并据此改了三处文档。
+2. **该判断是错的。** 换成完整克隆后复核：该目录的受监视面样本 **9/9 命中 `dsh-v0.2.0-rc.2`** ——
+   它是一份干净的 0.2.0-rc.2 导出（裁掉 `docs/`、`apps/`、`.agents/`，额外含 `lib/` 构建产物）。
+   文档长期写的「MAIN 基线 = 0.2.0-rc.2」其实是对的。
+3. **错因**：当时的仓基线 `dsh-repo` 是 **shallow 浅克隆**（29 tag，且完全没有 0.2.0 线）。
+   浅克隆缺 object → 「本仓没有该 tag」「该 blob 不在历史里」全是**假阴性**。
+
+**固化进工具的两条规则（防止同类误判再发生）**：
+
+- `discoverRepo` 优先级改为 **非 shallow > tag 多 > 路径短**；`dsh-repo` 因此被自动排后。
+- 仓为 shallow 时，快照核对段**关闭「blob 在不在历史里」的判断**，只打 `ℹ 不可判`，绝不据此下结论。
+- 计划 ① 表会直接标出「⚠ shallow 浅克隆」，提醒该仓不适合回答存在性问题。
+
+**文档回写**（推翻上一轮的「伪基线」表述）：
+
+- `maintenance/skill-anchor-map.yaml`：`main` 恢复 `git: true` 并指向 `<ws>/deepseek-harness`（44 tag 完整克隆），
+  `version: 0.2.0-rc.2`；把两次翻转的完整经过写进注释（初判 / 推翻 / 现状），`dsh-repo` 降为 shallow 历史残留。
+- `dsh-plugin-peer-adapt` SKILL 用法行：探针基线回到 `<ws>/deepseek-harness`，并明确警告别拿 shallow 的 `dsh-repo` 下结论。
+- `dsh-host-internals` SKILL 代际声明：恢复「MAIN @0.2.0-rc.2」，并注明该版本现在可随时 `git show` 复核。
+- `dsh-version-docs-sync` SKILL §2b 重写为「两个真实的坑」：伪基线 + **浅克隆假阴性**（附上面这次翻车的完整因果）。
+
+**交叉复核**（用完整仓重跑上一轮所有卡，结论不变）：`ctx.root` 符号化 ✓、`rankByName` 移除 ✓、
+slot `116 → 131` ✓、闸门 blob `2e4ca5736a77` ✓、`SESSION_FORMAT_VERSION = 4` ✓、`engines.node = ^24.22.3 || >=26.13.1` ✓。
 
 ### 修正（工具首跑即抓出人工复核的三处漏项）
 

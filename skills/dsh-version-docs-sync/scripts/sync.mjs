@@ -138,9 +138,16 @@ const discoverRepo = (ws, explicit) => {
     fail('工作目录内找不到 deepseek-harness 的 git 仓（判据：有 .git 且 package.json name 含 dsh-root，或含 packages/boot/app-boot/src/plugin-compatibility.ts）。用 --repo <path> 指定。')
     return undefined
   }
+  const isShallow = (dir) => {
+    const r = git(dir, 'rev-parse', '--is-shallow-repository')
+    return r.ok && r.out.trim() === 'true'
+  }
+  // 优先级：非 shallow > tag 多 > 浅 > 路径短。
+  // **shallow 必须排后**：浅克隆缺 object，会让「这个 blob 在不在历史里」的判断系统性假阴性
+  // ——实测 dsh-repo 是 shallow + 缺 0.2.0 线 tag，曾据此误判一个 8/8 命中的快照「不落在任何 tag」。
   const scored = candidates
-    .map((dir) => ({ dir, tags: tagCount(dir), depth: dir.split(path.sep).length }))
-    .sort((a, b) => b.tags - a.tags || a.depth - b.depth)
+    .map((dir) => ({ dir, tags: tagCount(dir), shallow: isShallow(dir), depth: dir.split(path.sep).length }))
+    .sort((a, b) => Number(a.shallow) - Number(b.shallow) || b.tags - a.tags || a.depth - b.depth)
   return scored[0].dir
 }
 
@@ -256,6 +263,7 @@ const probeSnapshot = (repo, snapDir, tags, versionFromDocs) => {
   scored.sort((a, b) => b.hit - a.hit || cmpVer(parseVer(tagToVer(b.tag)), parseVer(tagToVer(a.tag))))
 
   // 「任何提交里都不存在」的样本 → 本地改动 / 非上游内容
+  const shallow = (() => { const r = git(repo, 'rev-parse', '--is-shallow-repository'); return r.ok && r.out.trim() === 'true' })()
   const unknown = []
   for (const f of readable.slice(0, 5)) {
     if (!blobInHistory(repo, f.blob, f.p)) unknown.push(f.p)
@@ -273,6 +281,7 @@ const probeSnapshot = (repo, snapDir, tags, versionFromDocs) => {
     exact: scored.length > 0 && scored[0].hit === readable.length ? scored[0].tag : undefined,
     unknown,
     unknownChecked: Math.min(5, readable.length),
+    repoShallow: shallow,
     claimedByDocs: versionFromDocs,
     samples: readable.map((f) => f.p),
   }
@@ -666,7 +675,7 @@ const renderText = (plan) => {
   P()
   P('| 项 | 值 |')
   P('|---|---|')
-  P(`| harness git 仓 | \`${plan.repo}\`（${plan.repoTags} 个 dsh-v* tag） |`)
+  P(`| harness git 仓 | \`${plan.repo}\`（${plan.repoTags} 个 dsh-v* tag${plan.repoShallow ? '，**⚠ shallow 浅克隆**' : ''}） |`)
   P(`| 技能侧输出 | \`${plan.outputs.skillRepo ?? '未找到'}\` |`)
   P(`| 数据层输出 | \`${plan.outputs.docsRepo ?? '未找到'}\` |`)
   P(`| 已部署技能 | \`${plan.outputs.deployed ?? '未找到'}\` |`)
@@ -705,11 +714,13 @@ const renderText = (plan) => {
       } else if (sn.best !== undefined && sn.best.length > 0) {
         P('- ⚠ **不是任何单一 tag 的完整导出**（只有部分文件命中）——混合树或裁剪树；引用其内容时必须标明实际命中情况，不能当版本事实')
       }
-      if (sn.unknown !== undefined && sn.unknown.length > 0) {
-        P(`- ⚠ ${sn.unknown.length}/${sn.unknownChecked} 个抽样文件的 blob **在本仓已拉取的提交里找不到**——本地手改、裁剪，或来自未拉取的分支/浅克隆（三者现象相同，**不要直接断定是手改**）：`)
+      if (sn.repoShallow === true) {
+        P('- ℹ 本仓是 **shallow 浅克隆** → 「blob 在不在历史里」不可判（缺 object 会系统性假阴性），本段不做该判断；要判请用完整克隆')
+      } else if (sn.unknown !== undefined && sn.unknown.length > 0) {
+        P(`- ⚠ ${sn.unknown.length}/${sn.unknownChecked} 个抽样文件的 blob **在完整仓的任何提交里都不存在**——本地手改，或来自上游已删除的历史：`)
         for (const u of sn.unknown) P(`  - \`${u}\``)
       } else if (sn.unknownChecked !== undefined && sn.unknownChecked > 0) {
-        P(`- ✅ 抽查 ${sn.unknownChecked} 个文件全部能在本仓历史里追到 blob（说明是本仓某个状态，只是不落在任何 tag 上）`)
+        P(`- ✅ 抽查 ${sn.unknownChecked} 个文件全部能在仓历史里追到 blob（说明内容是上游某个状态）`)
       }
       P()
     }
@@ -835,6 +846,7 @@ const main = () => {
   if (repo === undefined) return finish(undefined)
 
   const repoDir = path.resolve(repo)
+  const repoShallow = (() => { const r = git(repoDir, 'rev-parse', '--is-shallow-repository'); return r.ok && r.out.trim() === 'true' })()
   const outputs = discoverOutputs(ws)
 
   const versions = allTags(repoDir)
@@ -868,6 +880,7 @@ const main = () => {
     workspace: ws,
     repo: repoDir,
     repoTags: versions.length,
+    repoShallow,
     outputs,
     registered: registeredSorted,
     baseline,
