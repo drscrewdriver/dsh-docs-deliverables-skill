@@ -683,7 +683,7 @@
 
 ---
 
-## §9 0.2.2 → 0.2.3（alpha.1 跨线重组车 + alpha.2 收尾车；数据层见 `<ws>/mine-dsh-plugins/dsh-docs-deliverables/source-analysis/v0.2.3-alpha.{1,2}`）
+## §9 0.2.2 → 0.2.3（alpha.1 跨线重组车 + alpha.2 运行时统一车；数据层见 `<ws>/mine-dsh-plugins/dsh-docs-deliverables/source-analysis/v0.2.3-alpha.{1,2}`）
 
 ### VD-022-023-01 · 宿主 Node 地板抬升（症状：`EBADENGINE` / 宿主装不上 / CI 装依赖失败）
 
@@ -749,7 +749,7 @@
 
 | 字段 | 内容 |
 |---|---|
-| 变化点 | `plugin-compatibility.ts` 在 0.2.2 全线 + 0.2.3 双 alpha = **八 tag 同一 blob `2e4ca5736a77`**；`SESSION_FORMAT_VERSION` 恒 4；`error.ts` 零 diff；alpha.2 = 收尾车（packages 仅 3 文件注释口径，零行为变化） |
+| 变化点 | `plugin-compatibility.ts` 在 0.2.2 全线 + 0.2.3 双 alpha = **八 tag 同一 blob `2e4ca5736a77`**；`SESSION_FORMAT_VERSION` 恒 4；`error.ts` 零 diff；alpha.2 = **运行时统一车**（`packages/` 仅 3 文件注释口径 → **插件契约零变化**；但构建/发布工具实质变更，见 VD-022-023-15） |
 | 断裂面 | 仅枚举式 `engines.dsh`：**alpha 车同样改变 runtime 字符串，闸门不区分 alpha/rc** → 必须加 `0.2.3-alpha.1`、`0.2.3-alpha.2` 两行；caret `^0.2.2-alpha.1` / `>=0.1.0-rc.8 <0.3.0-0` 天然命中 |
 | 运行时症状 | `incompatible with this host` 拒载 |
 | 检测点代码 | 拒载记录 `requirements` 里看到 runtime 字符串即知枚举缺口 |
