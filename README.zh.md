@@ -2,7 +2,7 @@
 
 MIT ｜ 零运行时依赖 ｜ bundle 插件
 
-把 **DSH 插件开发知识库**以 agent 技能形态交付的 DSH bundle 插件：四个技能（插件开发规范 / 覆盖十条 0.1.0-rc.8 → 0.2.3-alpha.2 宿主线的跨版本适配台账 / 发版与 awesome 投稿纪律 / 宿主架构解读），经官方 `ctx.skills` provider 注册表供给模型；`skills/` 目录本身也可直接拷进任意 `.agents/skills`。
+把 **DSH 插件开发知识库**以 agent 技能形态交付的 DSH bundle 插件：五个技能（插件开发规范 / 覆盖十条 0.1.0-rc.8 → 0.2.3-alpha.2 宿主线的跨版本适配台账 / 发版与 awesome 投稿纪律 / 宿主架构解读），经官方 `ctx.skills` provider 注册表供给模型；`skills/` 目录本身也可直接拷进任意 `.agents/skills`。
 
 包内每条技术结论都对 `deepseek-harness@0.2.3-alpha.2`（`4b399c39a6d1`，2026-11-27 新增复核）与 `0.2.0-rc.2`（主基准）、`0.1.7-rc.2`（辅基准）做过源码核验，带 VERIFIED / FARM / PENDING / UNVERIFIED 三态标签、`file:line@版本` 锚点，以及宿主升级后重跑 grep 的维护闸（`maintenance/skill-anchor-map.yaml`）。**无任何机器绝对路径**——引用一律工作区相对（`<ws>` 占位）。
 
@@ -23,9 +23,10 @@ bundle 行挂载 `src/index.js`，向 `skills/` 注册 bundled SkillProvider。�
 | 技能 | 一句话 |
 |---|---|
 | `dsh-plugin-dev` | 文件结构、双半架构、家族节契约、9 语本地化、判定语义 |
-| `dsh-plugin-peer-adapt` | 症状路由表 → 十线 59 张变化卡、D/V/G 门禁、我方 32 仓适配判例 |
+| `dsh-plugin-peer-adapt` | 症状路由表 → 十线 60 张变化卡、D/V/G 门禁、我方 32 仓适配判例 |
 | `dsh-plugin-release` | awesome 投稿流程、npm registry/dist-tag 纪律、stale-build 三层防线 |
 | `dsh-host-internals` | 12 篇宿主子系统解读摘要 + 100 条 @0.2.0 重锚源码指针 + 0.2.3 包级漂移对照 |
+| `dsh-version-docs-sync` | **上游发版后同步入口**：一条命令对接 cwd 内 harness git 仓，出「哪份文档/skill 的哪段要改」的更新计划（16 个面 / `--check` 可当 CI 门） |
 
 ## 开发
 

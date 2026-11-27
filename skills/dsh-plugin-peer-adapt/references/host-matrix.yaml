@@ -457,7 +457,7 @@ lines:
       value: "Node 地板 `^24.22.3 || >=26.13.1`（宿主部署面）；包结构 47 处重组（新 connector/ 域 9 包、experimental 五包转正、credentials→account/{deepseek-account,deepseek-auth}、host/authentication-{token,desktop}；删 tool-working-directory / ui-settings-plugins / ui-settings-plugin-inventory）；10 条加性新缝（deepseekAuth/cliAccounts/connectorAccounts/cuaPrograms/sessionStatus/upstreamSkills/mcpAccounts/mcpClientHost/remoteConnection/connection.authentication）；persistence-catalog 五类 event SHA 重算"
       marked: VERIFIED
       anchors: ["git show dsh-v0.2.3-alpha.1:package.json（engines）", "docs/capability-seams.md:766 ctx.deepseekAuth", "VD-022-023-01", "VD-022-023-02", "VD-022-023-03", "VD-022-023-05"]
-    note: "47 处包级变动只打**import 宿主内部包路径**的插件；走公开 `ctx.*` 缝的零动作。官方 Node 迁移指南挂在 `docs/upgrade-guide/v0.2.3-alpha.1/node-24-22-3/` 但 **alpha.2 才落地**（目录名 = 变更所属版本惯例的又一例）"
+    note: "47 处包级变动只打**import 宿主内部包路径**的插件；走公开 `ctx.*` 缝的零动作。官方 Node 迁移指南挂在 `docs/upgrade-guide/v0.2.3-alpha.1/node-24-22-3/` 但 **alpha.2 才落地**（目录名 = 变更所属版本惯例的又一例）。⚠ 另有本车漏项已补 VD-022-023-07：cordis 根上下文符号化（`ctx.root`→`ctx[Context.root]`）、primitives 删 `rankByName`、槽目录 116→131（+17/−2，删 `settings.plugins.tab` 与 `conversation.session.header.actions.subagent.footer`）"
 
   - id: dsh-0.2.3-alpha.2
     generation: 3

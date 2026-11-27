@@ -1,4 +1,4 @@
-> 溯源｜本计划核心交付（定稿 2026-10-11；2026-10-17 增补 §7；2026-11-27 增补 §8/§9 → **59 卡**：VERIFIED 53 / FARM 2 / PENDING 4 / UNVERIFIED 0）。与旧文档冲突时以本台账+源码为准；farm 级结论自带共享格假满足警示。
+> 溯源｜本计划核心交付（定稿 2026-10-11；2026-10-17 增补 §7；2026-11-27 增补 §8/§9 与 §9 补遗卡 → **60 卡**：VERIFIED 54 / FARM 2 / PENDING 4 / UNVERIFIED 0）。与旧文档冲突时以本台账+源码为准；farm 级结论自带共享格假满足警示。
 
 # A. version-delta-ledger —— DSH 宿主跨线变化点台账（草案 v0.1）
 
@@ -759,6 +759,24 @@
 
 ---
 
+### VD-022-023-07 · 0.2.3-alpha.1 三处断裂面补遗（症状：`ctx.root` 读到 undefined / `rankByName` 变成 undefined / 注入 `settings.plugins.tab` 静默无渲染）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | 本轮人工复核**漏记**、由 `dsh-version-docs-sync` 首跑抓出的三处 alpha.1 变动：①**cordis 根上下文符号化**——`vendor/cordis/src/context.ts` 的 `root: this` 属性改为 `[symbols.root]: this` + `static readonly root: unique symbol`，消费侧写法随之 `ctx.root` → `ctx[Context.root]`（`packages/settings/settings/src/index.ts` 同车改）；②**primitives 导出面换血**——删 `rankByName`，增 `MarqueeText`/`useHoverMarquee`（+3 个类型）；③**槽目录 116 → 131**（+17 / −2）——移除 `settings.plugins.tab`（0.1.2–0.1.6 的 gen-2 设置页注入槽，遗留至此才清）与 `conversation.session.header.actions.subagent.footer`；新增 17 槽（见下表） |
+| 断裂面 | ①**真断裂**：读 `ctx.root` 的插件在新宿主拿到 `undefined` 且**不报错**（JS 半静默；TS 半在 `tsc` 期断）。旧写法曾带 `@experimental` 标注，属官方保留降级权的 API，但插件侧必须改。②**真断裂**：`import { rankByName } from '@deepseek-ai/dsh-client-ui-primitives'` 在宿主侧解析为 undefined → 渲染期炸（`tsc` 能过是因为 devDeps 里仍是老 primitives）。③**静默失效**：仍向 `settings.plugins.tab` 注册的 UI 在 0.2.3+ 无宿主消费点（1.7+ 早就不是主路径，此车彻底删除目录条目） |
+| 运行时症状 | ①`ctx.root is undefined` / `ctx.root.loader` 抛 `Cannot read properties of undefined` / 权限与 profile 解析类逻辑整体失效；②`rankByName is not a function`，按名字排序的列表渲染崩；③设置页里插件自定义 tab 消失，无任何报错 |
+| 检测点代码 | ①`grep -R "ctx\.root\b" src/`——命中即改 `ctx[Context.root]`（`import { Context } from '@deepseek-ai/cordis'`）；有能力的写法是 `const root = ctx[Context?.root ?? 'root']` 探测；②`grep -n "rankByName" <repo>/src packages/*/src`；③`grep -R "settings.plugins.tab" src/` |
+| 兜底处方 | ①删 `ctx.root` 依赖，改符号访问，并把宿主上界钉到 `>=0.2.3-alpha.1`（老宿主上 `ctx[Context.root]` 为 undefined，双向不兼容 → 需要版本分支或改用公开缝）；②`rankByName` 若仍需该逻辑，在自己的仓内联拷贝（它是纯函数工具，不是宿主契约的一部分）；`MarqueeText` 属新增能力，可用；③`settings.plugins.tab` → 迁到官方现役设置面（`plugins.tab` / `settings.*`，见 `dsh-plugin-dev` §2），或改用插件自带设置卡 |
+| 证据 | VERIFIED（2026-11-27，`git show <tag>:<path>` 逐 tag 实测）：`vendor/cordis/src/context.ts` 的 `[symbols.root]` 在 rc.5 **0 命中** / alpha.1 **2** / alpha.2 **2**；`settings/settings/src/index.ts` 的 `ctx.root` 用法 1→0、`ctx[Context.root]` 0→1；`ui-primitives/src/index.ts` 导出集合 `rankByName` 在 rc.5 有、alpha.2 无，`MarqueeText`/`useHoverMarquee` 反之；`slot-catalog.ts` 的 `key:` 条目 rc.5 **116** → alpha.2 **131** |
+| 先例仓 | 任何读 `ctx.root` 做 profile/loader 访问的插件；任何 import primitives 工具函数的 UI 插件；任何仍靠 `settings.plugins.tab` 挂设置页的老插件 |
+
+**新增 17 槽（alpha.1 一次性进目录）**：`conversation.chat.aside`、`conversation.input.model.pane`、`conversation.input.placeholder`、`conversation.session.panel.environment.row`、`conversation.session.panel.indicator`、`conversation.session.panel.section`、`conversation.session.panel.section.actions`、`forge.change-request.card.actions`、`forge.changes.file.menu`、`forge.changes.toolbar`、`forge.diff.comment.actions`、`forge.diff.line.annotation`、`forge.review.conversation`、`settings.notice`、`settings.remoteConnection.content`、`settings.remoteConnection.extensions`、`sidebar.panellist.trailing`。
+
+> 读法：`forge.*` 七槽 = experimental forge 子系统整族进目录；`conversation.session.panel.*` 四槽 = Session 侧栏面板族（与 `conversation.chat.aside` 同一批 UI 面）；`settings.notice` / `settings.remoteConnection.*` = 设置页新分区。**加性为主**，除上面两个移除项外无改名需迁。
+
+---
+
 ## 附：症状词 → VD-ID 路由候选表（供 SKILL.md 首屏，症状词做首词）
 
 | 症状词（用户/日志原话形态） | 首选 VD-ID | 备选 |
@@ -816,6 +834,9 @@
 | 想挂 transcript 旁 Session 级面板但无席位 | VD-022-023-04 | VD-020-021-03 |
 | DeepSeek 认证态各写一套 / CLI 账户与上游技能无统一入口 | VD-022-023-05 | VD-020-021-01 |
 | 0.2.3-alpha.x 宿主上枚举式清单拒载 | VD-022-023-06 | VD-020-021-01 |
+| ctx.root 读到 undefined / ctx.root.loader 抛错 / 权限与 profile 解析失效 | VD-022-023-07 | — |
+| rankByName is not a function（primitives 工具函数消失） | VD-022-023-07 | VD-021-022-01 |
+| 设置页插件自定义 tab 消失且无报错（settings.plugins.tab 已删） | VD-022-023-07 | VD-016-017-02 |
 
 ---
 
@@ -831,8 +852,8 @@
 | §6 0.1.7→0.2.0 | 8 | 5 | 1 | 2 | 0 |
 | §7 0.2.0→0.2.1（含线内断代） | 10 | 10 | 0 | 0 | 0 |
 | §8 0.2.1→0.2.2（含线内断代） | 6 | 6 | 0 | 0 | 0 |
-| §9 0.2.2→0.2.3（alpha.1 重组 + alpha.2 收尾） | 6 | 6 | 0 | 0 | 0 |
-| **合计** | **59** | **53** | **2** | **4** | **0** |
+| §9 0.2.2→0.2.3（alpha.1 重组 + alpha.2 收尾 + 补遗） | 7 | 7 | 0 | 0 | 0 |
+| **合计** | **60** | **54** | **2** | **4** | **0** |
 
 > 说明：VD-016-017-07（bind 面 `update`→`mutate`/+`dispose`）已并入 VD-016-017-03 的迁移公式条目；VD-011-012-02b 为补号卡。
 > 等级取卡内**最高可用级**（同卡内若部分 PENDING 已在字段栏注明，不因局部待证降级）。

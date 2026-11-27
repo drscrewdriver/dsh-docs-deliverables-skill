@@ -1,8 +1,8 @@
 ---
 name: dsh-plugin-peer-adapt
-contentVersion: "0.2.1"
+contentVersion: "0.2.2"
 contentUpdated: "2026-11-27"
-contentNote: "2026-11-27 增补 0.2.2 / 0.2.3 两线（§8/§9 十二卡）：primitives useAnchoredPosition 移除、CONTENT_REFUSED、搜索默认值翻转、Node 地板、包结构重组、持久化 SHA、新槽与加性缝"
+contentNote: "2026-11-27 增补 0.2.2 / 0.2.3 两线（§8/§9 十三卡）；同日由同步工具 dsh-version-docs-sync 首跑抓出 alpha.1 三处漏项并补 VD-022-023-07（ctx.root 符号化 / primitives rankByName 移除 / slot +17−2）"
 description: DSH 插件跨版本适配主技能——同时支持 0.1.0-rc.8 / 0.1.1 / 0.1.2 / 0.1.5 / 0.1.6 / 0.1.7 / 0.2.0 / 0.2.1 / 0.2.2 / 0.2.3 十线宿主（闸门存在 engines.dsh 优先的换代：≤0.2.1-alpha.3 纯 peer，≥0.2.1-alpha.4 engines.dsh 独裁；闸门 blob 2e4ca5736a77 自 0.2.2 全线跨到 0.2.3 双 alpha）。凡涉及：配置面适配（cordis Config schema/schemastery/volatile/settings 表单）、老线装不上/被拒载、installSection is not a function、设置卡不派发、卡片头有但表单空白、改值不热生效、语言包不生效、peer range 怎么写、engines.dsh 拒载、requirements 字段改名、宿主换代适配（compat-0.2.0 类）、devDeps 假绿、双清单/tag 门禁、跨线发版核对、write 不再要求先 read / FS_NOT_OBSERVED 消失 / apply_patch 工具突然出现、签名块不显示 / rawText 分流、useAnchoredPosition is not a function、拒答 CONTENT_REFUSED、搜索 provider 自动选、EBADENGINE、import 宿主内部包路径断、会话 JSONL 跨版本读空——一律先查本技能症状路由表。与 dsh-host-farm（沙箱操作）、cordis-plugin-development（宿主一方 authoring）互补不重叠。
 ---
 
@@ -76,8 +76,11 @@ description: DSH 插件跨版本适配主技能——同时支持 0.1.0-rc.8 / 0
 | 想挂 transcript 旁 Session 级面板但无席位 | VD-022-023-04 | ≥0.2.3-alpha.1 新槽 `conversation.chat.aside`（single/session） |
 | DeepSeek 认证态各写一套 / CLI 账户与上游技能无统一入口 | VD-022-023-05 | ≥0.2.3-alpha.1 十条加性缝，`ctx.deepseekAuth` 统一认证 |
 | 0.2.2 / 0.2.3-alpha 宿主上枚举式清单拒载 | VD-022-023-06 | 闸门八 tag 同一 blob：判据不变，**枚举必须补 rc.2..rc.5 与 alpha.1/alpha.2 行** |
+| `ctx.root` 读到 undefined / `ctx.root.loader` 抛错 | VD-022-023-07 | ≥0.2.3-alpha.1 根上下文改符号键：`ctx.root` → `ctx[Context.root]`（旧宿主上反向不兼容，需版本分支） |
+| `rankByName is not a function` / primitives 工具函数消失 | VD-022-023-07 | ≥0.2.3-alpha.1 删 `rankByName`（新增 `MarqueeText`/`useHoverMarquee`）；要旧逻辑就仓内内联 |
+| 设置页插件自定义 tab 消失且不报错 | VD-022-023-07 | ≥0.2.3-alpha.1 `settings.plugins.tab` 槽从目录删除（0.1.2–0.1.6 gen-2 遗留） |
 
-完整卡与 PENDING 项 → `references/version-delta-ledger.md`（**59 卡**，含 §7 0.2.0→0.2.1、§8 0.2.1→0.2.2、§9 0.2.2→0.2.3 各十/六/六卡）。未命中症状：Grep 台账文件症状列。
+完整卡与 PENDING 项 → `references/version-delta-ledger.md`（**60 卡**，含 §7 0.2.0→0.2.1、§8 0.2.1→0.2.2、§9 0.2.2→0.2.3 各十/六/七卡）。未命中症状：Grep 台账文件症状列。
 
 ## 核心定论（已裁决，不得与旧文档混读）
 
@@ -97,7 +100,7 @@ description: DSH 插件跨版本适配主技能——同时支持 0.1.0-rc.8 / 0
 
 ## 参考分片（按需加载，勿全读）
 
-- `references/version-delta-ledger.md` — 59 变化卡（本技能核心数据）
+- `references/version-delta-ledger.md` — 60 变化卡（本技能核心数据）
 - `references/host-matrix.yaml` — 十线×5 列矩阵 + git tag 探针取证
 - `references/gate-checklist.md` — D1-D11/V1-V6/G1-G6/T 门禁 42 条（分级已按裁决重标）
 - `references/settings-registration-migration.md` — installSection 迁移 549 行全篇（三代定性+处方）

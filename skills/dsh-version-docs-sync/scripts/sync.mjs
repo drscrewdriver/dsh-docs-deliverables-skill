@@ -1,0 +1,759 @@
+#!/usr/bin/env node
+// sync.mjs — 一条命令对接「工作目录里的 deepseek-harness git 仓」与三个输出面，
+// 产出「哪些文档/skill 需要改」的更新计划。零依赖，只用 node 内置 + git。
+//
+// 为什么需要它：本知识库跨线维护的真实成本不在写字，在**定位**——每次上游发版要回答
+// 四个问题：①仓在哪 ②基线是哪一版 ③这一段的哪些面真的变了 ④变了之后改哪个文件的哪段。
+// 前三个问题纯机械，人工每次重复且容易漏（0.2.3-alpha.1 的 `ctx.root` → `ctx[Context.root]`
+// 和 primitives 的 `rankByName` 移除，就是人工过一遍时漏掉的两条）。
+//
+// 设计纪律：
+//   1. **按内容认仓，不按目录名**：deepseek-harness 的 git 仓在本工作区里叫 `dsh-repo`。
+//      判据 = 有 .git 且 package.json name 是 @deepseek-ai/dsh-root（或含闸门文件），
+//      多个候选取 tag 最多的。
+//   2. **基线从输出侧读，不从参数猜**：输出仓 `source-analysis/v*` 目录就是「已登记的版本事实」；
+//      技能仓 anchor-map 的基线行是「已复核的锚点」。取二者与 git tag 的交集里最高者。
+//   3. **判据只看 blob / 真文件**，不看官方指南目录名（目录名 = 变更所属版本，落地常在下一车）。
+//   4. **本脚本只读不写**：产出计划文本/JSON，落盘由人（或调用它的 agent）决定。
+//
+// 用法：
+//   node sync.mjs                          # 全自动：找仓 → 定基线/目标 → 出计划
+//   node sync.mjs --check                  # CI 用：有缺口或有关键面变化 → exit 2
+//   node sync.mjs --json                   # 机器可读
+//   node sync.mjs --baseline dsh-v0.2.2-rc.5 --target dsh-v0.2.3-alpha.2   # 回放指定区间
+//   node sync.mjs --repo <path> --workspace <path> --out plan.md
+//
+// 自证：加完/改完一个 surface，用 `--baseline <已知有变化的老 tag> --target <新 tag>` 回放，
+//       它必须在那个区间报红——否则这条探针是死的。
+
+import { spawnSync } from 'node:child_process'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+
+/* ──────────────────────────── 基础设施 ──────────────────────────── */
+
+const argv = process.argv.slice(2)
+const arg = (name, fallback) => {
+  const i = argv.indexOf(`--${name}`)
+  return i >= 0 && argv[i + 1] !== undefined ? argv[i + 1] : fallback
+}
+const flag = (name) => argv.includes(`--${name}`)
+
+const FAILS = []
+const fail = (msg) => FAILS.push(msg)
+
+const git = (repo, ...args) => {
+  const res = spawnSync('git', ['-C', repo, ...args], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+  if (res.error) return { ok: false, error: String(res.error.message ?? res.error) }
+  return { ok: res.status === 0, out: res.stdout ?? '', code: res.status }
+}
+const blob = (repo, tag, p) => {
+  const r = git(repo, 'rev-parse', '-q', '--verify', `${tag}:${p}`)
+  return r.ok ? r.out.trim() : undefined
+}
+const show = (repo, tag, p) => {
+  const r = git(repo, 'show', `${tag}:${p}`)
+  return r.ok ? r.out : undefined
+}
+const lsTree = (repo, tag, p) => {
+  const r = git(repo, 'ls-tree', '-r', '--name-only', tag, '--', p)
+  return r.ok ? r.out.split('\n').filter(Boolean) : []
+}
+
+/* semver：支持 x.y.z(-prerelease)；无 prerelease 的版本高于任何 prerelease */
+const parseVer = (v) => {
+  const m = /^(\d+)\.(\d+)\.(\d+)(?:-(.+))?$/.exec(v.trim())
+  if (m === null) return undefined
+  return { core: [Number(m[1]), Number(m[2]), Number(m[3])], pre: m[4] === undefined ? [] : m[4].split('.') }
+}
+const cmpVer = (a, b) => {
+  for (let i = 0; i < 3; i += 1) if (a.core[i] !== b.core[i]) return a.core[i] - b.core[i]
+  if (a.pre.length === 0 && b.pre.length === 0) return 0
+  if (a.pre.length === 0) return 1
+  if (b.pre.length === 0) return -1
+  const n = Math.max(a.pre.length, b.pre.length)
+  for (let i = 0; i < n; i += 1) {
+    const x = a.pre[i]
+    const y = b.pre[i]
+    if (x === undefined) return -1
+    if (y === undefined) return 1
+    const nx = /^\d+$/.test(x)
+    const ny = /^\d+$/.test(y)
+    if (nx && ny) {
+      if (Number(x) !== Number(y)) return Number(x) - Number(y)
+    } else if (x !== y) return x < y ? -1 : 1
+  }
+  return 0
+}
+const tagToVer = (tag) => tag.replace(/^dsh-v/, '')
+
+/* ─────────────────────── ① 找 harness git 仓 ─────────────────────── */
+
+const isHarnessRepo = (dir) => {
+  if (!fs.existsSync(path.join(dir, '.git'))) return false
+  const pkgPath = path.join(dir, 'package.json')
+  if (fs.existsSync(pkgPath)) {
+    try {
+      const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'))
+      if (typeof pkg.name === 'string' && pkg.name.includes('dsh-root')) return true
+    } catch { /* 坏 package.json：继续用文件判据 */ }
+  }
+  // 工作树可能是老版本（闸门文件路径存在即认）
+  return fs.existsSync(path.join(dir, 'packages', 'boot', 'app-boot', 'src', 'plugin-compatibility.ts'))
+}
+
+const walkDirs = (root, maxDepth) => {
+  const found = []
+  const skip = new Set(['node_modules', '.git', 'dist', 'lib', 'out', '.next', 'target', '__pycache__', '.venv'])
+  const go = (dir, depth) => {
+    if (depth > maxDepth) return
+    let entries
+    try { entries = fs.readdirSync(dir, { withFileTypes: true }) } catch { return }
+    for (const e of entries) {
+      if (!e.isDirectory() || skip.has(e.name)) continue
+      found.push(path.join(dir, e.name))
+      go(path.join(dir, e.name), depth + 1)
+    }
+  }
+  go(root, 1)
+  return found
+}
+
+const tagCount = (repo) => {
+  const r = git(repo, 'tag', '--list', 'dsh-v*')
+  return r.ok ? r.out.split('\n').filter(Boolean).length : 0
+}
+
+const discoverRepo = (ws, explicit) => {
+  if (explicit !== undefined) {
+    const abs = path.resolve(ws, explicit)
+    if (!fs.existsSync(abs)) { fail(`--repo 不存在：${abs}`); return undefined }
+    return abs
+  }
+  const candidates = []
+  if (isHarnessRepo(ws)) candidates.push(ws)
+  for (const d of walkDirs(ws, 4)) if (isHarnessRepo(d)) candidates.push(d)
+  if (candidates.length === 0) {
+    fail('工作目录内找不到 deepseek-harness 的 git 仓（判据：有 .git 且 package.json name 含 dsh-root，或含 packages/boot/app-boot/src/plugin-compatibility.ts）。用 --repo <path> 指定。')
+    return undefined
+  }
+  const scored = candidates
+    .map((dir) => ({ dir, tags: tagCount(dir), depth: dir.split(path.sep).length }))
+    .sort((a, b) => b.tags - a.tags || a.depth - b.depth)
+  return scored[0].dir
+}
+
+/* ───────────────────── ② 找三个输出面 ───────────────────── */
+
+// 备份/扫描副本会同名，必须排后面——否则会把闸门跑在 .release-backup 上（假绿）。
+const BACKUP_MARKERS = ['backup', '_bak', 'review-scan', 'temp-flod', 'purge-test', '副本', 'archive']
+
+const findNamedDir = (ws, name, maxDepth) => {
+  const hits = walkDirs(ws, maxDepth).filter((d) => path.basename(d) === name)
+  if (hits.length === 0) return undefined
+  const scored = hits
+    .map((dir) => {
+      const segs = dir.slice(ws.length).split(path.sep).filter(Boolean)
+      const suspicious = segs.some((s) => BACKUP_MARKERS.some((m) => s.toLowerCase().includes(m)))
+      // 正经仓：有 git 或有内容锚（package.json + 至少一个 skill/SKILL.md）
+      const real = fs.existsSync(path.join(dir, 'package.json'))
+      return { dir, suspicious, real, depth: segs.length }
+    })
+    .sort((a, b) => Number(a.suspicious) - Number(b.suspicious)
+      || Number(b.real) - Number(a.real)
+      || a.depth - b.depth
+      || a.dir.length - b.dir.length)
+  return scored[0].dir
+}
+
+const discoverOutputs = (ws) => {
+  const skillRepo = findNamedDir(ws, 'dsh-docs-deliverables-skill', 4)
+  const docsRepo = findNamedDir(ws, 'dsh-docs-deliverables', 4)
+  if (skillRepo === undefined) fail('找不到 dsh-docs-deliverables-skill 仓（技能侧输出面）')
+  if (docsRepo === undefined) fail('找不到 dsh-docs-deliverables 仓（数据层输出面）')
+  const deployed = path.join(os.homedir(), '.agents', 'skills')
+  return {
+    skillRepo,
+    docsRepo,
+    deployed: fs.existsSync(deployed) ? deployed : undefined,
+  }
+}
+
+/* ────────────────── ③ 已登记版本（基线） ────────────────── */
+
+const registeredTags = (repo, outputs) => {
+  const tags = new Set()
+  if (outputs.docsRepo !== undefined) {
+    const sa = path.join(outputs.docsRepo, 'source-analysis')
+    if (fs.existsSync(sa)) {
+      for (const d of fs.readdirSync(sa, { withFileTypes: true })) {
+        if (!d.isDirectory() || !/^v\d/.test(d.name)) continue
+        const tag = `dsh-${d.name}`
+        if (blob(repo, tag, 'package.json') !== undefined) tags.add(tag)
+      }
+    }
+  }
+  return [...tags]
+}
+
+const allTags = (repo) => {
+  const r = git(repo, 'tag', '--list', 'dsh-v*', '--sort=v:refname')
+  if (!r.ok) { fail('git tag 读取失败'); return [] }
+  return r.out.split('\n').filter(Boolean).filter((t) => parseVer(tagToVer(t)) !== undefined)
+}
+
+/* ────────────────── ④ surface 探针表 ──────────────────
+ * 每行 = 一个「会喂给输出侧」的宿主面。
+ *   paths      : 判据文件（blob 比对）
+ *   extract    : 从内容里抽「事实」（可选，用于把 blob 变化翻译成人话）
+ *   outputs    : 变化后要改的输出文件 + 该改哪段
+ *   severity   : break = 作者面向断裂（必改）；note = 只需刷新锚点/行号；data = 只进数据层
+ */
+
+const SURFACES = [
+  {
+    id: 'gate',
+    title: '兼容性闸门 plugin-compatibility.ts',
+    paths: ['packages/boot/app-boot/src/plugin-compatibility.ts'],
+    outputs: [
+      { repo: 'skill', path: 'skills/dsh-plugin-peer-adapt/references/host-matrix.yaml', why: 'gate_peer_range_semantics 列 / 新线卡片' },
+      { repo: 'skill', path: 'skills/dsh-plugin-peer-adapt/SKILL.md', why: '核心定论（闸门时代与 blob 连续性）' },
+      { repo: 'docs', path: 'plugin-framework/v0.2.3-migration.md', why: 'peer 纪律段' },
+    ],
+    severity: 'break',
+  },
+  {
+    id: 'session-format',
+    title: '会话格式版本 SESSION_FORMAT_VERSION',
+    paths: ['packages/core/session/src/types.ts'],
+    extract: (m) => {
+      const v = /SESSION_FORMAT_VERSION\s*=\s*(\d+)/.exec(m.get('packages/core/session/src/types.ts') ?? '')
+      return { SESSION_FORMAT_VERSION: v === null ? '?' : v[1] }
+    },
+    outputs: [
+      { repo: 'skill', path: 'skills/dsh-host-internals/references/anchors.md', why: '会话格式锚点' },
+      { repo: 'skill', path: 'skills/dsh-plugin-peer-adapt/references/version-delta-ledger.md', why: '卡内证据行' },
+    ],
+    severity: 'break',
+  },
+  {
+    id: 'errors',
+    title: '错误码表 packages/llm/llm/src/error.ts',
+    paths: ['packages/llm/llm/src/error.ts'],
+    extract: (m) => {
+      const text = m.get('packages/llm/llm/src/error.ts') ?? ''
+      const codes = new Set()
+      for (const line of text.split('\n')) {
+        const hit = /^\s{2}([A-Z][A-Z0-9_]{3,}):/.exec(line)
+        if (hit !== null) codes.add(hit[1])
+      }
+      return { codes: [...codes].sort() }
+    },
+    outputs: [
+      { repo: 'skill', path: 'skills/dsh-plugin-peer-adapt/references/version-delta-ledger.md', why: '新错误码 → 新卡（按错误码分类的插件必须加分支）' },
+    ],
+    severity: 'break',
+  },
+  {
+    id: 'seams',
+    title: '能力缝表 docs/capability-seams.md',
+    paths: ['docs/capability-seams.md'],
+    extract: (m) => {
+      const text = m.get('docs/capability-seams.md') ?? ''
+      const seams = new Set()
+      for (const hit of text.matchAll(/\bctx\.((?:connection\.)?[a-z][A-Za-z0-9]*(?:\.[a-zA-Z0-9]+)?)/g)) seams.add(hit[1])
+      return { seams: [...seams].sort() }
+    },
+    outputs: [
+      { repo: 'skill', path: 'skills/dsh-plugin-peer-adapt/references/host-matrix.yaml', why: 'key_package_names / 新缝卡片' },
+      { repo: 'skill', path: 'skills/dsh-host-internals/references/anchors.md', why: '缝表锚点' },
+      { repo: 'docs', path: 'plugin-framework/v0.2.3-migration.md', why: '新缝族段（加性/破坏性）' },
+    ],
+    severity: 'note',
+  },
+  {
+    id: 'slots',
+    title: '槽目录 slot-catalog.ts',
+    paths: ['packages/extensions/cordis-client-runner/src/client/slot-catalog.ts'],
+    extract: (m) => {
+      const text = m.get('packages/extensions/cordis-client-runner/src/client/slot-catalog.ts') ?? ''
+      const keys = new Set()
+      // 条目形状：`key: 'a.b.c',` 紧跟 `kind: 'single'`（4 空格缩进）；另兼容一行式 `'a.b': { kind: …`
+      for (const hit of text.matchAll(/^\s{4}key: '([^']+)',\n\s{4}kind: /gm)) keys.add(hit[1])
+      for (const hit of text.matchAll(/'([a-z][\w]*(?:\.[\w]+)+)':\s*\{\s*kind:/g)) keys.add(hit[1])
+      return { slots: [...keys].sort() }
+    },
+    outputs: [
+      { repo: 'skill', path: 'skills/dsh-plugin-peer-adapt/references/version-delta-ledger.md', why: '新槽/改名卡（旧名注入静默失效）' },
+      { repo: 'skill', path: 'skills/dsh-plugin-dev/references/family-tab-contract.md', why: '席位拓扑' },
+      { repo: 'skill', path: 'skills/dsh-host-internals/references/anchors.md', why: '槽目录路径与行号' },
+    ],
+    severity: 'break',
+  },
+  {
+    id: 'persistence',
+    title: '持久化契约 docs/persistence-catalog.md',
+    paths: ['docs/persistence-catalog.md'],
+    extract: (m) => {
+      const text = m.get('docs/persistence-catalog.md') ?? ''
+      const events = new Set()
+      for (const hit of text.matchAll(/event:([A-Za-z][\w/.-]*)/g)) events.add(hit[1])
+      return { events: [...events].sort() }
+    },
+    outputs: [
+      { repo: 'skill', path: 'skills/dsh-plugin-peer-adapt/references/version-delta-ledger.md', why: 'event SHA 重算卡（解析 JSONL 的工具按 SHA 分支）' },
+      { repo: 'docs', path: 'plugin-framework/v0.2.3-migration.md', why: '持久化段' },
+    ],
+    severity: 'break',
+  },
+  {
+    id: 'settings',
+    title: '设置面 packages/settings/settings/src/index.ts',
+    paths: ['packages/settings/settings/src/index.ts'],
+    extract: (m) => {
+      const text = m.get('packages/settings/settings/src/index.ts') ?? ''
+      const legacyRoot = (text.match(/ctx\.root\b/g) ?? []).length
+      const symbolRoot = (text.match(/ctx\[(?:Context\.root|symbols\.root)\]/g) ?? []).length
+      return { legacyCtxRootUses: legacyRoot, symbolCtxRootUses: symbolRoot }
+    },
+    outputs: [
+      { repo: 'skill', path: 'skills/dsh-plugin-dev/SKILL.md', why: '§2 设置面速查表 / §3 铁律' },
+      { repo: 'skill', path: 'skills/dsh-plugin-dev/references/settings-surface-wiring.md', why: '写路径与 describe 语义' },
+      { repo: 'skill', path: 'skills/dsh-plugin-peer-adapt/references/three-generation-settings-waist.md', why: '三代 waist' },
+    ],
+    severity: 'break',
+  },
+  {
+    id: 'plugin-manager-dom',
+    title: '插件详情页 DOM 锚（data-plugin-config）',
+    paths: [
+      'packages/client/ui-plugin-manager/src/client/PluginManagerPage.tsx',
+      'packages/client/ui-plugin-manager/src/client/PluginManagerPage.module.css',
+    ],
+    extract: (m) => {
+      const tsx = m.get('packages/client/ui-plugin-manager/src/client/PluginManagerPage.tsx') ?? ''
+      const anchors = []
+      tsx.split('\n').forEach((line, i) => { if (line.includes('data-plugin-config')) anchors.push(i + 1) })
+      return { dataPluginConfigLines: anchors }
+    },
+    outputs: [
+      { repo: 'skill', path: 'skills/dsh-plugin-dev/SKILL.md', why: '§3 调顺序（CSS order 手法）+ 实测锚行号' },
+      { repo: 'skill', path: 'skills/dsh-plugin-dev/references/settings-surface-wiring.md', why: '§4 样式全素与容器判定' },
+    ],
+    severity: 'note',
+  },
+  {
+    id: 'locale',
+    title: '语言面（可切语言 + 实发语集）',
+    paths: [
+      'packages/client/locale/src/locale-settings.ts',
+      'scripts/shipped-locales.ts',
+      'packages/boot/app-boot/src/package-meta.ts',
+    ],
+    extract: (m) => ({
+      LOCALE_IDS: (/LOCALE_IDS\s*=\s*\[([^\]]*)\]/.exec(m.get('packages/client/locale/src/locale-settings.ts') ?? '') ?? [, '?'])[1].replace(/\s/g, ''),
+      SHIPPED_LOCALE_IDS: (/SHIPPED_LOCALE_IDS\s*=\s*\[([^\]]*)\]/.exec(m.get('scripts/shipped-locales.ts') ?? '') ?? [, '?'])[1].replace(/\s/g, ''),
+    }),
+    outputs: [
+      { repo: 'skill', path: 'skills/dsh-plugin-dev/SKILL.md', why: '§5 10 语清单 + 宿主事实（发 8 语 / 可切 2 语）' },
+      { repo: 'skill', path: 'skills/dsh-plugin-dev/references/locale-rollout-9-lang.md', why: '宿主事实段 + package-meta 行号' },
+      { repo: 'docs', path: 'plugin-framework/i18n-multilingual-guide.md', why: '§9 实测补充' },
+    ],
+    severity: 'note',
+  },
+  {
+    id: 'primitives',
+    title: '客户端 primitives 导出面',
+    paths: ['packages/client/ui-primitives/src/index.ts'],
+    extract: (m) => {
+      const text = m.get('packages/client/ui-primitives/src/index.ts') ?? ''
+      const names = new Set()
+      for (const hit of text.matchAll(/^export (?:type )?\{([^}]+)\}/gm)) {
+        for (const raw of hit[1].split(',')) {
+          const n = raw.trim().split(/\s+as\s+/).pop()?.trim()
+          if (n !== undefined && n !== '') names.add(n)
+        }
+      }
+      return { exports: [...names].sort() }
+    },
+    outputs: [
+      { repo: 'skill', path: 'skills/dsh-plugin-peer-adapt/references/version-delta-ledger.md', why: '导出面移除/新增卡（tsc 能过的静默崩溃）' },
+      { repo: 'docs', path: 'plugin-framework/v0.2.2-migration.md', why: 'primitives 导出面实测表' },
+    ],
+    severity: 'break',
+  },
+  {
+    id: 'cordis-root',
+    title: 'cordis 根上下文访问方式 ctx.root',
+    paths: ['vendor/cordis/src/context.ts'],
+    extract: (m) => {
+      const text = m.get('vendor/cordis/src/context.ts') ?? ''
+      const symbolForm = /\[symbols\.root\]/.test(text) || /static readonly root: unique symbol/.test(text)
+      const propForm = /^\s{2}root:\s*this/m.test(text)
+      return { form: symbolForm ? (propForm ? 'both' : 'symbol-only (ctx[Context.root])') : (propForm ? 'property (ctx.root)' : '?') }
+    },
+    outputs: [
+      { repo: 'skill', path: 'skills/dsh-plugin-peer-adapt/references/version-delta-ledger.md', why: '宿主内部 API 断裂卡（读 ctx.root 的插件静默失效）' },
+      { repo: 'skill', path: 'skills/dsh-host-internals/references/anchors.md', why: 'cordis 层锚点' },
+    ],
+    severity: 'break',
+  },
+  {
+    id: 'engines',
+    title: '宿主运行时地板 engines.node',
+    paths: ['package.json'],
+    extract: (m) => {
+      try {
+        const pkg = JSON.parse(m.get('package.json') ?? '{}')
+        return { node: pkg.engines?.node ?? '?' }
+      } catch { return { node: '?' } }
+    },
+    outputs: [
+      { repo: 'skill', path: 'skills/dsh-plugin-peer-adapt/references/version-delta-ledger.md', why: 'Node 地板卡（部署/CI 面）' },
+      { repo: 'skill', path: 'skills/dsh-plugin-dev/SKILL.md', why: '§7 禁则（别把宿主地板当插件声明面）' },
+      { repo: 'docs', path: 'plugin-framework/compatibility-guide.md', why: '接缝速查表' },
+    ],
+    severity: 'break',
+  },
+  {
+    id: 'layout',
+    title: '包结构（packages/**/package.json 清单）',
+    tree: 'packages',
+    filter: (p) => /^packages\/[^/]+\/package\.json$/.test(p) || /^packages\/[^/]+\/[^/]+\/package\.json$/.test(p),
+    extract: (m) => ({ packageManifests: m.get('@tree') ?? [] }),
+    outputs: [
+      { repo: 'skill', path: 'skills/dsh-host-internals/references/anchors.md', why: '「漂移对照」表（迁址/删除包）' },
+      { repo: 'skill', path: 'skills/dsh-plugin-peer-adapt/references/version-delta-ledger.md', why: '包重组迁址卡' },
+      { repo: 'skill', path: 'skills/dsh-plugin-dev/SKILL.md', why: '§7 禁则（别 import 内部包路径）' },
+    ],
+    severity: 'note',
+  },
+  {
+    id: 'guides',
+    title: '官方升级指南 docs/upgrade-guide',
+    tree: 'docs/upgrade-guide',
+    filter: (p) => p.endsWith('guide.md'),
+    extract: (m) => ({ guides: m.get('@tree') ?? [] }),
+    outputs: [
+      { repo: 'skill', path: 'skills/dsh-plugin-peer-adapt/references/version-delta-ledger.md', why: '新指南 = 官方承认的行为变更，逐篇归档成卡' },
+      { repo: 'docs', path: 'official-repo/docs/upgrade-guide', why: '官方文档镜像同步（可选，镜像有基线滞后）' },
+    ],
+    severity: 'note',
+  },
+  {
+    id: 'tool-catalog',
+    title: '工具目录 docs/tool-catalog.md',
+    paths: ['docs/tool-catalog.md'],
+    outputs: [
+      { repo: 'docs', path: 'official-repo/docs/tool-catalog.md', why: '工具目录镜像' },
+      { repo: 'skill', path: 'skills/dsh-host-internals/references/routing.md', why: '工具注册面起点' },
+    ],
+    severity: 'data',
+  },
+  {
+    id: 'skill-seam',
+    title: '技能缝 packages/skill/skill/src/index.ts',
+    paths: ['packages/skill/skill/src/index.ts'],
+    outputs: [
+      { repo: 'skill', path: 'skills/dsh-host-internals/references/anchors.md', why: 'ctx.skills 注册面' },
+    ],
+    severity: 'note',
+  },
+]
+
+/* ───────────────────── ⑤ 逐面比对 ───────────────────── */
+
+const diffSet = (a, b) => ({
+  added: b.filter((x) => !a.includes(x)),
+  removed: a.filter((x) => !b.includes(x)),
+})
+
+const evalSurface = (repo, surface, fromTag, toTag) => {
+  const result = { id: surface.id, title: surface.title, severity: surface.severity, changed: false, kind: 'files', detail: {}, outputs: surface.outputs }
+
+  const getSnapshot = (tag) => {
+    if (surface.tree !== undefined) {
+      let list = lsTree(repo, tag, surface.tree)
+      if (surface.filter !== undefined) list = list.filter(surface.filter)
+      return { '@tree': list }
+    }
+    const map = new Map()
+    const blobs = {}
+    for (const p of surface.paths) {
+      const b = blob(repo, tag, p)
+      blobs[p] = b
+      if (b !== undefined) map.set(p, show(repo, tag, p) ?? '')
+    }
+    map.set('@blobs', blobs)
+    return map
+  }
+
+  const a = getSnapshot(fromTag)
+  const b = getSnapshot(toTag)
+
+  if (surface.tree !== undefined) {
+    const listA = a['@tree']
+    const listB = surface.filter === undefined ? b['@tree'] : b['@tree'].filter(surface.filter)
+    const d = diffSet(listA, listB)
+    result.changed = d.added.length > 0 || d.removed.length > 0
+    result.detail = { added: d.added.length, removed: d.removed.length, sampleAdded: d.added.slice(0, 6), sampleRemoved: d.removed.slice(0, 6) }
+    result.detail.counts = { from: listA.length, to: listB.length }
+    result.signal = result.changed ? 'list' : 'none'
+    return result
+  }
+
+  const blobsA = a.get('@blobs') ?? {}
+  const blobsB = b.get('@blobs') ?? {}
+  const changedFiles = []
+  const missing = []
+  for (const p of surface.paths) {
+    if (blobsB[p] === undefined) missing.push(p)
+    if (blobsA[p] !== blobsB[p]) changedFiles.push(p)
+  }
+  result.changed = changedFiles.length > 0 || missing.length > 0
+  result.detail.changedFiles = changedFiles
+  if (missing.length > 0) result.detail.missingAtTarget = missing
+
+  if (surface.extract !== undefined) {
+    const factA = surface.extract(a)
+    const factB = surface.extract(b)
+    result.detail.facts = { from: factA, to: factB }
+    let factChanged = false
+    for (const key of Object.keys(factB)) {
+      const x = factA[key]
+      const y = factB[key]
+      if (Array.isArray(x) && Array.isArray(y)) {
+        const d = diffSet(x, y)
+        if (d.added.length > 0 || d.removed.length > 0) {
+          factChanged = true
+          result.detail[`${key}Diff`] = { added: d.added.slice(0, 12), removed: d.removed.slice(0, 12), addedCount: d.added.length, removedCount: d.removed.length }
+        }
+      } else if (JSON.stringify(x) !== JSON.stringify(y)) {
+        factChanged = true
+      }
+    }
+    // blob 变了但抽取的事实没变 = 源码漂移（注释/重构/无关改动）。这种不该报断裂，
+    // 否则每轮都是「一轮红」，人开始忽略输出——本脚本设计纪律第 3 条的对偶。
+    if (result.changed && !factChanged && surface.tree === undefined) {
+      result.signal = 'blob-only'
+      result.severity = 'note'
+      result.detail.note = '文件 blob 变化，但受监视事实未变（源码漂移/无关重构）——只需确认行号锚点，不必新卡'
+    }
+  }
+  if (result.signal === undefined) result.signal = result.changed ? 'fact' : 'none'
+  return result
+}
+
+/* ───────────────────── ⑥ 渲染计划 ───────────────────── */
+
+const renderText = (plan) => {
+  const L = []
+  const P = (s = '') => L.push(s)
+  P('# DSH 版本 → 文档/skill 更新计划')
+  P()
+  P(`生成：${plan.generatedAt}　工作目录：\`${plan.workspace}\``)
+  P()
+  P('## ① 对接结果')
+  P()
+  P('| 项 | 值 |')
+  P('|---|---|')
+  P(`| harness git 仓 | \`${plan.repo}\`（${plan.repoTags} 个 dsh-v* tag） |`)
+  P(`| 技能侧输出 | \`${plan.outputs.skillRepo ?? '未找到'}\` |`)
+  P(`| 数据层输出 | \`${plan.outputs.docsRepo ?? '未找到'}\` |`)
+  P(`| 已部署技能 | \`${plan.outputs.deployed ?? '未找到'}\` |`)
+  P(`| 已登记基线 | \`${plan.baseline ?? '未识别'}\` |`)
+  P(`| 目标版本 | \`${plan.target ?? '未识别'}\` |`)
+  P(`| 缺口 | ${plan.gap.length === 0 ? '无（输出侧已跟上目标版本）' : `**${plan.gap.length} 个版本未登记**`} |`)
+  P()
+  if (plan.gap.length > 0) {
+    P(`未登记版本（按发布序）：${plan.gap.map((t) => `\`${tagToVer(t)}\``).join(' → ')}`)
+    P()
+  }
+
+  const changed = plan.surfaces.filter((s) => s.changed)
+  const untouched = plan.surfaces.filter((s) => !s.changed)
+  P('## ② 变化面（按严重度）')
+  P()
+  if (changed.length === 0) {
+    P('本区间内**没有任何受监视面发生变化**——纯 bump 车，输出侧只需补一行版本登记。')
+    P()
+  } else {
+    const order = { break: 0, note: 1, data: 2 }
+    const label = { break: '🔴 作者面向断裂', note: '🟡 需刷新锚点', data: '⚪ 仅数据层' }
+    for (const s of changed.slice().sort((x, y) => order[x.severity] - order[y.severity])) {
+      P(`### ${label[s.severity]} · ${s.title}　\`${s.id}\``)
+      P()
+      if (s.detail.changedFiles !== undefined && s.detail.changedFiles.length > 0) {
+        P(`- 变更文件：${s.detail.changedFiles.map((f) => `\`${f}\``).join('、')}`)
+      }
+      if (s.detail.missingAtTarget !== undefined) {
+        P(`- ⚠ 目标版本已无此路径（迁址或删除）：${s.detail.missingAtTarget.map((f) => `\`${f}\``).join('、')}`)
+      }
+      if (s.detail.facts !== undefined) {
+        const keys = Object.keys(s.detail.facts.to)
+        for (const k of keys) {
+          const a = s.detail.facts.from[k]
+          const b = s.detail.facts.to[k]
+          if (Array.isArray(a) && Array.isArray(b)) continue
+          if (JSON.stringify(a) !== JSON.stringify(b)) P(`- \`${k}\`：\`${String(a)}\` → \`${String(b)}\``)
+        }
+      }
+      for (const [k, v] of Object.entries(s.detail)) {
+        if (!k.endsWith('Diff')) continue
+        const name = k.slice(0, -'Diff'.length)
+        P(`- \`${name}\`：+${v.addedCount} / −${v.removedCount}`)
+        if (v.added.length > 0) P(`  - 新增：${v.added.map((x) => `\`${x}\``).join('、')}${v.addedCount > v.added.length ? ' …' : ''}`)
+        if (v.removed.length > 0) P(`  - 移除：${v.removed.map((x) => `\`${x}\``).join('、')}${v.removedCount > v.removed.length ? ' …' : ''}`)
+      }
+      if (s.detail.added !== undefined) {
+        P(`- 清单增删：+${s.detail.added} / −${s.detail.removed}`)
+      }
+      if (s.detail.note !== undefined) P(`- ℹ ${s.detail.note}`)
+      if (s.detail.sampleAdded !== undefined && s.detail.sampleAdded.length > 0) P(`  - 新增样例：${s.detail.sampleAdded.map((x) => `\`${x}\``).join('、')}`)
+      if (s.detail.sampleRemoved !== undefined && s.detail.sampleRemoved.length > 0) P(`  - 移除样例：${s.detail.sampleRemoved.map((x) => `\`${x}\``).join('、')}`)
+      if (s.detail.counts !== undefined) P(`- 数量：${s.detail.counts.from} → ${s.detail.counts.to}`)
+      P()
+      P('  要改：')
+      for (const o of s.outputs) {
+        const target = o.repo === 'skill' ? plan.outputs.skillRepo : o.repo === 'docs' ? plan.outputs.docsRepo : plan.outputs.deployed
+        P(`  - [${o.repo}] \`${path.join(target ?? '<missing>', o.path)}\` — ${o.why}`)
+      }
+      P()
+    }
+  }
+
+  P('## ③ 未变化面（免改，可作为「零 diff 证据」写进卡片）')
+  P()
+  if (untouched.length === 0) P('（无）')
+  else P(untouched.map((s) => `\`${s.id}\``).join('、'))
+  P()
+
+  P('## ④ 按输出仓汇总的动作清单')
+  P()
+  const byRepo = new Map()
+  for (const s of changed) {
+    for (const o of s.outputs) {
+      const key = `${o.repo}:${o.path}`
+      if (!byRepo.has(key)) byRepo.set(key, { repo: o.repo, path: o.path, whys: [], surfaces: [] })
+      const hit = byRepo.get(key)
+      hit.whys.push(o.why)
+      hit.surfaces.push(s.id)
+    }
+  }
+  if (byRepo.size === 0) P('无需改动任何输出文件。')
+  else {
+    P('| 输出仓 | 文件 | 因哪些面 |')
+    P('|---|---|---|')
+    for (const v of [...byRepo.values()].sort((a, b) => a.repo.localeCompare(b.repo) || a.path.localeCompare(b.path))) {
+      P(`| ${v.repo} | \`${v.path}\` | ${[...new Set(v.surfaces)].join(', ')} |`)
+    }
+  }
+  P()
+
+  P('## ⑤ 收尾闸（改完必须逐条过）')
+  P()
+  P('```bash')
+  if (plan.outputs.skillRepo !== undefined) {
+    P(`cd "${plan.outputs.skillRepo}"`)
+    P('node scripts/verify-layout.mjs      # 结构 + 内容漂移 + 绝对路径泄漏')
+    P('node scripts/check-anchor-map.mjs   # 锚点台账：真实 YAML 解析 + claim 结构')
+  }
+  P('# 台账/技能改了内容 → 同步三处：package.json version / 各 SKILL.md contentVersion / CHANGELOG 首节')
+  P('# 部署副本与仓内必须逐文件一致（EOL 不敏感比对）：')
+  P('#   for f in $(find skills/<name> -type f); do diff <(tr -d "\\r" < "$f") <(tr -d "\\r" < "$HOME/.agents/skills/${f#skills/}"); done')
+  P('```')
+  P()
+
+  P('## ⑥ 纪律提醒（每轮都适用）')
+  P()
+  P('- **删除边界看真文件，不看指南目录名**：官方指南放在「变更所属版本」目录，落地常在下一车（`useAnchoredPosition` 删于 0.2.2-rc.2，指南挂 `v0.2.2-alpha.2/`；Node 地板在 0.2.3-alpha.1，指南挂 `alpha.2`）。')
+  P('- **两处同源**：技能卡（`dsh-plugin-peer-adapt` 的 VD 卡）与数据层（`dsh-docs-deliverables` 的 `source-analysis/`、`plugin-framework/` 迁移篇）是同一事实的两个形态，改一处必须改另一处。')
+  P('- **未复跑项照实记**：探针口径跑不出来就记 PENDING，不编数。')
+  P('- **枚举式 `engines.dsh` 必须覆盖每个 tag**（alpha 车同样换 runtime 字符串）；caret 免动。')
+  P()
+  if (FAILS.length > 0) {
+    P('## ⚠ 失败项')
+    P()
+    for (const f of FAILS) P(`- ${f}`)
+    P()
+  }
+  return L.join('\n')
+}
+
+/* ───────────────────── ⑦ main ───────────────────── */
+
+const main = () => {
+  const ws = path.resolve(arg('workspace', process.cwd()))
+  const repo = discoverRepo(ws, arg('repo', undefined))
+  if (repo === undefined) return finish(undefined)
+
+  const repoDir = path.resolve(repo)
+  const outputs = discoverOutputs(ws)
+
+  const versions = allTags(repoDir)
+  if (versions.length === 0) { fail('该仓没有 dsh-v* tag，无法判定区间'); return finish(undefined) }
+
+  const registered = registeredTags(repoDir, outputs)
+  const registeredSorted = registered.slice().sort((a, b) => cmpVer(parseVer(tagToVer(a)), parseVer(tagToVer(b))))
+
+  const target = arg('target', undefined) ?? versions[versions.length - 1]
+  const baseline = arg('baseline', undefined) ?? (registeredSorted.length > 0 ? registeredSorted[registeredSorted.length - 1] : versions[versions.length - 2])
+  if (baseline === undefined) { fail('无法确定基线'); return finish(undefined) }
+
+  const vb = parseVer(tagToVer(baseline))
+  const vt = parseVer(tagToVer(target))
+  if (vb === undefined || vt === undefined) { fail(`tag 解析失败：${baseline} / ${target}`); return finish(undefined) }
+  if (cmpVer(vb, vt) > 0) { fail(`基线 ${baseline} 高于目标 ${target}`); return finish(undefined) }
+
+  const gap = versions.filter((t) => {
+    const v = parseVer(tagToVer(t))
+    return cmpVer(v, vb) > 0 && cmpVer(v, vt) <= 0
+  })
+
+  const surfaces = SURFACES.map((s) => evalSurface(repoDir, s, baseline, target))
+
+  const plan = {
+    generatedAt: new Date().toISOString().replace('T', ' ').slice(0, 19),
+    workspace: ws,
+    repo: repoDir,
+    repoTags: versions.length,
+    outputs,
+    registered: registeredSorted,
+    baseline,
+    target,
+    gap,
+    surfaces,
+    fails: FAILS.slice(),
+  }
+
+  const out = arg('out', undefined)
+  if (flag('json')) {
+    const text = JSON.stringify(plan, null, 2)
+    if (out !== undefined) fs.writeFileSync(out, `${text}\n`, 'utf8')
+    else console.log(text)
+  } else {
+    const text = renderText(plan)
+    if (out !== undefined) { fs.writeFileSync(out, `${text}\n`, 'utf8'); console.log(`plan → ${out}`) }
+    else console.log(text)
+  }
+  return finish(plan)
+}
+
+const finish = (plan) => {
+  if (FAILS.length > 0) {
+    for (const f of FAILS) console.error(`✖ ${f}`)
+    process.exit(1)
+  }
+  if (flag('check') && plan !== undefined) {
+    const critical = plan.surfaces.filter((s) => s.changed && s.severity === 'break')
+    if (plan.gap.length > 0 || critical.length > 0) {
+      console.error(`✖ check 未通过：缺口 ${plan.gap.length} 个版本，作者面向断裂面 ${critical.length} 个（${critical.map((s) => s.id).join(', ')}）`)
+      process.exit(2)
+    }
+    console.error('✔ check 通过：输出侧已跟上目标版本，且无未处理的断裂面')
+  }
+  process.exit(0)
+}
+
+main()

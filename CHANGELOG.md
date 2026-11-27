@@ -11,6 +11,36 @@
 
 ---
 
+## [0.2.2] - 2026-11-27
+
+### 新增
+
+- **新技能 `dsh-version-docs-sync`** —— 上游发版后「文档/技能同步」的唯一入口：一条命令
+  （`node skills/dsh-version-docs-sync/scripts/sync.mjs`）自动完成
+  **找仓 → 认基线 → 定目标 → 逐面比对 → 出计划**，零依赖、只读、不改文件。
+  - 按**内容**认 harness 仓（`package.json` name 含 `dsh-root`），不按目录名——本工作区的仓
+    实际叫 `dsh-repo`，按名字找必踩空；多个候选取 tag 最多的，备份/扫描副本排后。
+  - 基线从**输出侧**读（`source-analysis/v*` 目录 ∩ 真实 tag 取最高），这是「输出跟上没有」
+    的唯一事实来源；与目标相等即直说「无需改动」。
+  - 受监视 **16 个面**：闸门 / 会话格式 / 错误码 / 能力缝 / 槽目录 / 持久化 / 设置面 /
+    插件详情页 DOM 锚 / locale / primitives 导出 / cordis 根上下文 / engines.node /
+    包结构 / 官方指南 / 工具目录 / 技能缝。每面抽**事实**（版本号、集合增删、形态）而非只比 blob。
+  - 严重度三档 + `blob-only` 降噪档：文件变了但事实没变（注释/重构）只提示刷行号、不要求新卡
+    ——否则每轮满屏红，人会开始忽略输出。
+  - `--check` 当 CI 门（缺口或未处理断裂面 → exit 2）、`--json`、`--out`、`--baseline/--target` 回放。
+  - 附 `references/outputs-registry.md`：三个输出面的**文件级职责表**（哪个文件管哪个面、
+    改它的触发条件、提交纪律），是 `SURFACES[].outputs` 的人读镜像。
+
+### 修正（工具首跑即抓出人工复核的三处漏项）
+
+- **`dsh-plugin-peer-adapt`**：新增 **`VD-022-023-07`**「0.2.3-alpha.1 三处断裂面补遗」——
+  ① cordis 根上下文符号化 `ctx.root` → `ctx[Context.root]`（读旧属性在新宿主得 `undefined` 且不报错）；
+  ② primitives 删 `rankByName`、增 `MarqueeText`/`useHoverMarquee`；
+  ③ 槽目录 116→131（+17 / −2，删 `settings.plugins.tab` 与 `conversation.session.header.actions.subagent.footer`，
+  附 17 个新槽全名单与读法）。台账 59→**60 卡**，症状路由 +3 行；host-matrix alpha.1 条目补指向。
+
+> 这三条是上一版（0.2.1）人工过一遍时漏掉的——正是本工具存在的理由，首个用例就是抓到它们。
+
 ## [0.2.1] - 2026-11-27
 
 ### 新增（0.2.3-alpha.2 线知识）

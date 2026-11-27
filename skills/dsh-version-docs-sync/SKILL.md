@@ -1,0 +1,137 @@
+---
+name: dsh-version-docs-sync
+contentVersion: "0.1.0"
+contentUpdated: "2026-11-27"
+contentNote: "首版：一条命令对接 cwd 内 harness git 仓 + 三输出面，出「哪些文档/skill 要改」的更新计划；首轮即抓出人工复核漏掉的 ctx.root 符号化、primitives rankByName 移除、slot +17/−2"
+description: DSH 上游发版后「文档/技能同步」的唯一入口——一条命令自动对接当前工作目录里的 deepseek-harness git 仓，识别已登记基线与最新 tag 之间的缺口，逐面比对该区间的宿主变化，产出「哪份文档、哪个 skill 文件的哪一段需要改」的更新计划。凡用户提到「DSH 发新版了要不要更新文档」「对齐一下 0.2.x 的改动」「知识库跟上上游」「skill 该更新吗」「版本落差」「同步知识库」，或刚拉完新的 dsh tag / 刚看到 npm 新版本时用。纯核对「某条说法对不对」→ dsh-plugin-verify；发插件版本 → dsh-plugin-release；跨线装不上 → dsh-plugin-peer-adapt。
+---
+
+# DSH 版本 → 文档/skill 同步（dsh-version-docs-sync）
+
+> 一句话：**它回答「这次发版要改哪几处」，不回答「怎么改」**——怎么改在
+> `dsh-plugin-peer-adapt`（断开面处方）与 `dsh-plugin-dev`（插件写法）。
+> 它是把「每轮都要手工重做一遍的定位工作」变成一条命令。
+
+## 1. 一条命令
+
+```bash
+node <本技能目录>/scripts/sync.mjs
+```
+
+全自动：**找仓 → 认基线 → 定目标 → 逐面比对 → 出计划**。零依赖，只用 `node` 内置 + `git`，不改任何文件（只读）。
+
+常用变体：
+
+| 目的 | 命令 |
+|---|---|
+| 回放指定区间（自查/复核历史轮次） | `... --baseline dsh-v0.2.2-rc.5 --target dsh-v0.2.3-alpha.2` |
+| CI / pre-push 当闸用 | `... --check` → 有缺口或断裂面未处理时 **exit 2** |
+| 机器可读（喂给后续步骤/子代理） | `... --json` |
+| 落成文件给人看 | `... --out plan.md` |
+| 仓不在自动发现范围 | `... --repo <path> --workspace <path>` |
+
+## 2. 它自动认什么（按内容认，不按目录名）
+
+| 项 | 判据 | 本工作区的实际值 |
+|---|---|---|
+| harness git 仓 | 有 `.git` 且 `package.json` 的 `name` 含 `dsh-root`（或含 `packages/boot/app-boot/src/plugin-compatibility.ts`）；多候选取 **tag 最多**的 | 叫 `dsh-repo`，**不叫 deepseek-harness**——按目录名找必踩空 |
+| 技能侧输出 | 目录名 `dsh-docs-deliverables-skill`，备份/扫描副本（`backup`/`_bak`/`review-scan`/`副本`…）排最后 | `mine-dsh-plugins/dsh-docs-deliverables-skill` |
+| 数据层输出 | 目录名 `dsh-docs-deliverables`（`source-analysis/v*` 即「已登记版本事实」） | `mine-dsh-plugins/dsh-docs-deliverables` |
+| 已部署副本 | `~/.agents/skills`（存在才算） | 存在 |
+| **基线** | 输出侧 `source-analysis/v*` 目录 ∩ git 里真实存在的 tag → 取**最高**者 | `dsh-v0.2.3-alpha.2` |
+| **目标** | 仓内 `dsh-v*` tag 按 semver 最高的（或 `--target`） | 同上 |
+
+> 基线从**输出侧**读，不从参数猜——这是「输出已跟上没有」的唯一事实来源。两者相等即表示**没有缺口**（计划会直说「无需改动」）。
+
+## 3. 计划怎么读
+
+计划六段：
+
+1. **① 对接结果** —— 仓/输出/基线/目标/缺口一张表。缺口非空就是「有几车轮次没登记」。
+2. **② 变化面** —— 按严重度排序，每条给：变了哪个文件、**抽出来的事实前后值**、**要改哪几个文件 + 改哪段**。
+3. **③ 未变化面** —— 明确列出「零 diff 的面」，直接当卡片的「零 diff 证据」抄。
+4. **④ 按输出仓汇总的动作清单** —— 一行一个文件，附「因哪些面」。
+5. **⑤ 收尾闸** —— 复制即用的 verify 命令。
+6. **⑥ 纪律提醒** —— 每轮都要踩的坑。
+
+严重度三档（决定你要不要动手）：
+
+| 标记 | signal | 含义 | 动作 |
+|---|---|---|---|
+| 🔴 作者面向断裂 | `fact` | 受监视**事实**真的变了（版本号、导出面、缝名、槽名、错误码、engines、DOM 锚行号） | 必须新卡/改卡 |
+| 🟡 需刷新锚点 | `fact`/`list` | 清单增删（包结构、指南篇数、槽增删）或事实变但属元数据面 | 刷锚点 + 必要时补一句 |
+| 🟡 需刷新锚点 | `blob-only` | 文件 blob 变了但**抽出来的事实一条没变**（注释/重构/无关改动） | 只确认行号，**不新卡** |
+| ⚪ 仅数据层 | `data` | 只喂 `official-repo/` 镜像 | 镜像同步时可批量处理 |
+
+`blob-only` 这一档是刻意设计的：没有它，每轮都是满屏红，人就开始忽略输出（假阳性闸比没有闸更坏）。
+
+## 4. 受监视的 16 个面
+
+| id | 面 | 抓什么 | 典型影响 |
+|---|---|---|---|
+| `gate` | `plugin-compatibility.ts` | blob（判据是否换挡） | 装载判据、`requirements` 字段 |
+| `session-format` | core/session `types.ts` | `SESSION_FORMAT_VERSION` | 会话文件迁移 |
+| `errors` | llm `error.ts` | 错误码集合 | 按错误码分支的插件 |
+| `seams` | `docs/capability-seams.md` | `ctx.*` 缝名集合 | 缝改名 = 静默取不到 |
+| `slots` | `slot-catalog.ts` | slot `key:` 集合 | 旧槽注入静默失效 |
+| `persistence` | `docs/persistence-catalog.md` | event 名集合 | 解析 JSONL 的工具 |
+| `settings` | `settings/settings/src/index.ts` | blob + `ctx.root` 用法（legacy vs 符号） | 设置面 API、`ctx.root` 断裂 |
+| `plugin-manager-dom` | `PluginManagerPage.tsx/.css` | `data-plugin-config` 行号 | CSS `order` 调顺序手法 |
+| `locale` | `locale-settings.ts` + `scripts/shipped-locales.ts` + `package-meta.ts` | `LOCALE_IDS` / `SHIPPED_LOCALE_IDS` | 「可切 2 语」vs「实发 8 语」 |
+| `primitives` | `ui-primitives/src/index.ts` | 导出名集合 | 删导出 = 渲染期崩 |
+| `cordis-root` | `vendor/cordis/src/context.ts` | `ctx.root` 形态（property / symbol） | 读 `ctx.root` 的插件静默 undefined |
+| `engines` | 根 `package.json` | `engines.node` | 部署/CI 钉版 |
+| `layout` | `packages/**/package.json` 清单 | 包增删迁址 | import 内部包路径 |
+| `guides` | `docs/upgrade-guide` | `guide.md` 篇数+目录名 | 官方承认的行为变更 |
+| `tool-catalog` | `docs/tool-catalog.md` | blob | 工具目录镜像 |
+| `skill-seam` | `skill/skill/src/index.ts` | blob | `ctx.skills` 注册面 |
+
+## 5. 拿到计划之后（5 步，别跳）
+
+1. **只信 🔴**：先处理 `fact` 档的断裂面，🟡 刷锚点、⚪ 可延后。`blob-only` 直接跳过。
+2. **按「④ 动作清单」逐文件改**；每个文件改哪段见 ② 里每条 surface 的 `要改：` 行，落地细化见 `references/outputs-registry.md`。
+3. **两处同源必须成对改**：技能卡（`dsh-plugin-peer-adapt` 的 VD 卡）+ 数据层（`dsh-docs-deliverables` 的 `source-analysis/v*/`、`plugin-framework/v*2*migration.md`、`compatibility-guide.md` 接缝速查）。**改一处等于留一处假真源。**
+4. **台账三同步**（内容型包的副作用，漏一个就 red）：`package.json` `version` ↑ / 改过的 `SKILL.md` 的 `contentVersion`+`contentUpdated` ↑ / `CHANGELOG.md` 首节版本号 == 新 version。`verify-layout.mjs` 的 D1–D4 就是钉这四个。
+5. **过闸 + 部署一致性**：仓内跑 `verify-layout.mjs` 与 `check-anchor-map.mjs`；再把仓内 `skills/` 逐文件同步到 `~/.agents/skills/`，用 **EOL 不敏感**比对确认（Windows 侧 CRLF 差异不算内容差异，见 §7）。
+
+## 6. 纪律（每轮都成立）
+
+- **删除边界看真文件，不看官方指南目录名**。指南目录 = *变更所属版本*，落地常在下一车：`useAnchoredPosition` 删于 `0.2.2-rc.2` 而指南挂 `v0.2.2-alpha.2/`；Node 地板在 `0.2.3-alpha.1` 而指南挂 `alpha.2`。照目录名抄 peer 上下界必错。
+- **α 车同样改变 runtime 字符串**：枚举式 `engines.dsh` 每个 tag 都要跟（alpha 也不例外）；caret / 有界区间免动。
+- **未复跑项照实记 PENDING**，不编数（14 键探针串至今口径未归档，就别写"实测一致"）。
+- **行号是消耗品**：本文档库的锚点行号（`file:line`）跨版本必然漂，靠 `blob-only` 档提示刷新；能写符号名就别写行号。
+
+## 7. 能做什么 / 做不到什么（说清边界）
+
+**能**：找仓、认基线、算缺口、逐面抽事实并 diff、把变化映射到具体输出文件、给闸命令、`--check` 当 CI 门。
+
+**不能**：
+
+- **不能替你判断语义**——它说「slot `x` 被移除」，不能判断「这对哪些插件构成断裂」，那要读卡与源码。
+- **不联网**：不查 npm dist-tags（想看通道态自己跑 `npm view @deepseek-ai/dsh dist-tags --registry=https://registry.npmjs.org --json`，并钉 registry）。
+- **不写文件**（除 `--out`）：落盘由你决定。
+- **只覆盖表里 16 个面**：新出现的面（例如宿主新开一个子系统）需要加行，做法见 §8。
+
+## 8. 加一个新面（20 行以内）
+
+在 `scripts/sync.mjs` 的 `SURFACES` 数组里加一项：
+
+```js
+{
+  id: 'my-surface',
+  title: '人话标题',
+  paths: ['packages/x/y/src/index.ts'],        // 或 tree: 'docs/somewhere' + filter: (p) => …
+  extract: (m) => ({ facts: [...] }),           // 可选：把 blob 变化翻译成事实（推荐，否则只有 blob-only 提示）
+  outputs: [{ repo: 'skill', path: 'skills/<skill>/<file>', why: '改哪段/为什么' }],
+  severity: 'break',                            // break | note | data
+}
+```
+
+`repo` 取值：`skill`（技能仓）/ `docs`（数据层仓）/ `deployed`（`~/.agents/skills`）。
+加完用 `--baseline <老> --target <新>` 回放一次，确认它**在你已知有变化的那个区间里报红**——这是这个工具唯一有用的自证。
+
+## Maintenance
+
+闸 = 本技能自带的两道（`verify-layout.mjs` 结构/漂移 + `check-anchor-map.mjs` 锚点台账）。
+`SURFACES` 的 `outputs` 指向的文件若被重命名/合并，同步改这里——它是「面 → 文件」的唯一映射表，
+与 `references/outputs-registry.md` 保持一致。

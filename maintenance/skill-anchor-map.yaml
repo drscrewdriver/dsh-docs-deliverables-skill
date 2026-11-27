@@ -257,3 +257,27 @@ claims:
       - "MAIN: grep -n LOCALE_IDS packages/client/locale/src/locale-settings.ts  # ['zh','en'] 至 0.2.3-alpha.2 未变"
     status: VERIFIED   # 2026-11-27 行号刷新（旧锚 :104-112,151 已漂移）
     feeds: [plugin-dev SKILL §5, locale-rollout-9-lang.md 宿主事实段]
+
+  cordis-root-symbolized-023:
+    source: peer-adapt VD-022-023-07（dsh-version-docs-sync 首跑抓出的人工漏项）
+    evidence:
+      - "MAIN: git show <tag>:vendor/cordis/src/context.ts | grep -c symbols-root-marker  # rc.5=0 / 0.2.3-alpha.1=2 / alpha.2=2（探针串：symbols 与 root 以点相连，避开 YAML 引号内反斜杠）"
+      - "MAIN: git show <tag>:vendor/cordis/src/context.ts  # rc.5 有 `root: this` 属性；alpha.2 改 `[symbols.root]` + `static readonly root: unique symbol`"
+      - "MAIN: git show dsh-v0.2.3-alpha.2:packages/settings/settings/src/index.ts | grep -c 'ctx.root'  # 0（改用 ctx[Context.root]）"
+    status: VERIFIED   # 2026-11-27 逐 tag 实测
+    feeds: [peer-adapt VD-022-023-07, host-internals anchors 漂移对照]
+
+  primitives-exports-023:
+    source: peer-adapt VD-022-023-07
+    evidence:
+      - "MAIN: git show <tag>:packages/client/ui-primitives/src/index.ts  # rc.5 有 rankByName；alpha.2 无，且新增 MarqueeText/useHoverMarquee(+3 类型)"
+    status: VERIFIED
+    feeds: [peer-adapt VD-022-023-07, VD-021-022-01（同面历史）]
+
+  slot-catalog-keys-023:
+    source: peer-adapt VD-022-023-07
+    evidence:
+      - "MAIN: 逐 tag 抽 `key: '<slot>',` 条目：rc.5=116 / 0.2.3-alpha.2=131（+17 / −2）"
+      - "MAIN: 移除项 = settings.plugins.tab（gen-2 设置页注入槽）、conversation.session.header.actions.subagent.footer"
+    status: VERIFIED
+    feeds: [peer-adapt VD-022-023-07, host-matrix dsh-0.2.3-alpha.1 client_card_seat]
