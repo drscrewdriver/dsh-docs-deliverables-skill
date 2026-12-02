@@ -1,9 +1,9 @@
 ---
 name: dsh-plugin-dev
-contentVersion: "0.2.2"
-contentUpdated: "2026-11-27"
-contentNote: "2026-11-27 二轮：新增 §4.6 选择器纪律（0.2.3 客户端 CSS 类名与样式属性换代）+ §7 第四条禁则；基线仓换为完整克隆（44 tag 非 shallow）"
-description: DSH（DeepSeek Harness）插件开发规范——文件结构/双半架构/host-client 声明分离/展示体系（client 卡片·槽位席位 slots·tab·DOM 主题令牌 --dsw-alias·渲染降级链）/家族节契约(family-tab)/10 语本地化（含 pt-BR）/判定语义四值档位与交付陷阱。凡在 mine-dsh-plugins 或等价仓新写或改造 DSH 插件（dsh.plugin.json、cordis.patch.yml、dsh.client.inject、ctx.slots、locales.ts、settings 表单面、卡片/面板展示）时用。跨版本装不上/换代适配 → 用 dsh-plugin-peer-adapt；沙箱运行 → dsh-host-farm。
+contentVersion: "0.2.4"
+contentUpdated: "2026-12-02"
+contentNote: "2026-12-02：§7 新增两条入口门控禁则（活动状态写成模块级 boolean、用「活动→反注册」做封印），并新增分片 `references/session-subagent-tool-gating.md`（session/子代理感知的工具入口门控，取证 @0.2.3-alpha.2）；2026-11-30：§7 三条作者面向禁则，源于 0.2.3-alpha.3 客户端换代（→ peer-adapt VD-022-023-16~18）"
+description: DSH（DeepSeek Harness）插件开发规范——文件结构/双半架构/host-client 声明分离/展示体系（client 卡片·槽位席位 slots·tab·DOM 主题令牌 --dsw-alias·渲染降级链）/家族节契约(family-tab)/10 语本地化（含 pt-BR）/判定语义四值档位与交付陷阱/**会话与子代理感知的工具入口门控（when 按需解锁、restrict 兜底、同实例跨会话不传染）**。凡在 mine-dsh-plugins 或等价仓新写或改造 DSH 插件（dsh.plugin.json、cordis.patch.yml、dsh.client.inject、ctx.slots、locales.ts、settings 表单面、卡片/面板展示、大工具面按会话/编队粒度注入）时用。跨版本装不上/换代适配 → 用 dsh-plugin-peer-adapt；沙箱运行 → dsh-host-farm。
 ---
 
 # DSH 插件开发（dsh-plugin-dev）
@@ -33,6 +33,26 @@ description: DSH（DeepSeek Harness）插件开发规范——文件结构/双�
 
 > 症状索引：CSS 选择器全失效 / `style[data-plugin-css]` 查不到 → §4.6（0.2.3 换代）；开关全禁 + 「只读挂载」文案 → §1.3；点了不生效 / 刷新丢失 → §1.5 + §2.1；分段钮/控件样式烂 → §4；star/跳过类按钮永久消失 → §5.3。
 > **bundle 设置未挂载**（设置卡片整段不出现 / `data-slot-error` 空槽、console 有 `ReferenceError`）→ §7「bundle 漏模块」；**顺序调不动**（设置页拖不动、按键无效、卡片位置不对）→ §3 铁律 8。
+> **会话「…」菜单项位置调不动 / 两条同样的行 / 菜单位置在「归档」之上压不下去** → §3.5 + `references/dual-half-host-client.md` §十。
+
+### 3.5 会话菜单扩展面：order 跨不过段边界（0.2.2-alpha.3 起换代）
+
+宿主会话菜单是**三段式**渲染，插件行归哪段决定绝对位置：
+
+```
+items 段（afterContent 非真）  → pin 100 / rename 200 / fork 300 / copy-ID 450 / open-in-app 500
+children 段（contextMenu.content slot）→ legacy 席位 sidebar.workspaces.session.menu.item 的全部贡献
+footer 段（afterContent 为真）  → archive 600
+```
+
+判定公式：`位置 = afterContent ? footer : items`；`children` 恒在两者之间。
+
+- **≤0.2.2-alpha.2**：只有 legacy 席位（0.1.7 起），`order` 只在 children 段内排位。
+- **≥0.2.2-alpha.3**（`ui-context-menu` 新包）：`ctx.contextMenus.register({ target:'session', order, resolve })`，action 带 `afterContent: true` 才进 footer。
+- **破坏性动作正确落位**＝`order ≥ 700` + `afterContent: true` + `separatorBefore: true`，与归档同段成组。
+- **要排在归档之后，调 order 无效**——必须换注册面。这就是「order 给到 999 还是压在归档上面」的唯一解释。
+- **两代并存时禁止双注册**：`typeof ctx.get('contextMenus')?.register === 'function'` 为真就**只注册新面**。靠 `data-*` 属性或 DOM 对比去重都有竞态窗口（席位行可见性常是异步 `useEffect` 里定的，注入臂会在它渲染前先落一条）。
+- **能力探测，不判版本**：同一 minor 版本在不同部署形态下暴露不同 API，版本测试两个方向都会说谎。
 
 1. **`writable: false` 只能来自真实读取**——宿主 `get writable() { return true }` 恒可写；硬编码只读兜底会造出「宿主可写但 UI 全禁」的假只读，文案还会误导排查方向。
 2. **namespace 就是 profile entry id**；`status:'unavailable'` = id 错配 / entry 非 ACTIVE / schema 无 volatile 字段（`volatileForm` 为 undefined 时该 entry 直接不进 describe，不报错）。
@@ -76,6 +96,9 @@ description: DSH（DeepSeek Harness）插件开发规范——文件结构/双�
 - ⛔ 只看 git log 宣布修好 → 核对装机产物哈希==仓库产物哈希（#13）；⛔ 浮动 ref 装东西 → 钉 SHA（#14）。
 - ⛔ remove+add 裸重装（add 失败=插件消失）→ 先备份依赖行（#15）；⛔ `pnpm add` 当装好 → 不补 `dsh.profile.bundles`，须 `dsh plugin add` 对账（#16）。
 - ⛔ 单测全绿宣布交付 → 四层 typecheck→test→build→**dist 冒烟**（#19）；⛔ 门禁语义只写文档 → 写进代码注释（#20）。
+- ⛔ **从 `dsh-client-ui-{primitives,slots,dockkit}` 包根 import 组件值**（≥0.2.3-alpha.3 换代）：这三包已转 `immediately` 动态插件包，包根 `src/index.ts` 降为 stub `src/index.js`（仅 `apply(){}`），真实导出在 **`<package>/client`** 子路径；从包根 import 值运行期拿到 `undefined`/组件不渲染，而 **tsc 常仍过**（root types 与 /client types 同一声明，`declare module '<pkg>'` 仍可用）→ 值/类型/增强统一写 `<package>/client`（`dsh-client-store` 不变）。详见 peer-adapt VD-022-023-16。
+- ⛔ **自带 React 18 副本 / 用 React 19 删的 API**（≥0.2.3-alpha.3 换代）：宿主共享模块表已升 **React 19**（不再支持 18），自带打包的 React 18 副本创建的元素不渲染；`ReactDOM.render`/`findDOMNode`/`unmountComponentAtNode`/字符串 ref/函数组件 `defaultProps`・`propTypes` 均报错；ref 现为普通 prop（读 `element.props.ref`）→ 不自带 react/react-dom 副本、走共享模块表，按 React 19 指南迁移。详见 peer-adapt VD-022-023-17。
+- ⛔ **shadow 内置 General Settings 行仍写 `settings.general.item`**（≥0.2.3-alpha.3 换代）：内置行已迁 `settings.general.group.*.item`，旧槽 + 行 ID 不再生效（反而多出一行）→ 改目标 group item 槽 + `PropsRuntime` 泛型（映射表见 peer-adapt VD-022-023-18）。
 - ⛔ **拼接式 bundle 的 `MODULES` 漏文件**：`stripRelativeImports` 会删掉 `./x.ts` 的 import，而该模块的函数体根本没拼进来 → 单测全绿、bundle 照样 parse，`ReferenceError` 只在**运行时**才炸，且宿主把崩掉的 slot 塞进 `data-slot-error`——页面只表现为「设置卡片整段不出现」，不报任何构建错误（实案 dsh-sidebar-fold **0.1.16-0.1.18**，`settings-card.ts` import `star-row-copy.ts` 却不在 `MODULES`，设置面空了三个版本）→ **build 加相对 import 覆盖闸**：凡被 `./x.ts` import 的模块必须在 `MODULES` 里，缺了直接 build 失败；闸必须**破坏自证**（移除该模块 → 必须报红，还原 → 必须复绿）。
 - ⛔ 面板挂载即干重活/落盘缓存不露生成时间（#7-9）；⛔ `settings.plugin.item` 以为有外壳——只分发不给壳（#10）。
 - ⛔ stale-build：配 `prepublishOnly` 不等于 `npm pack` 会构建（只触发 `prepack`）——三层防线见 peer-adapt VD-012-015-05。
@@ -85,11 +108,13 @@ description: DSH（DeepSeek Harness）插件开发规范——文件结构/双�
 - ⛔ **import 宿主内部包路径当公开契约**（0.2.3 线 47 处重组实证）：`packages/credentials/*`→`account/*`、`packages/experimental/*` 五 UI/推荐包转正到 `client/`·`interaction/`·`extensions/`、新增 `connector/` 域、`session/tool-working-directory` 与 `client/ui-settings-plugins`/`ui-settings-plugin-inventory` **删除**——只走 `ctx.*` 缝与公开 slot；确需内部包时按 peer-adapt VD-022-023-02 迁址并钉宿主上界。
 - ⛔ **把宿主 Node 地板当插件声明面**：0.2.3 起宿主 `engines.node = ^24.22.3 || >=26.13.1`（undici 安全修复驱动）——受影响的只有自托管/CI/源码检出/`DSH_RUNTIME_MODE=node` 载体；插件 `package.json` 不用改，但 CI 镜像与本地 Node 钉版必须跟（否则装不上宿主，也就装不上你的插件）。
 - ⛔ **用生成的 CSS Modules 类名或 `data-plugin-css` 做选择器**（≥0.2.3-alpha.1 换代）：类名从 `_<local>_<hash>` 变为 **`<hash>_<local>`**，样式属性从 `style[data-plugin-css]` 变为 **`style[data-plugin][data-path]`**（实测 `data-plugin-css` rc.5=4 → alpha.2=0，`data-path` alpha.2=53）→ 改锚 `data-*`/可访问角色；新 preset 下样式交给 renderer（`meta.stylesheets`），手插 `<style>` 会抢 DOM。详见 `references/settings-surface-wiring.md` §4.6。
+- ⛔ **大工具面（≥10 个工具）无条件全量注册**：冷会话一开口就吃掉上万 token，且一个会话解锁会连带同进程其它会话与所有子代理。工具是否进入声明要做成 `(agent, session) → boolean` 的纯函数——`ctx.tools.register(tool, { when })`，根会话按需解锁、子代理默认只留核心工具 + `subagentAllow` 白名单；`delegationDepthOf(agent)` 读的是持久 header，`agent/created.source` **没有** `delegation` 不能用来判子代理。判定必须 `try/catch` fail-open——谓词抛错会让**整个 step 准备失败**。细节与陷阱清单 → `references/session-subagent-tool-gating.md`。
+- ⛔ **用「活动 → 反注册」做工具封印 / 把活动状态写成模块级 `boolean`**：前者让 `restrictableNames` 动态缩水，冷会话里任何静态 `restrict({deny})` 或 preset `allow` 都会抛 `names unknown global tool`；后者是「A 会话解锁、B 会话白送」的唯一来源（必须 `Map<sessionId, …>`）。`ctx.tools.restrict()` 从插件 fiber 调用必抛 `requires a scoped context`——要用就用 `agent.ctx`。见 `references/session-subagent-tool-gating.md` §1/§4/§5。
 - ⛔ **枚举式 `engines.dsh` 漏 alpha 行**：闸门跨 0.2.2 全线 + 0.2.3 双 alpha 同一 blob（`2e4ca5736a77`，八 tag 连续），**α 车同样改变 runtime 字符串**——补 `0.2.3-alpha.1/alpha.2` 行，caret `^0.2.2-alpha.1` 或 `>=0.1.0-rc.8 <0.3.0-0` 免动。
 
 ## 参考分片
 
-`three-generation-settings-waist.md`（10 号全篇，三代 waist+六线槽位实测）· `settings-surface-wiring.md`（设置面接线 5 铁律/写路径三选一/跳转设置页分级/样式类名闸，起源 manage-session 2.0.26 四类故障）· `family-tab-contract.md`（12 号全篇）· `judgment-and-delivery-traps.md`（08 号全篇 591 行）· `dual-half-host-client.md` · `file-structure.md` · `locale-rollout-9-lang.md`（10 语真源）· `native-module-isolation.md`（native 模块子进程隔离模式，起源 prime-memory #11）· `electron-host-constraints.md`（Electron 运行时/装配面限制与不可自证项，起源 prime-memory Electron 事故）· `execution-scale-control.md`（六面执行资源控制与冲突裁决，起源 prime-memory #22）· `settings-nav-icon-override.md`（设置面板 nav 图标去重 DOM CSS 覆盖三件套，起源 better-sidebar）· `historical/`（compat-012 与 version-distribution，仅沿革用，均带废止横幅）。
+`three-generation-settings-waist.md`（10 号全篇，三代 waist+六线槽位实测）· `settings-surface-wiring.md`（设置面接线 5 铁律/写路径三选一/跳转设置页分级/样式类名闸，起源 manage-session 2.0.26 四类故障）· **`session-subagent-tool-gating.md`（session/子代理感知的工具入口门控：`when` 主判定 + `restrict` 兜底、唯一规则表、9 条陷阱、per-session doctor 断言，起源 browser-cdp 34 工具 × mcp-registry 全局 catalog 的 token 税事故）** · `family-tab-contract.md`（12 号全篇）· `judgment-and-delivery-traps.md`（08 号全篇 591 行）· `dual-half-host-client.md` · `file-structure.md` · `locale-rollout-9-lang.md`（10 语真源）· `native-module-isolation.md`（native 模块子进程隔离模式，起源 prime-memory #11）· `electron-host-constraints.md`（Electron 运行时/装配面限制与不可自证项，起源 prime-memory Electron 事故）· `execution-scale-control.md`（六面执行资源控制与冲突裁决，起源 prime-memory #22）· `settings-nav-icon-override.md`（设置面板 nav 图标去重 DOM CSS 覆盖三件套，起源 better-sidebar）· `historical/`（compat-012 与 version-distribution，仅沿革用，均带废止横幅）。
 
 **随附脚本**（拷进插件仓 `scripts/` 后接进 `prepack`）：`scripts/check-surface-classes.mjs` —— 设置面样式类名完整性闸，抓「className 用了但样式串没定义」（`tsc`/`vitest`/`build` 全抓不到）。用法 `node scripts/check-surface-classes.mjs --prefix <你的前缀>`，退出码 1 即有漏定义。
 

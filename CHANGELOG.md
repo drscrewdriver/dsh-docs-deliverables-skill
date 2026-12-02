@@ -11,6 +11,43 @@
 
 ---
 
+## [0.2.7] - 2026-12-02（工具入口门控分片）
+
+来源：`browser-cdp`（34 个 `bcdp_*`）+ `mcp-registry`（`mcp_bridge_*` + `tool_discover`）的 token 税事故 —— 大工具面被每个会话、每个子代理无条件声明，且一个会话解锁后同进程其它会话与全部子代理被连带拉起。
+
+### 新增分片
+
+- `skills/dsh-plugin-dev/references/session-subagent-tool-gating.md`：会话/子代理感知的工具入口门控。唯一规则表（core→true / 无 agent→true / depth>0→白名单 / depth=0→eager||grant / 异常→true），`when` 主判定 + `restrict` 兜底两条路径及「并存=双重真相」禁区，9 条事故直译陷阱，per-session doctor 自检与 16 项审计点。取证 @0.2.3-alpha.2：`contracts.ts` 的 `when` 契约（「both declarations and dispatch」）、`index.ts` 的 `restrict` 双抛（`requires a scoped context` / `names unknown global tool`）、`depth.ts` 的 `delegationDepthOf`、`runtime-types.ts` 的 `SessionStartSource` 无 `delegation`、`child-agent.ts` 的 `toolFilter` 下传。
+
+### 同步改动
+
+- `SKILL.md`：§7 新增两条禁则（大工具面无条件全量注册；「活动→反注册」封印 / 活动状态写成模块级 `boolean`）；参考分片索引与 frontmatter description 加门控关键词；`contentVersion` 0.2.3 → 0.2.4。
+- 数据层（`dsh-docs-deliverables`）：新增 `plugin-framework/session-subagent-tool-gating.md`（案例版：三重 token 税 + 六条宿主事实 + 事故解剖 + 审计清单），`plugin-framework/README.md` 文档目录表加行。
+
+---
+
+## [0.2.6] - 2026-11-30（0.2.3-alpha.3 客户端换代车）
+
+`dsh-version-docs-sync` 首跑 `dsh-v0.2.3-alpha.2 → dsh-v0.2.3-alpha.3`（`841f76d3c5`，npm `alpha` 现值）——**0.2.3 线首个功能大车**（6033 files、5582 实质，非 bump）。闸门 blob / locale / cordis-root / skill-seam / SESSION_FORMAT_VERSION(=4) / engines.node 零 diff 或值不变；**断裂集中在客户端**。
+
+### 新增 4 张 VD 卡（§9）
+
+- **VD-022-023-16**——三包 `dsh-client-ui-{primitives,slots,dockkit}` 转 `immediately` 动态插件包：包根 `src/index.ts` 删→stub `src/index.js`（仅 `apply(){}`），导出迁 `<package>/client`；**tsc 可过、从包根 import 值运行期崩**。
+- **VD-022-023-17**——客户端运行时 **React 18 → 19**，不再支持 18；自带 React 18 副本不渲染，`ReactDOM.render`/`findDOMNode`/字符串 ref/函数组件 `defaultProps` 等抛错。
+- **VD-022-023-18**——内置 General Settings 行从 `settings.general.item` 迁入 **group item 槽**（slot +12/0）；第三方 shadow 内置行失效，需改目标槽 + `PropsRuntime` 泛型。
+- **VD-022-023-19**——新错误码 **`INVALID_TOOL_ARGUMENTS`**（+1/0 删）取代部分 `MALFORMED_RESPONSE` + 入默认重试。
+
+### 同步改动
+
+- `version-delta-ledger.md`：§9 标题 + 顶部溯源行→**72 卡（VERIFIED 66）**；新增 5 条症状路由。
+- `host-matrix.yaml`：新增 `dsh-0.2.3-alpha.3` 条目；MAIN baseline 推至 alpha.3（45 tag）；dsh-future 状态刷新。
+- `maintenance/skill-anchor-map.yaml`：main 基线推至 alpha.3 + 标记 `ui-primitives/src/index.ts` 路径断裂；新增 `client-runtime-regeneration-023a3` claim；guide.md 计数行补 alpha.3=231。
+- **运行态 farm 未做**（/client 与 React19 渲染表现）、**14 键探针串未复跑** → 均记 PENDING，只写 blob/文件级可复核事实。
+
+数据层同步：`dsh-docs-deliverables` 新建 `source-analysis/v0.2.3-alpha.3/README.md`，更新索引 + `plugin-framework/v0.2.3-migration.md` §四点五 + `compatibility-guide.md` §二十八。
+
+---
+
 ## [0.2.5] - 2026-11-27（口径更正）
 
 ### 更正两处被我写粗了的表述
