@@ -16,7 +16,7 @@ meta:
     #     → 「找不到该 tag / 找不到该 blob」全是浅克隆的假阴性。
     #   ③现状：已把 <ws>/deepseek-harness 换成 ghfast 拉取的**完整克隆**（44 tag、非 shallow），
     #     它同时充当「线下代码坐标」与「tag 间 diff 基线」；旧浅克隆 dsh-repo 已删除。
-    main: { path: "<ws>/deepseek-harness", version: 0.2.0-rc.2, git: true, role: "**完整克隆（44 个 dsh-v* tag，非 shallow）**，2026-11-27 经 ghfast 拉取；工作树 = 最新 tag 0.2.3-alpha.2。tag 间 diff、包清单、符号级探针一律用它（git show|rev-parse|ls-tree <tag>）" }
+    main: { path: "<ws>/deepseek-harness", version: 0.2.0-rc.2, git: true, role: "**完整克隆（46 个 dsh-v* tag，非 shallow）**，2026-11-27 ghfast 拉取 + 2026-11-30 fetch alpha.3 + 2026-12-07 fetch alpha.4；工作树 = 最新 tag 0.2.3-alpha.4。tag 间 diff、包清单、符号级探针一律用它（git show|rev-parse|ls-tree <tag>）。⚠ **0.2.3-alpha.3 断裂：`packages/client/ui-primitives/src/index.ts` 已不存在**（包根降为 stub `src/index.js`，真实导出迁 `src/client/index.ts`），本文件下列引用 `ui-primitives/src/index.ts` 的 evidence 行仅对 ≤alpha.2 成立，alpha.3 需改读 `/src/client/index.ts`" }
     aux:  { path: "<ws>/.harness-017rc2-wt", version: 0.1.7-rc.2, git: true }
     old:  { path: "<ws>/deepseek-harness", tag: dsh-v0.1.5-rc.2, git: true, role: "同 MAIN 仓的 tag（原独立旧仓 dsh-repo 已删除，其本地分支归档为 dsh-docs-deliverables/_archive-dsh-repo-local/*.bundle）" }
     snapshot-study-docs: { path: "<ws>/dsh-study-docs/deepseek-harness", version: 0.1.0-rc.5, git: false, role: 引用坐标不作判据 }
@@ -363,7 +363,7 @@ claims:
   guides-land-in-alpha1-not-guide-dir:
     source: rc5-to-alpha2-analysis §一/§四（本轮最重要方法论）
     evidence:
-      - "MAIN: git ls-tree -r --name-only <tag> -- docs/upgrade-guide | grep -c guide.md  # rc.5=145 / alpha.1=200 / alpha.2=201"
+      - "MAIN: git ls-tree -r --name-only <tag> -- docs/upgrade-guide | grep -c guide.md  # rc.5=145 / alpha.1=200 / alpha.2=201 / alpha.3=231（+30 主题，全挂 v0.2.3-alpha.2/ 目录）"
       - "MAIN: 反例：ctx.root 指南在 docs/upgrade-guide/v0.2.2-rc.2/cordis-root-and-intercept-metadata/，而 symbols.root 在 rc.5 命中 0、alpha.1 命中 3"
     status: VERIFIED
     feeds: [peer-adapt SKILL 纪律, dsh-version-docs-sync SKILL §6, rc5-to-alpha2-analysis]
@@ -380,6 +380,19 @@ claims:
       - "MAIN: git diff <a1> <a2> -- scripts/build-exe-for-python-sdk.ts  # Node 从自由档位改为钉死 primaryLock.nodeVersion"
     status: VERIFIED   # 2026-11-27 完整克隆实测；纠正「alpha.2 零行为变化」旧口径
     feeds: [peer-adapt VD-022-023-15, alpha1-to-alpha2-and-direction §一/§二]
+
+  client-runtime-regeneration-023a3:
+    source: peer-adapt VD-022-023-16/17/18/19；source-analysis/v0.2.3-alpha.3/README.md
+    evidence:
+      - "MAIN: git show dsh-v0.2.3-alpha.3:packages/client/ui-primitives/src/index.js  # 仅 export function apply(){}（包根降为 Host stub）"
+      - "MAIN: git ls-tree --name-only dsh-v0.2.3-alpha.3 packages/client/ui-primitives/src/  # 只剩 client/ 与 index.js（src/index.ts 已删）"
+      - "MAIN: git diff dsh-v0.2.3-alpha.2 dsh-v0.2.3-alpha.3 -- packages/client/ui-primitives/package.json  # types→lib/types/client/index.d.ts；新增 ./client export + dsh.client{immediately:true}；react/react-dom devDep ^18.2.0→^19.3.1"
+      - "MAIN: git diff dsh-v0.2.3-alpha.2 dsh-v0.2.3-alpha.3 -- packages/llm/llm/src/error.ts | grep -c INVALID_TOOL_ARGUMENTS  # 新增码（+1/0 删）"
+      - "MAIN: git diff dsh-v0.2.3-alpha.2 dsh-v0.2.3-alpha.3 -- packages/extensions/cordis-client-runner/src/client/slot-catalog.ts | grep -cE 'settings.general.group'  # +12 槽（全加性，0 删）"
+      - "MAIN: git diff --shortstat dsh-v0.2.3-alpha.2 dsh-v0.2.3-alpha.3  # 6033 / +249458 / -32204（非 bump，5582 实质）"
+      - "MAIN: git show dsh-v0.2.3-alpha.3:packages/boot/app-boot/src/plugin-compatibility.ts  # 闸门零 diff（与 alpha.2 同）"
+    status: VERIFIED   # 2026-11-30 完整克隆实测；运行态 farm（/client 与 React19 渲染表现）PENDING
+    feeds: [peer-adapt VD-022-023-16, VD-022-023-17, VD-022-023-18, VD-022-023-19, host-matrix dsh-0.2.3-alpha.3, source-analysis/v0.2.3-alpha.3]
 
   direction-signals-023:
     source: alpha1-to-alpha2-and-direction.md §三（基于代码动作的推断，非官方路线图）

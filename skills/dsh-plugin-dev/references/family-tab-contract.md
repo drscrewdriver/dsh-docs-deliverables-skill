@@ -83,3 +83,15 @@
 |---|---|---|
 | 2026-10-07 | TL 4.2.0-beta.25 / guard 4.1.10 / IT 0.7.2 | T18 全链：五格家族节真数据（A6 首版归因，后被勘误） |
 | 2026-10-08 | TL 4.2.0-beta.26（b1be6a2）/ guard 4.1.11（b03aaba） | T20-a：让位选举替代遮蔽位选举；五格单行验收；本契约 v1.0 立 |
+
+## §7 0.2.3-alpha.4 波及（2026-12-07 @da0d984253）
+
+本车对**家族节本身零影响**（`dsh-family` / `dsh-family.tab` 席位与声明时机未变；`settings.section` 仍在），但同车两处槽变会打周围 UI：
+
+| 变化 | 对本契约的含义 |
+|---|---|
+| 删 `conversation.session.panel.indicator` | 家族节插件若在 Session 面板开关上画过角标，注册会**静默不渲染**（`ctx.slots.inject` 等不到声明）；改用 `ctx.sessionActivities.registerSource` + `conversation.session.panel.activity.icon`（`key: id`，id 与 `conversation.session.panel.section` 注册 id 对齐） |
+| `conversation.chat.node` 渲染器改由槽 props 供 `usePresentation`；`PresentationInjected` 删除 | 若家族节里内嵌自绘 chat 节点，删 `hooks:{presentation}` 与 `PresentationInjected`，从 props 取 `usePresentation`，并给 `ChatPresentationPolicy` 补必填 `programCallsOpen` |
+| 新增 `conversation.chat.user-actions` | 加性：消息行操作可挂这里，与家族节无关 |
+
+> 证据：`git diff dsh-v0.2.3-alpha.3 dsh-v0.2.3-alpha.4 -- packages/extensions/cordis-client-runner/src/client/slot-catalog.ts`；处方见 peer-adapt `VD-022-023-24` / `-25`。

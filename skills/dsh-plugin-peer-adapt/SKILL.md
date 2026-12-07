@@ -1,14 +1,14 @@
 ---
 name: dsh-plugin-peer-adapt
-contentVersion: "0.2.5"
-contentUpdated: "2026-11-27"
-contentNote: "2026-11-27 二轮：把 0.2.3-alpha.1 一次落地的 56 篇官方指南归并为 7 卡（Cordis 4.x 七项 API 换代 / 包导出清理 / 客户端 UI 重组含 CSS 类名换代 / 工具面换代 / 认证收紧 / PTC / 错误模型）→ 67 卡，基线仓换为完整克隆"
-description: DSH 插件跨版本适配主技能——同时支持 0.1.0-rc.8 / 0.1.1 / 0.1.2 / 0.1.5 / 0.1.6 / 0.1.7 / 0.2.0 / 0.2.1 / 0.2.2 / 0.2.3 十线宿主（闸门存在 engines.dsh 优先的换代：≤0.2.1-alpha.3 纯 peer，≥0.2.1-alpha.4 engines.dsh 独裁；闸门 blob 2e4ca5736a77 自 0.2.2 全线跨到 0.2.3 双 alpha）。凡涉及：配置面适配（cordis Config schema/schemastery/volatile/settings 表单）、老线装不上/被拒载、installSection is not a function、设置卡不派发、卡片头有但表单空白、改值不热生效、语言包不生效、peer range 怎么写、engines.dsh 拒载、requirements 字段改名、宿主换代适配（compat-0.2.0 类）、devDeps 假绿、双清单/tag 门禁、跨线发版核对、write 不再要求先 read / FS_NOT_OBSERVED 消失 / apply_patch 工具突然出现、签名块不显示 / rawText 分流、useAnchoredPosition is not a function、拒答 CONTENT_REFUSED、搜索 provider 自动选、EBADENGINE、import 宿主内部包路径断、会话 JSONL 跨版本读空——一律先查本技能症状路由表。与 dsh-host-farm（沙箱操作）、cordis-plugin-development（宿主一方 authoring）互补不重叠。
+contentVersion: "0.2.7"
+contentUpdated: "2026-12-07"
+contentNote: "2026-12-07：新增 0.2.3-alpha.4 Session 数据层拆包车 11 卡（VD-022-023-20 session 拆 store/data、-21 ctx.sessionData、-22 空 seed、-23 Cordis 派发语义、-24/-25 槽与 chat 渲染器、-26 exec.parent、-27 Remote 重排、-28 缝表 +10/−1、-29 pi-ai 1.8/环境协议 1.0/PTC、-30 新包 +16），并补齐 alpha.3 的 16~19 路由行 → 83 卡（VERIFIED 77）；基线推至 alpha.4｜2026-12-05：dsh-host-farm 技能实体落地，description/路由行交叉引用改为实指｜2026-11-30：新增 0.2.3-alpha.3 客户端换代车 4 卡（VD-022-023-16 三包转 immediately动态插件包/包根→/client、-17 React 18→19、-18 General Settings 行迁 group item 槽、-19 INVALID_TOOL_ARGUMENTS），host-matrix 新增 dsh-0.2.3-alpha.3 条目 → 72 卡（VERIFIED 66）；基线推至 alpha.3"
+description: DSH 插件跨版本适配主技能——同时支持 0.1.0-rc.8 / 0.1.1 / 0.1.2 / 0.1.5 / 0.1.6 / 0.1.7 / 0.2.0 / 0.2.1 / 0.2.2 / 0.2.3 十线宿主（闸门存在 engines.dsh 优先的换代：≤0.2.1-alpha.3 纯 peer，≥0.2.1-alpha.4 engines.dsh 独裁；闸门 blob 2e4ca5736a77 自 0.2.2 全线跨到 0.2.3 四 alpha）。凡涉及：配置面适配（cordis Config schema/schemastery/volatile/settings 表单）、老线装不上/被拒载、installSection is not a function、设置卡不派发、卡片头有但表单空白、改值不热生效、语言包不生效、peer range 怎么写、engines.dsh 拒载、requirements 字段改名、宿主换代适配（compat-0.2.0 类）、devDeps 假绿、双清单/tag 门禁、跨线发版核对、write 不再要求先 read / FS_NOT_OBSERVED 消失 / apply_patch 工具突然出现、签名块不显示 / rawText 分流、useAnchoredPosition is not a function、拒答 CONTENT_REFUSED、搜索 provider 自动选、EBADENGINE、import 宿主内部包路径断、会话 JSONL 跨版本读空、dsh-session 不再是插件（invalid plugin）、ctx.sessionData 缺位、AggregateError 监听器改动、会话面板指示点消失、exec.parent 形状变、Remote models/desktopFiles 改名、pi-ai 1.8 目录与请求默认值——一律先查本技能症状路由表。与 dsh-host-farm（宿主保留场装格/冒烟/取证）、cordis-plugin-development（宿主一方 authoring）互补不重叠。
 ---
 
 # DSH 插件跨版本适配（peer-adapt）
 
-> 用法（context7 式三段）：**①症状在本页路由表命中 VD-ID → ②到 `references/version-delta-ledger.md` 取完整卡（≤20 行/卡）→ ③可选：拿卡内锚点 grep 宿主源码现场核验**（**探针基线 = `<ws>/deepseek-harness`**：完整克隆，44 个 `dsh-v*` tag（0.1.0-rc.7 ～ 0.2.3-alpha.2），非 shallow——各线探针直接 `git show|rev-parse|ls-tree <tag>`；零改动实证树可 `git worktree add <dir> <tag>`。老线（0.1.5-rc.2）也在这个仓里（`git show dsh-v0.1.5-rc.2:<path>`）——原独立旧仓 `dsh-repo` 是 shallow 浅克隆，会给出「找不到该 blob/tag」的假阴性，**已删除**；辅证 `<ws>/.harness-017rc2-wt`@0.1.7-rc.2；`<ws>`=本知识库所在工作区根，基线清单见 `maintenance/skill-anchor-map.yaml` meta.baselines，缺口计算跑 `dsh-version-docs-sync`）。
+> 用法（context7 式三段）：**①症状在本页路由表命中 VD-ID → ②到 `references/version-delta-ledger.md` 取完整卡（≤20 行/卡）→ ③可选：拿卡内锚点 grep 宿主源码现场核验**（**探针基线 = `<ws>/deepseek-harness`**：完整克隆，46 个 `dsh-v*` tag（0.1.0-rc.7 ～ 0.2.3-alpha.4），非 shallow——各线探针直接 `git show|rev-parse|ls-tree <tag>`；零改动实证树可 `git worktree add <dir> <tag>`。老线（0.1.5-rc.2）也在这个仓里（`git show dsh-v0.1.5-rc.2:<path>`）——原独立旧仓 `dsh-repo` 是 shallow 浅克隆，会给出「找不到该 blob/tag」的假阴性，**已删除**；辅证 `<ws>/.harness-017rc2-wt`@0.1.7-rc.2；`<ws>`=本知识库所在工作区根，基线清单见 `maintenance/skill-anchor-map.yaml` meta.baselines，缺口计算跑 `dsh-version-docs-sync`）。
 > 实证纪律：一切结论三态标注 VERIFIED/FARM/PENDING；原文档冻结，本技能为修订版唯一出口。
 
 ## 症状路由表（症状词 → VD-ID）
@@ -87,8 +87,23 @@ description: DSH 插件跨版本适配主技能——同时支持 0.1.0-rc.8 / 0
 | 自定义 PTC bootstrap 协议不匹配 / Python PTC 导入失败 | VD-022-023-13 | ≥0.2.3-alpha.1 bootstrap 协议 v3、Python PTC 整族删除、Node PTC 默认 scoped REPL |
 | `instanceof TypeError` 分支失效 / 工具失败读不到错误码 | VD-022-023-14 | ≥0.2.3-alpha.1 skills provider 抛 `SkillError`+`SKILL_INVALID_DEFINITION`；工具/web 错误码分类化 |
 | 桌面/Python SDK 的 Node 与 npm 装的不同 / CI 重闸误删待测产物 | VD-022-023-15 | ≥0.2.3-alpha.2 四个载体统一钉 Node 24.22.3；重闸改显式 `DSH_NODE_COMPAT_BUILD=1`；插件契约零变化 |
+| 从包根 import 组件拿到空 `apply()` / 组件不渲染 | VD-022-023-16 | ≥0.2.3-alpha.3 三 Client 包转 immediately 动态包，值/类型/增强统一 `<pkg>/client` |
+| `ReactDOM.render is not a function` / 自带 React 18 副本元素不渲染 | VD-022-023-17 | ≥0.2.3-alpha.3 共享模块表 React 19；不自带副本，删 `defaultProps`/字符串 ref 等 |
+| 设置页多出一条独立行 / shadow 内置 General 行失效 | VD-022-023-18 | ≥0.2.3-alpha.3 内置行迁 `settings.general.group.*.item` 槽 |
+| 非法工具参数不再按 `MALFORMED_RESPONSE` / 该轮被默认重试 | VD-022-023-19 | ≥0.2.3-alpha.3 新码 `INVALID_TOOL_ARGUMENTS` 并进默认重试表 |
+| 组合行写 `@deepseek-ai/dsh-session` 报 `invalid plugin, expect function or object with an "apply" method` | VD-022-023-20 | ≥0.2.3-alpha.4 改挂 `@deepseek-ai/dsh-session-store`（保行 id），值导入迁 store 包 |
+| `Session.create is not a function` / `ctx.sessionData` 缺位 / `foldRequestHeader` 没替代 | VD-022-023-21 | ≥0.2.3-alpha.4 挂 `session-data-persisted`，构造走 `ctx.sessionData` + `prepare/flush/enter/announce` |
+| 新会话 seq 少 1 / `session/end-seed` 消失 / 权限预设变成 `defaultPreset` | VD-022-023-22 | ≥0.2.3-alpha.4 空 seed 不再写 end-seed；要算历史就用 resume/restore |
+| `AggregateError` / 监听器移除后当轮还跑 / `waterfall` 中间值丢 | VD-022-023-23 | ≥0.2.3-alpha.4 `ctx.emit` 跑全量并聚合错误；派发中移除的监听器跳过 |
+| Session 面板指示点消失 / `SessionPanelIndicatorOwnerProps` 找不到 | VD-022-023-24 | ≥0.2.3-alpha.4 `conversation.session.panel.indicator` 删，改 `sessionActivities` + activity.icon |
+| `PresentationInjected` 找不到 / `ChatPresentationPolicy` 缺 `programCallsOpen` | VD-022-023-25 | ≥0.2.3-alpha.4 chat node 从槽 props 取 `usePresentation` |
+| `exec.parent === outerToken` 恒 false / 按 parent 建的 Map 查不到 | VD-022-023-26 | ≥0.2.3-alpha.4 `parent` 变 `{ token, environment }` |
+| `remote.session.modelCatalog is not a function` / `nativeOpen` 加载失败 / `feedback/committed` 没了 | VD-022-023-27 | ≥0.2.3-alpha.4 Remote 迁 `models/*`、`desktopFiles/*`；feedback 只认活会话 |
+| `ctx.sessionFileReferences` undefined / 新缝取不到 | VD-022-023-28 | ≥0.2.3-alpha.4 缝表 +10/−1；新缝需对应插件行在场 |
+| 模型不在目录 / 代理拒 `"tools": []` / `ENVIRONMENT_DAEMON_UPGRADE_REQUIRED` / PTC reset 无提醒 | VD-022-023-29 | ≥0.2.3-alpha.4 pi-ai 1.8、环境协议 1.0、`ptc-runtime/state-lost` |
+| 自带 React 副本组件空白 / `Invalid hook call` / 新包 import 解析失败 | VD-022-023-30 | ≥0.2.3-alpha.4 新增 `client-ui-react` 模块表行；+16 包 |
 
-完整卡与 PENDING 项 → `references/version-delta-ledger.md`（**68 卡**，含 §7 0.2.0→0.2.1、§8 0.2.1→0.2.2、§9 0.2.2→0.2.3 各十/六/十五卡）。未命中症状：Grep 台账文件症状列。
+完整卡与 PENDING 项 → `references/version-delta-ledger.md`（**83 卡**，含 §7 0.2.0→0.2.1、§8 0.2.1→0.2.2、§9 0.2.2→0.2.3、§10 0.2.3-alpha.3→alpha.4）。未命中症状：Grep 台账文件症状列。
 
 ## 核心定论（已裁决，不得与旧文档混读）
 
@@ -118,7 +133,7 @@ description: DSH 插件跨版本适配主技能——同时支持 0.1.0-rc.8 / 0
 
 ## 边界（不重述）
 
-插件 authoring/install/verify 通用机制 → 宿主一方 skill `cordis-plugin-development`；farm 沙箱启动/冒烟命令/版本边界 → `dsh-host-farm`；文件结构/家族节/判定语义 → `dsh-plugin-dev`；发版投稿 → `dsh-plugin-release`。
+插件 authoring/install/verify 通用机制 → 宿主一方 skill `cordis-plugin-development`；host-farm 保留场启动/冒烟/装插件/取证 → `dsh-host-farm`；文件结构/家族节/判定语义 → `dsh-plugin-dev`；发版投稿 → `dsh-plugin-release`。
 
 ## Maintenance
 

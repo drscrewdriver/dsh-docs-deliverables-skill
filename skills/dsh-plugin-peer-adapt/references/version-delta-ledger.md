@@ -1,4 +1,4 @@
-> 溯源｜本计划核心交付（定稿 2026-10-11；2026-10-17 增补 §7；2026-11-27 增补 §8/§9、§9 补遗卡、以及把 0.2.3-alpha.1 落地的 **56 篇官方指南**归并为 8 卡 → **68 卡**：VERIFIED 62 / FARM 2 / PENDING 4 / UNVERIFIED 0）。与旧文档冲突时以本台账+源码为准；farm 级结论自带共享格假满足警示。
+> 溯源｜本计划核心交付（定稿 2026-10-11；2026-10-17 增补 §7；2026-11-27 增补 §8/§9、§9 补遗卡、以及把 0.2.3-alpha.1 落地的 **56 篇官方指南**归并为 8 卡 → **68 卡**；2026-11-30 增补 0.2.3-alpha.3 客户端换代车 4 卡（VD-022-023-16~19）→ **72 卡**；2026-12-07 增补 0.2.3-alpha.4 Session 数据层拆包车 11 卡（VD-022-023-20~30，tag `da0d984253`）→ **83 卡**：VERIFIED 77 / FARM 2 / PENDING 4 / UNVERIFIED 0）。与旧文档冲突时以本台账+源码为准；farm 级结论自带共享格假满足警示。
 
 # A. version-delta-ledger —— DSH 宿主跨线变化点台账（草案 v0.1）
 
@@ -683,7 +683,7 @@
 
 ---
 
-## §9 0.2.2 → 0.2.3（alpha.1 跨线重组车 + alpha.2 运行时统一车；数据层见 `<ws>/mine-dsh-plugins/dsh-docs-deliverables/source-analysis/v0.2.3-alpha.{1,2}`）
+## §9 0.2.2 → 0.2.3（alpha.1 跨线重组车 + alpha.2 运行时统一车 + alpha.3 客户端换代车；alpha.4 Session 数据层拆包车见 §10；数据层见 `<ws>/mine-dsh-plugins/dsh-docs-deliverables/source-analysis/v0.2.3-alpha.{1,2,3,4}`）
 
 ### VD-022-023-01 · 宿主 Node 地板抬升（症状：`EBADENGINE` / 宿主装不上 / CI 装依赖失败）
 
@@ -880,6 +880,201 @@
 
 ---
 
+### VD-022-023-16 · 三 Client 包转 `immediately` 动态插件包：导入面从包根迁 `/client` 子路径（症状：从 `@deepseek-ai/dsh-client-ui-primitives` 包根 import 组件拿到空 `apply()` / 组件不渲染）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | **0.2.3-alpha.3**：`@deepseek-ai/dsh-client-ui-primitives`、`-ui-slots`、`-ui-dockkit` 三包由**静态链接**（包根=浏览器 ESM，带 `__$dsh_client_module_manifest`）改为 **`immediately: true` 动态插件包**（同 `ui-renderer`）。包根 `src/index.ts` 删除 → 换成 stub `src/index.js`（**仅 `export function apply(){}`**，是 immediately Client 行的空 Host 入口）；真实导出迁至 `src/client/index.ts` → `lib/client.js`；`types` 从 `lib/types/index.d.ts` → **`lib/types/client/index.d.ts`**；新增 `exports["./client"]`、`./assets/*`、``./locale/*.json`` 子路径；新增 `dsh.client{platform:"web",inject:[],immediately:true}` 块。**推荐 specifier = `<package>/client`**（值、类型、`declare module` 增强都用它）。`@deepseek-ai/dsh-client-store` 不变、仍静态链接 |
+| 断裂面 | **从包根 import 值（组件/hook）的 client 插件** → Node 侧解析到空 Host 入口，运行期组件缺失/不渲染。DSH 保留兼容承诺：**TS 类型面**仍可从包根 import 类型 + `declare module '<pkg>'` 增强（root types 与 `/client` types 同一份声明文件，两种拼写可混写），故 **tsc 常仍过、运行期才崩**（同 VD-022-023-09 包导出面清理族）。`/client` 值导出「暂留、后续收缩」 |
+| 运行时症状 | `import { Button } from '@deepseek-ai/dsh-client-ui-primitives'` 拿到 `undefined`/渲染空；只有 `<pkg>/client` 才拿到真组件 |
+| 检测点代码 | `grep -rn "dsh-client-ui-primitives'\|dsh-client-ui-slots'\|dsh-client-ui-dockkit'" src/`（命中「包根且无 `/client` 后缀」即需改） |
+| 兜底处方 | 值/类型/`declare module` 增强统一改写 `<package>/client`；`@deepseek-ai/dsh-client-store` 保持原样。装 `engines.dsh` 枚举需含 `0.2.3-alpha.3` |
+| 证据 | VERIFIED（完整克隆实测）：`git diff alpha.2 alpha.3 -- packages/client/ui-primitives/package.json` 见 `types`→`lib/types/client/index.d.ts`、新增 `./client` export、新增 `dsh.client` 块；`git show alpha.3:.../src/index.js` = 仅 `export function apply(){}`；`src/client/index.ts`（8917 字节）含 Button 等全部原子；`ls-tree src/` 只剩 `client/` 与 `index.js`。官方指南 `v0.2.3-alpha.2/client-packages-dynamic-plugins`。运行态 farm **未做**（见 §未核实项 #1） |
+| 先例仓 | 任何从这三包根 import 组件的 client 插件（卡片/设置面 UI） |
+
+---
+
+### VD-022-023-17 · 客户端运行时 React 18 → React 19（症状：`ReactDOM.render is not a function` / 自带 React 18 副本元素不渲染 / 全局 `JSX` 命名空间报错）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | **0.2.3-alpha.3**：Web/Desktop shell 共享模块表 React **18.3 → 19.3**，DSH 包按 `@types/react` 19.3 编译，**不再支持 React 18**。`ui-primitives` devDeps `react ^18.2.0`→`^19.3.1`（react-dom 同升）。`SlotComponent` 已接受 `FC` 新返回类型 `ReactNode \| Promise<ReactNode>` |
+| 断裂面 | 从共享模块表 import react/react-dom 的 client 插件跑 React 19；**自带打包的 React 18 副本创建的元素在 19 下不渲染**。React 19 删除的 API 运行期抛错，插件最易踩：`ReactDOM.render`、`findDOMNode`、`unmountComponentAtNode`、`react-dom/test-utils`、字符串 ref、legacy context、函数组件上的 `defaultProps`/`propTypes`。类型面：全局 `JSX` 命名空间消失、`useRef` 必须传参、callback ref 不得返回非清理值 |
+| 运行时症状 | ref 现为普通 prop：读 `element.props.ref`，读 `element.ref` 告警 |
+| 检测点代码 | `grep -rn "ReactDOM.render\|findDOMNode\|unmountComponentAtNode\|test-utils\|\.ref\b\|propTypes\|defaultProps" src/` |
+| 兜底处方 | 按 React 官方 19 升级指南迁移；`useRef(null)` 显式传初值；callback ref 只返回清理函数或 undefined；`defaultProps`/`propTypes` 换默认参数；不自带 react/react-dom 副本（走共享模块表） |
+| 证据 | VERIFIED（源码级）：`git diff alpha.2 alpha.3 -- packages/client/ui-primitives/package.json` react/react-dom devDeps `^18.2.0`→`^19.3.1`。官方指南 `v0.2.3-alpha.2/react-19-client-runtime`。运行态 farm 未做 |
+| 先例仓 | 所有渲染 React 组件的 client 插件（尤其自带 react 副本或用了被删 API 者） |
+
+---
+
+### VD-022-023-18 · 内置 General Settings 行迁入 group item 槽（症状：shadow 内置行失效——老 `settings.general.item` + 内置行 ID 不再遮蔽，反而多出一条独立行）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | **0.2.3-alpha.3**：多条内置 General Settings 行从 `settings.general.item` 迁入 **group-owned item 槽**。本车 `slot-catalog.ts` +12 槽含 `settings.general.group` + `.data.item`/`.display.item`/`.interaction.item`/`.notifications.item`/`.updates.item` |
+| 断裂面 | 第三方若用「旧 `settings.general.item` + 内置行 ID」shadow 某内置行展示，**升级后不再遮蔽该行**，改在默认 Preferences 组多出一条独立行。**加性** `settings.general.item` 贡献仍支持；语言/外观/字体偏好仍留原槽；setting key 与持久化值不变 |
+| 迁移映射 | 行 ID → 目标 item 槽：`permission`/`action-cards`/`transcript-view`/`developer-tools`/`performance-usage` → `settings.general.group.display.item`；`composer-enter`/`shortcuts`/`link-opening` → `.interaction.item`；`session-log-deepseek` → `.data.item`；`current-version`/`desktop-update-channel` → `.updates.item` |
+| 运行时症状 | 自定义 developer-tools / shortcuts 界面在升级后变成「多一行」而非「替换内置行」 |
+| 检测点代码 | `grep -rn "settings.general.item" src/`（命中且 targeting 上述内置行 ID 者需改槽 + 改 `PropsRuntime<'settings.general.group.*.item'>`） |
+| 兜底处方 | `ctx.slots.inject`/`register` 目标槽改对应 group item 槽，保留行 ID 与 shadow `priority`；同步组件 `PropsRuntime` 泛型 |
+| 证据 | VERIFIED：`git diff alpha.2 alpha.3 -- packages/extensions/cordis-client-runner/src/client/slot-catalog.ts` 新增 `settings.general.group` 及 5 个 `.item` 子槽；官方指南 `v0.2.3-alpha.2/general-settings-group-slots` 含同款迁移表 |
+| 先例仓 | 任何 shadow 内置 General 行的插件（自定义 developer-tools / shortcuts / update-channel 界面） |
+
+---
+
+### VD-022-023-19 · 新错误码 `INVALID_TOOL_ARGUMENTS` 取代部分 `MALFORMED_RESPONSE` + 进默认重试表（症状：非法工具参数不再按 MALFORMED_RESPONSE 分类 / 该轮被默认策略自动重试）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | **0.2.3-alpha.3**：`packages/llm/llm/src/error.ts` **+1 码、0 删**，新增 `INVALID_TOOL_ARGUMENTS`。pi-ai 路由返回「completed arguments 非法 JSON 或非对象」的工具调用时，LLM error finish 与该轮 `turn/end` error 报 **`INVALID_TOOL_ARGUMENTS`**（原 `MALFORMED_RESPONSE`）。默认 normal 重试策略把该码列入 `retryableCodes` → 请求被重发而非结束轮次 |
+| 断裂面 | 按错误码分类 error finish / `turn/end` 的插件（原在 `MALFORMED_RESPONSE` 分支处理非法工具参数）失配；自定义 `retryPolicy` 若显式设 `retryableCodes` 且希望重试非法参数，需手动加入该码 |
+| 运行时症状 | 非法工具参数轮在计费/观测统计里从 malformed 改计到 invalid args，且默认会被重试（轮数变化） |
+| 检测点代码 | `grep -rn "MALFORMED_RESPONSE\|retryableCodes\|INVALID_TOOL_ARGUMENTS" src/`；查策略 `ctx.llm.providerRetryPolicy(<provider>)` |
+| 兜底处方 | 处理 `MALFORMED_RESPONSE` 的分支补 `INVALID_TOOL_ARGUMENTS`；自定义重试表按需增删该码；用 `ctx.llm.providerRetryPolicy` 校验实际重试集合 |
+| 证据 | VERIFIED：`git diff alpha.2 alpha.3 -- packages/llm/llm/src/error.ts` codes +1（`INVALID_TOOL_ARGUMENTS`），0 删除。官方指南 `v0.2.3-alpha.2/invalid-tool-arguments-code` |
+| 先例仓 | 任何按 LLM 错误码分支的观测/计费/重试插件（同族 VD-021-022-02 `CONTENT_REFUSED`、VD-022-023-14 错误模型体系化） |
+
+---
+
+## §10 0.2.3-alpha.3 → 0.2.3-alpha.4（Session 数据层拆包车 + Cordis 派发语义车 + Remote 命名空间重排；数据层见 `<ws>/mine-dsh-plugins/dsh-docs-deliverables/source-analysis/v0.2.3-alpha.4`）
+
+> 车次判据：tag `dsh-v0.2.3-alpha.4` = `da0d984253`（2026-12-05T20:54:56+08:00），737 commits，4005 files changed（+141102/−30538）。**闸门零 diff**（`plugin-compatibility.ts` blob 仍 `2e4ca5736a77`）、`SESSION_FORMAT_VERSION` 仍 4、根 `engines.node` 仍 `^24.22.3 || >=26.13.1`——即**装载判据与运行时地板不动**，断裂集中在 API 面。
+
+### VD-022-023-20 · `@deepseek-ai/dsh-session` 不再是插件：改挂 `@deepseek-ai/dsh-session-store`（症状：组合行写旧包 → `invalid plugin, expect function or object with an "apply" method` / inject `sessions` 的插件全不启动）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | **0.2.3-alpha.4**：`@deepseek-ai/dsh-session` 拆成「纯库（root + `/types` 两个 entry，无默认导出、无 `apply`）」+「插件 `@deepseek-ai/dsh-session-store`（提供 `ctx.sessions`，默认导出 `SessionStore` 类）」。`Session` / `SessionStore` 在库里只是 **interface**，类在 store 包 |
+| 断裂面 | ①profile / patch / overlay 里仍写 `name: '@deepseek-ai/dsh-session'` 的组合行**直接装不起来**（Loader 报 invalid plugin），所有注入 `sessions` 的插件不启动；②`import { Session } from '@deepseek-ai/dsh-session'` 当**值**用（`new`/`instanceof`/`ctx.plugin(SessionStore)`）编译与装载双失败（`does not provide an export named`）；③`/surface`、`/fork`、`/locale/*.json` 子路径删除 → `ERR_PACKAGE_PATH_NOT_EXPORTED` |
+| 运行时症状 | 启动期整树不加载（不是单个插件失效）；或插件 import 期抛 `does not provide an export named 'Session'` |
+| 检测点代码 | `grep -rn "'@deepseek-ai/dsh-session'" cordis*.yml`；`grep -rnE "from '@deepseek-ai/dsh-session(/surface|/fork|/locale/[^']*)'" src/`；值用法 grep `Session\.(fromData\|fromRestore)` / `instanceof Session` |
+| 兜底处方 | 组合行改 `name: '@deepseek-ai/dsh-session-store'`（**保留行 id `session`**）；值导入迁 `-store`，类型注解留 `dsh-session` 的 interface（`Session.fromData` 返回带私有成员的类，不能与 interface 互赋）；`foldSurface` 从 `/surface` 改 `-store`，`SurfaceManager` 无导出改读 `session.surface`，其余 `/surface` 名字改 `dsh-session/types` 或包根 |
+| 证据 | VERIFIED（源码级）：`git show dsh-v0.2.3-alpha.4:packages/core/session-store/package.json`（新包，`main: lib/index.js`，默认导出类）；`dsh-v0.2.3-alpha.4:packages/core/session/package.json` 仅 root + `/types`；官方指南 `v0.2.3-alpha.3/session-store-package/`（目录名是 alpha.3，**落地在 alpha.4**） |
+| 先例仓 | 任何自带 `cordis.yml`/patch 行的插件包、任何 `ctx.plugin(SessionStore)` 或 `instanceof Session` 的宿主嵌入程序 |
+
+### VD-022-023-21 · Session 构造改走 `ctx.sessionData`：`Session.create` / `SessionStore.create|prepare|fork` 全删（症状：`Session.create is not a function` / `ctx.sessionData` 缺席时 AgentLoop 不加载、创建直接失败）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | **0.2.3-alpha.4**：新增数据层库 `@deepseek-ai/dsh-session-data`（抽象 `ctx.sessionData`，导出 `SessionDataService` / `ReadonlySessionData` / `SessionData*Options` / `ArraySessionData` / `buildForkCreation` / `SessionStateDefinition` / 三个 `SESSION_DATA_*` 码）+ 提供者插件 `@deepseek-ai/dsh-session-data-persisted`。删除：`Session.create`、`Session.fromRestore`、`SessionStore.create(id,opts)`、`SessionStore.prepare(id,opts)`、`SessionStore.fork`，及 `CreateSessionOptions`/`PrepareSessionOptions`/`RestoredSessionOptions`/`SessionForkSource`。`Session.readonlyView(): ReadonlySessionData`、`SessionStore.prepare(data, opts)` 以模块增强挂到旧 interface 上 |
+| 断裂面 | ①**未挂 `sessionData` 提供者**的 profile：AgentLoop 不加载，所有创建/恢复失败；②直接调旧静态工厂/旧 Store 重载的嵌入代码编译失败；③`AgentFactory.createFromData`、`SessionObservation.data` 属新增必填；④`foldRequestHeader` **无替代导出**（离线读改对最后一条 `request/header` 用 `canonicalHeader`，在线读 `session.requestHeader()`）；⑤kernel checkpoint 行暂不写 `requestHeader`/`requestContext`（访问器仍可现算），校验的「首个错误」可能换一条 |
+| 运行时症状 | `TypeError: Session.create is not a function`；`ctx.sessionData` undefined 时创建期抛 `SESSION_DATA_*`；`checkSessionLog` 报出的第一条错误与旧版不同 |
+| 检测点代码 | `grep -rnE "Session\.(create|fromRestore)\(|sessions\.(create|prepare|fork)\(" src/`；`grep -rn "foldRequestHeader" src/`；`--dump-config \| grep session-data-persisted` |
+| 兜底处方 | cordis.yml 在 `@deepseek-ai/dsh-session-store` 旁挂 `@deepseek-ai/dsh-session-data-persisted` 并写进 `package.json`；构造改 `ctx.sessionData.create(...)` / `open(id,{mode:'write'\|'read'})` / `readonlyView().fork(childId,{at})`，再 `ctx.sessions.prepare(data,{mode})` + `await data.flush()` + `enter`/`announce`；自定义 `AgentFactory` 补 `createFromData` |
+| 证据 | VERIFIED（源码级）：`dsh-v0.2.3-alpha.4:packages/core/session-data/package.json`、`.../packages/session/session-data-persisted/package.json` 新包存在；`packages/core/session/src/index.ts` 中旧工厂已无；官方指南 `v0.2.3-alpha.3/{session-data-package,session-construction-data}/` |
+| 先例仓 | 直接嵌入 Session 层（不经 `ctx.agents.create/resume`）的宿主程序与测试夹具；自建 cordis 组合的插件作者 |
+
+### VD-022-023-22 · 空 seed 不再写 `session/end-seed`（症状：新会话 seq 全体 −1 / 「新会话」判定与权限预设行为变了）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | **0.2.3-alpha.4**：显式 `seed: []` 且无 fork 血缘（`meta.isSeeded` 假/缺省）时，不再于 seq 0 追加 `session/end-seed {}`；与「完全不给 seed」同结果（日志为空）。`ctx.sessionData.create(buildSessionHeader(id), { seed: [] })`、`ctx.sessions.prepare(data,{mode:'create'})`、`ctx.agents.create({ sessionId, seed: [] })` 三入口一致。**restore 与真 seed 分支行为不变**（仍补标记），fork 子仍要求 seed 并带 `{inherited:true}` |
+| 断裂面 | 依赖 seq 0 是 `session/end-seed`、或依赖「有 seed 数组 ⇒ 视为已有历史」的插件与测试；`@deepseek-ai/dsh-permission-presets` 已挂时，Agent 创建改记配置的 `defaultPreset`（含 sandbox mode / approval policy），而不再保留组合默认 |
+| 运行时症状 | 无报错，纯行为差：后续事件 seq 比旧版小 1；权限预设从组合默认变成 `defaultPreset` |
+| 检测点代码 | `grep -rn "end-seed" src/ tests/`；`grep -rn "seed: \[\]" src/` |
+| 兜底处方 | 要「算已有历史」就改用 `ctx.agents.resume({resumeSessionId})` 或 `open(id,{mode:'write'})` + `prepare(data,{mode:'restore'})`；否则传非空 seed；同步断言 seq 的测试 |
+| 证据 | VERIFIED（源码级）：官方指南 `v0.2.3-alpha.3/session-empty-seed/`；`SESSION_FORMAT_VERSION` 仍 4，存储格式不变 |
+| 先例仓 | 解析会话 JSONL 的统计/恢复类插件、依赖 seq 定位的导出器 |
+
+### VD-022-023-23 · Cordis 派发语义两改：`ctx.emit()` 错误聚合 + 已移除监听器当轮跳过（症状：catch 不到监听器原错误 / 首个监听器抛错后其余照跑 / `waterfall` 中间值莫名丢失）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | **0.2.3-alpha.4**（Cordis）：①`ctx.emit()` 由「同步异常立即逃逸、后续监听器不跑」改为**跑完全部监听器**，有同步抛出时抛一个 `AggregateError`（message `one or more listeners of event "<name>" failed`，`.errors` 按监听器顺序）；监听器返回 promise 的 rejection **不再逃逸**，改为经该监听器 logger 记 error。②派发中**被移除的监听器不再执行**（`emit`/`parallel`/`serial`/`bail`/`waterfall`/`events.dispatch` 一致；`waterfall` 顺延 `next`；`internal/update` 同理）。派发中**新增**的监听器仍等下一轮 |
+| 断裂面 | 按原错误类型 `catch` 监听器错误的代码（现在拿到 `AggregateError`）；依赖「首个失败即中止后续监听器」的编排（无 drop-in：要么自己串行并在首个失败处停，要么并成一个监听器）；依赖 `unhandledRejection` 收异步监听器失败的进程级兜底；在派发中移除监听器还指望它当轮跑完的代码（含 dispose 所属 fiber） |
+| 运行时症状 | 错误类型/堆栈变了；监听器执行顺序与次数变了；`waterfall` 返回值来自下一个监听器 |
+| 检测点代码 | `grep -rn "\.emit(" src/`；`grep -rnE "unhandledRejection\|process\.on\('unhandledRejection'" src/`；`grep -rn "dispose\(\)" src/hooks/` |
+| 兜底处方 | 改成 `for (const cause of error instanceof AggregateError ? error.errors : [error])`；需要「首个失败即停」就自己按序跑；异步监听器自己 `try/catch` 或 `.catch()`；要在「移除它的那一轮」生效的工作，放到 disposer 之前做 |
+| 证据 | VERIFIED（源码级）：官方指南 `v0.2.3-alpha.3/{cordis-emit-error-isolation,cordis-listener-removal-snapshot}/`；`vendor/cordis` 在本车有实质改动 |
+| 先例仓 | 大量 `ctx.on(...)` 的插件（含本仓 prime-memory 的 `session/event` / `agent/pre-step` 钩子）、按事件链编排的宿主嵌入代码 |
+
+### VD-022-023-24 · 槽目录变更：+`conversation.chat.user-actions`、+`conversation.session.panel.activity.icon`、−`conversation.session.panel.indicator`（症状：Session 面板指示点注册静默不渲染 / 裸 `ctx.slots.register` 装载即抛）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | **0.2.3-alpha.4**：`packages/extensions/cordis-client-runner/src/client/slot-catalog.ts`：新增 `conversation.chat.user-actions`（聊天消息行操作）与 keyed 槽 `conversation.session.panel.activity.icon`（16px 活动图标，`key: id`）；**删除** `conversation.session.panel.indicator`（面板开关上的角标），`SessionPanelIndicatorOwnerProps` 类型也不再从 `@deepseek-ai/dsh-client-ui-session-panel/client` 导出 |
+| 断裂面 | 往 `conversation.session.panel.indicator` 注入 → `ctx.slots.inject` 永远等不到声明（静默无渲染），裸 `ctx.slots.register` 装载即抛；`sessionActivities` 新机制是唯一替代（`ctx.sessionActivities.registerSource` + `observe(sessionId)` 返回 `ObservableSnapshot`，id 与 `conversation.session.panel.section` 注册 id 对齐） |
+| 运行时症状 | 面板开关上的点/角标消失且无报错；或 client 装载期抛 workshop/声明缺失 |
+| 检测点代码 | `grep -rn "conversation.session.panel.indicator\|SessionPanelIndicatorOwnerProps" src/`；对照 `slot-catalog.ts` 的 `key:` 集合 |
+| 兜底处方 | 删旧注册与类型导入；改用 `ctx.sessionActivities.registerSource` + `conversation.session.panel.activity.icon`（`running`/`stopping` 才计数） |
+| 证据 | VERIFIED（源码级）：`git show dsh-v0.2.3-alpha.4:packages/extensions/cordis-client-runner/src/client/slot-catalog.ts` 的 `key:` 集合 diff = +2/−1；官方指南 `v0.2.3-alpha.3/session-panel-indicator-removed/` |
+| 先例仓 | 在 Session 面板开关上做角标/提醒的 client 插件 |
+
+### VD-022-023-25 · chat node 渲染器改由槽注入 `usePresentation`，`PresentationInjected` 删除（症状：`PresentationInjected` 找不到 / 自建 `ChatNodeHookContext` 缺 `usePresentation` / `ChatPresentationPolicy` 缺 `programCallsOpen`）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | **0.2.3-alpha.4**：`conversation.chat.node` 的每个渲染器现在**从槽 props 直接拿** `usePresentation`（work-details 策略 hook）。`@deepseek-ai/dsh-client-ui-chat/client` 的 `PresentationInjected` **删除**；`ChatNodeHookContext` 新增必填 `usePresentation`；`ChatNodeInjected.hooks` 新增 `presentation` 工厂；`ChatPresentationPolicy` 新增必填 `programCallsOpen`（仅 Verbose work details 为 true） |
+| 断裂面 | 引用 `PresentationInjected` 的编译失败；自建 `ChatNodeHookContext`/`ChatPresentationPolicy` 字面量（测试桩、自绘节点注册）缺必填成员；注册里的 `hooks: { presentation }` 注入不再需要 |
+| 运行时症状 | tsc 报 missing export / missing member；运行期自绘节点读不到展示策略 |
+| 检测点代码 | `grep -rn "PresentationInjected\|hooks: *{ *presentation\|ChatPresentationPolicy\|ChatNodeHookContext" src/` |
+| 兜底处方 | 删 `PresentationInjected` 引用与 `hooks: { presentation }`；从 props 取 `usePresentation`；补齐 `usePresentation` / `programCallsOpen` 字段 |
+| 证据 | VERIFIED（源码级）：官方指南 `v0.2.3-alpha.3/chat-node-presentation-hook/` |
+| 先例仓 | 自绘 chat 节点（工具卡片、消息渲染器）的 client 插件 |
+
+### VD-022-023-26 · `ToolExecution.parent` 由 token 变成 `{ token, environment }`（症状：`exec.parent === outerToken` 恒 false / 拿 parent 当 Map 键查不到）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | **0.2.3-alpha.4**：`@deepseek-ai/dsh-tools` 的 `ToolExecutionInput.parent`（及 `ToolExecution.parent`）原来是外层程序执行的 `ToolExecutionToken`，现在改 `ToolCallParent = { token, environment }`——`token` 同旧值，`environment` 是外层执行准备时的目标环境（嵌套调用继承）。program 调用仍带 `parent`，模型直调仍 undefined |
+| 断裂面 | 把 `exec.parent` 当 token 比较 / 当 Map 键 / 自己构造 `ToolExecutionInput.parent` 传给 `ctx.tools.execute()` 或 PTC registry 的代码 |
+| 运行时症状 | 无报错，纯静默失配：父调用判定永远 false、按父执行的索引全 miss |
+| 检测点代码 | `grep -rnE "\.parent\b" src/ \| grep -i tool`；`grep -rn "ToolExecutionInput" src/` |
+| 兜底处方 | 读 token 改 `exec.parent?.token`；构造嵌套调用传 `parent: { token: exec.token, environment: exec.environment }`；类型上 `ToolCallParent` 不可赋给 `ToolExecutionToken`，编译即可兜住 |
+| 证据 | VERIFIED（源码级）：官方指南 `v0.2.3-alpha.3/tool-call-parent/` |
+| 先例仓 | 包装/拦截工具执行、做 PTC 嵌套分派的插件 |
+
+### VD-022-023-27 · Remote 命名空间重排：`models/*`、`desktopFiles/*`、messageFeedback 只认活会话（症状：`remote.session.modelCatalog is not a function` / 访问策略 403 / 冷会话评不了反馈）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | **0.2.3-alpha.4**（三条官方指南同车）：①模型目录与默认模型初始化从 `session` 命名空间迁到 **`models`**（`session.modelCatalog()`→`models.catalog()`、`session.initializeDefaultModel()`→`models.initializeDefaultModel()`；类型从 `@deepseek-ai/dsh-api-settings-controller/types` 取，`dsh-api-remotes/client` 不再导出；动作改 `models/catalog`、`models/initializeDefaultModel`；错误码 `session/provider-*-unavailable`→`models/...`）。②桌面文件动作从 `session` 迁 **`desktopFiles`**（`session/canOpenWorkspacePath|openWorkspacePath|workspacePathApplications`→`desktopFiles/canOpen|open|applications`），`nativeOpen` 配置从 `session-controller` 行迁 `workspace-files` 行（**留在旧行会配置加载失败**），`ctx.sessionController.workspaceDesktop()`→`ctx.desktopFiles.hostDesktop()`。③messageFeedback 的 put/delete/list 改为**先解析活会话**：删除 `feedback/committed` 事件、冷写、冷读与冷遥测上传；`list` 对存储会话会**恢复该会话并常驻** |
+| 断裂面 | 自定义 client / 访问策略 / profile 里写旧方法名或旧动作名 → 方法不存在或 403；profile 里 `nativeOpen` 还在 `session-controller` 行 → 启动即配置错误；只挂 Session controller 的 profile 里 feedback 只对已附加会话可用；靠 `feedback/committed` 做 OTel 采集的接收端失效 |
+| 运行时症状 | `TypeError: remote.session.modelCatalog is not a function`；路由 403/404；`feedback/committed` 再也不出现 |
+| 检测点代码 | `grep -rn "session\.\(modelCatalog\|initializeDefaultModel\)\|session/\(canOpenWorkspacePath\|openWorkspacePath\|workspacePathApplications\)\|feedback/committed" src/ profiles/ cordis*.yml` |
+| 兜底处方 | 按指南逐条改名/迁配置；需要 feedback 的 profile 挂 `@deepseek-ai/dsh-api-session-controller` + 持久化栈；遥测改由活会话的 `feedback/message-put\|delete` 触发 |
+| 证据 | VERIFIED（源码级）：官方指南 `v0.2.3-alpha.3/{models-remote,desktop-files-remote,message-feedback-live-sessions}/`；`docs/capability-seams.md` 新增 `ctx.modelController`/`ctx.desktopFiles` |
+| 先例仓 | 自定义 Remote client、访问策略、桌面端集成插件 |
+
+### VD-022-023-28 · 能力缝 +10/−1（`ctx.sessionData`、`ctx.sessionAutoResume`、`ctx.toolEnvironments`、`ctx.environmentOption`、`ctx.remoteConfig`、`ctx.sidechat`、`ctx.imConnector`、`ctx.imConnectorController`、`ctx.modelController`、`ctx.desktopFiles`；删 `ctx.sessionFileReferences`）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | **0.2.3-alpha.4**：`docs/capability-seams.md` 新增 10 条服务缝，删除 `ctx.sessionFileReferences`（Session 寻址的文件引用 Remote 适配器）。新缝各自有新包：`remote-config`、`session-auto-resume`、`im-connector`(+lark/qq)、`client-ui-im-connector`、`client-ui-environment`、`tool-environment`、`client-ui-sidechat`、`session-data` |
+| 断裂面 | 取 `ctx.sessionFileReferences` 的插件拿到 undefined（静默降级或崩）；其余为**加性**，不用就不动。`ctx.toolEnvironments` 接管「会话工具在哪个宿主跑」与 `workspace-root/change` 记录，`ctx.environmentOption` 只负责 New Session 选项 |
+| 运行时症状 | `ctx.sessionFileReferences` 相关功能悄无声息消失 |
+| 检测点代码 | `grep -rn "sessionFileReferences" src/`；`grep -rn "ctx\.\(sessionData\|toolEnvironments\|environmentOption\|remoteConfig\|sidechat\|imConnector\|modelController\|desktopFiles\|sessionAutoResume\)" src/` |
+| 兜底处方 | 删 `sessionFileReferences` 依赖（改用对应 Remote/`desktopFiles`）；要用新缝就按包挂载（新缝都需对应插件行在场） |
+| 证据 | VERIFIED（源码级）：`git diff dsh-v0.2.3-alpha.3 dsh-v0.2.3-alpha.4 -- docs/capability-seams.md` 的 `svc_*` 节点 diff = +10/−1 |
+| 先例仓 | 做远程文件引用、IM、执行环境、旁聊集成的插件 |
+
+### VD-022-023-29 · 外部依赖换代：pi-ai 1.3→1.8 + 执行环境协议 1.0 + 持久 PTC 状态丢失事件（症状：模型不在目录 / 代理拒 `"tools": []` / SSH 环境 `ENVIRONMENT_DAEMON_UPGRADE_REQUIRED` / reset 后模型提醒消失）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | **0.2.3-alpha.4**：①**pi-ai 1.3.0→1.8.0**：目录删 310 个 chat 模型 id、增 362 个（`openai/azure` 的 `gpt-4`/`o1`/`o4-mini` 等、`anthropic` 的 `claude-sonnet-4-5*`、`groq` 三条、`qwen-token-plan*` 的 deepseek 两条…），被删 id 的存量 `modelOverrides` 报 missing-catalog 且新值被拒，显式 `models` 条目丢失目录默认值；**请求默认 7 条**：非 `api.openai.com` 的 openai-completions 推理模型系统提示用 `system` 角色（原 `developer`）、工具全删后不再发 `"tools": []`（老 LiteLLM 前置 Anthropic 会拒）、`api.anthropic.com` 走 `message-threads-2026-08-12` beta 只发新增消息、Anthropic 非严格 schema 保留根 `additionalProperties/$schema/$defs/definitions`、`deepseek-flash` 支持 in-place 系统提示更新而 `deepseek-v4-pro` 把后续系统消息重放成 user 角色 system reminder、Groq 内置模型默认关严格工具 schema、HTTP 413 由 `INVALID_REQUEST` 改 `CONTEXT_WINDOW_EXCEEDED`。②**执行环境协议**整数 `3` → `{major:1,minor:0}`+能力表；SSH daemon 默认路径改 `~/.cache/dsh/environment/daemon-1.js`，旧协议 3 daemon 被拒（`ENVIRONMENT_DAEMON_UPGRADE_REQUIRED`），0.2.3-alpha.3 端反向报 `ENVIRONMENT_SSH_DAEMON_INCOMPATIBLE`。③**持久 PTC provider** 的模型提醒改由 `ptc-runtime/state-lost` 事件投递：自定义 `PtcRuntime`（`retainsState`）要在环境永久不可用时调 `reportStateLoss(owner)`，否则 reset 后模型收不到提醒 |
+| 断裂面 | 固定模型 id 的插件/配置；需要 `tools: []` 字段的代理链路；自建 PTC provider；SSH 执行环境（跨版本 daemon 共存路径） |
+| 运行时症状 | 模型选择报 missing-catalog；请求被前置代理 400；SSH 环境连不上并报 `ENVIRONMENT_DAEMON_UPGRADE_REQUIRED`；PTC 变量释放后提醒缺失 |
+| 检测点代码 | `grep -rn "modelOverrides\|models:" cordis*.yml`；`grep -rn "retainsState\|reportStateLoss" native/ src/`；`dsh-environment-ssh` 配置的 `daemonPath` |
+| 兜底处方 | 换目录内模型 id 或显式 `models`；代理侧接受缺省 `tools`；SSH 环境统一升到 alpha.4+（默认路径自动换 `daemon-1.js`）；自定义 PTC 调 `reportStateLoss` |
+| 证据 | VERIFIED（源码级）：官方指南 `v0.2.3-alpha.3/{pi-ai-model-catalog,pi-ai-request-defaults,environment-protocol-1,ptc-state-loss}/` |
+| 先例仓 | 多 provider 网关/代理部署、自建 PTC 运行时、远程执行环境部署 |
+
+### VD-022-023-30 · 新包 +16 与 `@deepseek-ai/dsh-client-ui-react` 模块表行（症状：import 新包解析失败 / client 侧 React 版本与宿主不一致 / 重复 React 副本元素不渲染）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | **0.2.3-alpha.4**：`packages/**/package.json` 总数 428 → 444（+16 / −0，无删除；diff 记 419 改 + 16 增）：`boot/remote-config`、`client/ui-react`、`core/session-data`、`core/session-store`、`experimental/{client-ui-environment,client-ui-im-connector,im-connector,im-connector-lark,im-connector-qq,im-telegram-store,session-auto-resume,tool-environment}`、`fs/fs-env`、`session/session-data-persisted`、`util/{bwrap,file-operations}`。其中 `@deepseek-ai/dsh-client-ui-react` 是**往浏览器模块表提供 react / react-dom / TanStack Virtual 的可替换行**（`dsh.client{platform:"web",immediately:true}`，无运行时依赖声明），即 React 19 由这一行统一供给 |
+| 断裂面 | ①import 宿主内部包路径的插件（`packages/...` 直引）需按新清单核对；②自带打包 react/react-dom 副本的 client 插件在 React 19 下元素不渲染（重复副本）——正确做法是从共享模块表取，由 `ui-react` 行提供 |
+| 运行时症状 | `ERR_MODULE_NOT_FOUND`；或 client 侧组件空白、hooks 报 `Invalid hook call` |
+| 检测点代码 | `grep -rn "packages/\(core\|client\|experimental\)/" src/`；`grep -rn "\"react\"\|\"react-dom\"" package.json`（client 侧不该自带副本） |
+| 兜底处方 | 内部路径引用改公开缝；client 侧删自带 react/react-dom，走共享模块表（`ui-react` 行） |
+| 证据 | VERIFIED（源码级）：`git ls-tree -r --name-only dsh-v0.2.3-alpha.4 \| grep package.json` 集合差 = +16/−0；`dsh-v0.2.3-alpha.4:packages/client/ui-react/package.json` 的 `dsh.client` 块；`ui-primitives` devDeps react 仍 `^19.3.1` |
+| 先例仓 | client 插件（尤其自带 React 副本者）、monorepo 内直引宿主 `packages/` 的仓 |
+
+---
+
 ## 附：症状词 → VD-ID 路由候选表（供 SKILL.md 首屏，症状词做首词）
 
 | 症状词（用户/日志原话形态） | 首选 VD-ID | 备选 |
@@ -948,6 +1143,23 @@
 | 自定义 PTC bootstrap 协议不匹配 / Python PTC 导入失败 | VD-022-023-13 | — |
 | `instanceof TypeError` 分支失效 / 工具失败读不到错误码 | VD-022-023-14 | — |
 | 桌面/Python SDK 装出来的 Node 与 npm 装的不同 / CI 重闸误删待测产物 | VD-022-023-15 | VD-022-023-01 |
+| 从包根 import 组件拿到空 apply / 组件不渲染（ui-primitives/slots/dockkit） | VD-022-023-16 | VD-022-023-09 |
+| ReactDOM.render is not a function / 自带 React 18 副本元素不渲染 / 全局 JSX 命名空间报错 | VD-022-023-17 | VD-022-023-16 |
+| shadow 内置 General 行失效 / 设置页多出一条独立行 | VD-022-023-18 | VD-022-023-10 |
+| 非法工具参数不再按 MALFORMED_RESPONSE 分类 / 该轮被默认策略自动重试 | VD-022-023-19 | VD-021-022-02、VD-022-023-14 |
+| `settings.general.item` 加性贡献仍生效但需知内置行已迁 group 槽 | VD-022-023-18 | — |
+| 组合行仍写 `@deepseek-ai/dsh-session` → `invalid plugin, expect function or object with an "apply" method` | VD-022-023-20 | VD-022-023-01 |
+| `does not provide an export named 'Session'` / `ERR_PACKAGE_PATH_NOT_EXPORTED`（`/surface`、`/fork`） | VD-022-023-20 | VD-022-023-09 |
+| `ctx.sessionData` undefined / `Session.create is not a function` / `foldRequestHeader` 找不到 | VD-022-023-21 | VD-022-023-20 |
+| 新会话 seq 整体少 1 / `session/end-seed` 消失 / 权限预设变成 `defaultPreset` | VD-022-023-22 | VD-016-017-10 |
+| `AggregateError` / 监听器被移除后当轮还跑 / `waterfall` 中间值丢了 | VD-022-023-23 | VD-016-017-06 |
+| Session 面板指示点消失 / `SessionPanelIndicatorOwnerProps` 找不到 | VD-022-023-24 | VD-022-023-07 |
+| `PresentationInjected` 找不到 / `ChatPresentationPolicy` 缺 `programCallsOpen` | VD-022-023-25 | VD-022-023-24 |
+| `exec.parent === outerToken` 恒 false / 按 parent 建的 Map 查不到 | VD-022-023-26 | — |
+| `remote.session.modelCatalog is not a function` / `nativeOpen` 配置加载失败 / `feedback/committed` 不再出现 | VD-022-023-27 | VD-020-021-02 |
+| `ctx.sessionFileReferences` undefined / 新缝取不到 | VD-022-023-28 | VD-022-023-07 |
+| 模型不在目录 / 前置代理拒 `"tools": []` / `ENVIRONMENT_DAEMON_UPGRADE_REQUIRED` / PTC reset 后无提醒 | VD-022-023-29 | VD-021-022-03 |
+| 自带 React 副本组件空白 / `Invalid hook call` / 新包 import 解析失败 | VD-022-023-30 | VD-022-023-17、VD-022-023-16 |
 
 ---
 
@@ -963,8 +1175,9 @@
 | §6 0.1.7→0.2.0 | 8 | 5 | 1 | 2 | 0 |
 | §7 0.2.0→0.2.1（含线内断代） | 10 | 10 | 0 | 0 | 0 |
 | §8 0.2.1→0.2.2（含线内断代） | 6 | 6 | 0 | 0 | 0 |
-| §9 0.2.2→0.2.3（alpha.1 重组 + alpha.2 运行时统一 + 补遗 + 指南归并） | 15 | 15 | 0 | 0 | 0 |
-| **合计** | **68** | **62** | **2** | **4** | **0** |
+| §9 0.2.2→0.2.3（alpha.1 重组 + alpha.2 运行时统一 + alpha.3 客户端换代 + 补遗 + 指南归并） | 19 | 19 | 0 | 0 | 0 |
+| §10 0.2.3-alpha.3→alpha.4（Session 数据层拆包 + Cordis 派发语义 + Remote 重排） | 11 | 11 | 0 | 0 | 0 |
+| **合计** | **83** | **77** | **2** | **4** | **0** |
 
 > 说明：VD-016-017-07（bind 面 `update`→`mutate`/+`dispose`）已并入 VD-016-017-03 的迁移公式条目；VD-011-012-02b 为补号卡。
 > 等级取卡内**最高可用级**（同卡内若部分 PENDING 已在字段栏注明，不因局部待证降级）。

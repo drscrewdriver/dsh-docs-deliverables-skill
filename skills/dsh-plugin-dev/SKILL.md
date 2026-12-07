@@ -1,9 +1,9 @@
 ---
 name: dsh-plugin-dev
-contentVersion: "0.2.4"
-contentUpdated: "2026-12-02"
-contentNote: "2026-12-02：§7 新增两条入口门控禁则（活动状态写成模块级 boolean、用「活动→反注册」做封印），并新增分片 `references/session-subagent-tool-gating.md`（session/子代理感知的工具入口门控，取证 @0.2.3-alpha.2）；2026-11-30：§7 三条作者面向禁则，源于 0.2.3-alpha.3 客户端换代（→ peer-adapt VD-022-023-16~18）"
-description: DSH（DeepSeek Harness）插件开发规范——文件结构/双半架构/host-client 声明分离/展示体系（client 卡片·槽位席位 slots·tab·DOM 主题令牌 --dsw-alias·渲染降级链）/家族节契约(family-tab)/10 语本地化（含 pt-BR）/判定语义四值档位与交付陷阱/**会话与子代理感知的工具入口门控（when 按需解锁、restrict 兜底、同实例跨会话不传染）**。凡在 mine-dsh-plugins 或等价仓新写或改造 DSH 插件（dsh.plugin.json、cordis.patch.yml、dsh.client.inject、ctx.slots、locales.ts、settings 表单面、卡片/面板展示、大工具面按会话/编队粒度注入）时用。跨版本装不上/换代适配 → 用 dsh-plugin-peer-adapt；沙箱运行 → dsh-host-farm。
+contentVersion: "0.2.5"
+contentUpdated: "2026-12-07"
+contentNote: "2026-12-07：§2 补 0.2.3-alpha.4 DOM 锚（data-plugin-config 708/758/894/900）；§7 补 alpha.4 三条禁则（dsh-session 不再是插件、exec.parent 形状、chat node usePresentation）。｜2026-12-05：dsh-host-farm 技能实体落地（.agents/skills），description/路由行交叉引用改为实指。｜2026-12-02：§7 新增两条入口门控禁则（活动状态写成模块级 boolean、用「活动→反注册」做封印），并新增分片 `references/session-subagent-tool-gating.md`（session/子代理感知的工具入口门控，取证 @0.2.3-alpha.2）；2026-11-30：§7 三条作者面向禁则，源于 0.2.3-alpha.3 客户端换代（→ peer-adapt VD-022-023-16~18）"
+description: DSH（DeepSeek Harness）插件开发规范——文件结构/双半架构/host-client 声明分离/展示体系（client 卡片·槽位席位 slots·tab·DOM 主题令牌 --dsw-alias·渲染降级链）/家族节契约(family-tab)/10 语本地化（含 pt-BR）/判定语义四值档位与交付陷阱/**会话与子代理感知的工具入口门控（when 按需解锁、restrict 兜底、同实例跨会话不传染）**。凡在 mine-dsh-plugins 或等价仓新写或改造 DSH 插件（dsh.plugin.json、cordis.patch.yml、dsh.client.inject、ctx.slots、locales.ts、settings 表单面、卡片/面板展示、大工具面按会话/编队粒度注入）时用。跨版本装不上/换代适配 → 用 dsh-plugin-peer-adapt；宿主保留场沙箱运行/装机冒烟/取证 → dsh-host-farm。
 ---
 
 # DSH 插件开发（dsh-plugin-dev）
@@ -28,6 +28,7 @@ description: DSH（DeepSeek Harness）插件开发规范——文件结构/双�
 - ≤0.1.6 无 `.volatile()`——跨代代码必须 `typeof field.volatile === 'function'` 探测。
 - VD 卡：installSection→VD-016-017-01、volatile→VD-015-016-04、键名重映射→VD-016-017-05。
 - 0.2.3 实测锚（2026-11-27）：`div.detailSections[data-plugin-config]` 仍在 `packages/client/ui-plugin-manager/src/client/PluginManagerPage.tsx:729`，CSS `display:flex; flex-direction:column`（`PluginManagerPage.module.css:1528`）；`plugins.{bundle.activation,item,bundle.config,row.config,detail.*}` 七槽在 `slot-contract.ts:143-185` 未改——**§3 的 order/`data-plugin-config` 手法在 0.2.3 仍成立，仅行号漂移**。
+- **0.2.3-alpha.4 实测锚（2026-12-07）**：`data-plugin-config` 行号再漂 → `PluginManagerPage.tsx` 的 **708 / 758 / 894 / 900**（旧 696/745/863/869）；`conversation.session.panel.indicator` 槽已删、`conversation.chat.node` 改由槽 props 供 `usePresentation`——**§3 的 order 手法仍成立，但别再把角标挂在面板开关上**（改用 `ctx.sessionActivities.registerSource` + `conversation.session.panel.activity.icon`）。
 
 ## 3. 设置面接线 5 铁律（`references/settings-surface-wiring.md`；新插件开工必读）
 
@@ -114,13 +115,13 @@ footer 段（afterContent 为真）  → archive 600
 
 ## 参考分片
 
-`three-generation-settings-waist.md`（10 号全篇，三代 waist+六线槽位实测）· `settings-surface-wiring.md`（设置面接线 5 铁律/写路径三选一/跳转设置页分级/样式类名闸，起源 manage-session 2.0.26 四类故障）· **`session-subagent-tool-gating.md`（session/子代理感知的工具入口门控：`when` 主判定 + `restrict` 兜底、唯一规则表、9 条陷阱、per-session doctor 断言，起源 browser-cdp 34 工具 × mcp-registry 全局 catalog 的 token 税事故）** · `family-tab-contract.md`（12 号全篇）· `judgment-and-delivery-traps.md`（08 号全篇 591 行）· `dual-half-host-client.md` · `file-structure.md` · `locale-rollout-9-lang.md`（10 语真源）· `native-module-isolation.md`（native 模块子进程隔离模式，起源 prime-memory #11）· `electron-host-constraints.md`（Electron 运行时/装配面限制与不可自证项，起源 prime-memory Electron 事故）· `execution-scale-control.md`（六面执行资源控制与冲突裁决，起源 prime-memory #22）· `settings-nav-icon-override.md`（设置面板 nav 图标去重 DOM CSS 覆盖三件套，起源 better-sidebar）· `historical/`（compat-012 与 version-distribution，仅沿革用，均带废止横幅）。
+`three-generation-settings-waist.md`（10 号全篇，三代 waist+六线槽位实测）· `settings-surface-wiring.md`（设置面接线 5 铁律/写路径三选一/跳转设置页分级/样式类名闸，起源 manage-session 2.0.26 四类故障）· **`session-subagent-tool-gating.md`（session/子代理感知的工具入口门控：`when` 主判定 + `restrict` 兜底、唯一规则表、9 条陷阱、per-session doctor 断言，起源 browser-cdp 34 工具 × mcp-registry 全局 catalog 的 token 税事故）** · `family-tab-contract.md`（12 号全篇）· `judgment-and-delivery-traps.md`（08 号全篇 591 行）· `dual-half-host-client.md` · `file-structure.md` · `locale-rollout-9-lang.md`（10 语真源）· `native-module-isolation.md`（native 模块子进程隔离模式，起源 prime-memory #11）· `electron-host-constraints.md`（Electron 运行时/装配面限制与不可自证项，起源 prime-memory Electron 事故）· `execution-scale-control.md`（六面执行资源控制与冲突裁决，起源 prime-memory #22）· `settings-nav-icon-override.md`（设置面板 nav 图标去重 DOM CSS 覆盖三件套，起源 better-sidebar）· **`ask-relay-host-compat.md`（IM 桥接的审批/提问远程对接：七家实现的注册姿态与缺通道兜底对照，`ctx.on` 探测式订阅为何在 cordis 上从根上不成立、`{answers:[]}` 伪造兜底与「没人能答」的语义分界，起源 dsh-im-union#3 双面静默失效）** · `historical/`（compat-012 与 version-distribution，仅沿革用，均带废止横幅）。
 
 **随附脚本**（拷进插件仓 `scripts/` 后接进 `prepack`）：`scripts/check-surface-classes.mjs` —— 设置面样式类名完整性闸，抓「className 用了但样式串没定义」（`tsc`/`vitest`/`build` 全抓不到）。用法 `node scripts/check-surface-classes.mjs --prefix <你的前缀>`，退出码 1 即有漏定义。
 
 ## 边界（不重述）
 
-authoring 通用机制/主题令牌/禁 import 客户端包 → 宿主一方 skill `cordis-plugin-development`；farm 命令与版本边界 → `dsh-host-farm`；跨版本断裂面与门禁 → `dsh-plugin-peer-adapt`；投稿发版 → `dsh-plugin-release`；宿主内部原理 → `dsh-host-internals`。
+authoring 通用机制/主题令牌/禁 import 客户端包 → 宿主一方 skill `cordis-plugin-development`；host-farm 保留场命令/冒烟链路/取证 → `dsh-host-farm`；跨版本断裂面与门禁 → `dsh-plugin-peer-adapt`；投稿发版 → `dsh-plugin-release`；宿主内部原理 → `dsh-host-internals`。
 
 ## Maintenance
 

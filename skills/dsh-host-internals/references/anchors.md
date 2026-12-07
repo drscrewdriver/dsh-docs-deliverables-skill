@@ -206,3 +206,24 @@
 | 插件详情页 DOM 锚 | `PluginManagerPage.tsx:449/:494` | `PluginManagerPage.tsx:679/:729/:843`（`div.detailSections[data-plugin-config]` 在 `:729`；CSS `display:flex` 在 `PluginManagerPage.module.css:1528`） | DRIFTED（行号） |
 
 > 结论纪律：**路径重组只打「按路径 import/引用宿主内部包」的代码**，走 `ctx.*` 缝与公开 slot 的插件零动作（逐条处方见 peer-adapt `VD-022-023-02`）。
+
+---
+
+## 附：0.2.3-alpha.4 漂移对照（2026-12-07 @0.2.3-alpha.4 `da0d984253`，路径级实测）
+
+> 本表只登记 alpha.4 会让上文锚点失效/新增的项。**闸门 `plugin-compatibility.ts`（`2e4ca5736a77`）、`SESSION_FORMAT_VERSION`（4）、根 `engines.node`（`^24.22.3 || >=26.13.1`）本车均未变**——只漂路径与 API 面。行号仍不逐条重验。
+
+| 面 | 旧坐标（上文写法） | 0.2.3-alpha.4 实际 | 状态 |
+|---|---|---|---|
+| Session 插件行 | `@deepseek-ai/dsh-session` 既是库又是插件 | `@deepseek-ai/dsh-session` = 纯库（root + `/types`，无 `apply`）；插件改 **`@deepseek-ai/dsh-session-store`**（`packages/core/session-store`，默认导出 `SessionStore` 类，提供 `ctx.sessions`） | DRIFTED（拆包） |
+| Session 类/工具函数 | `packages/core/session/src/index.ts` 导 `Session`/`foldSurface`/`canonicalHeader`… | 源码行仍在 `packages/core/session/src/*`，但**公开导出迁 `session-store`**；`Session`/`SessionStore` 在库里只是 interface；`/surface`、`/fork`、`/locale/*.json` 子路径删除 | DRIFTED（导出面） |
+| Session 构造 | `Session.create` / `Session.fromRestore` / `SessionStore.create|prepare|fork` | 全删；改 **`ctx.sessionData`**（`packages/core/session-data` 抽象 + `packages/session/session-data-persisted` 提供者）的 `create/open/fork` + `ctx.sessions.prepare` + `Session.fromData` | DRIFTED（API 换代） |
+| 空 seed 语义 | 空 `seed: []` 在 seq 0 写 `session/end-seed` | **不再写**（与不给 seed 同结果），后续 seq 全体 −1；restore/真 seed/fork 分支不变 | DRIFTED（行为） |
+| 槽目录 | `packages/extensions/cordis-client-runner/src/client/slot-catalog.ts`（blob `499e54817fd3`） | **路径不变**；keyed 集合 +2/−1：+`conversation.chat.user-actions`、+`conversation.session.panel.activity.icon`、−`conversation.session.panel.indicator` | DRIFTED（槽增删） |
+| 能力缝表 | `docs/capability-seams.md`（alpha.3：+8） | **+10/−1**：+`sessionData` `sessionAutoResume` `toolEnvironments` `environmentOption` `remoteConfig` `sidechat` `imConnector` `imConnectorController` `modelController` `desktopFiles`，−`sessionFileReferences` | DRIFTED（缝增删） |
+| 工具执行父上下文 | `ToolExecution.parent: ToolExecutionToken` | `ToolCallParent = { token, environment }`（`packages/core/tools/src/contracts.ts`） | DRIFTED（形状） |
+| 插件详情页 DOM 锚 | `PluginManagerPage.tsx:679/:729/:843` | `data-plugin-config` 行号 → **708 / 758 / 894 / 900**（旧 696/745/863/869）；CSS 位置未逐行重验 | DRIFTED（行号） |
+| 新增包 | 无 | `core/session-data`、`core/session-store`、`session/session-data-persisted`、`client/ui-react`、`boot/remote-config`、`experimental/{client-ui-environment,client-ui-im-connector,im-connector,im-connector-lark,im-connector-qq,im-telegram-store,session-auto-resume,tool-environment}`、`fs/fs-env`、`util/{bwrap,file-operations}`（+16/−0，419→435） | N-A@0.2.3 → VERIFIED@0.2.3-alpha.4 |
+| `ui-primitives` 值导出 | `packages/client/ui-primitives/src/index.ts` | 该文件自 alpha.3 起已不存在（值在 `src/client/index.ts`）；alpha.4 另加 `packages/client/ui-react` 行统一供 react/react-dom | DRIFTED（路径） |
+
+> 结论纪律：本车断裂面**全在 API**（Session 层、Cordis 派发、Remote 命名空间、槽/缝），不在装载判据；逐条处方见 peer-adapt `VD-022-023-20` ～ `-30`。

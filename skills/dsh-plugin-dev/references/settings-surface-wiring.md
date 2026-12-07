@@ -532,3 +532,10 @@ try { localStorage.removeItem(`dsh.star.${NS}.dismissed`) } catch { /* 隐私模
 锚点唯一闸 `maintenance/skill-anchor-map.yaml`（本文对应 claim 前缀 `surface-`）。
 宿主升 rc 后重跑 §1 的 grep；未命中段落加「⚠ 待重新核实 <日期>」。
 **样式闸脚本要随附进每个插件仓的 `scripts/`，随 `prepack` 跑**——否则本文只是文档，不是防线。
+
+## §9 0.2.3-alpha.4 锚点刷新（2026-12-07 @da0d984253）
+
+- **插件详情页 DOM**：`div.detailSections[data-plugin-config]` 行号 → `PluginManagerPage.tsx` 的 **708 / 758 / 894 / 900**（alpha.3 实测 696 / 745 / 863 / 869）；`PluginManagerPage.module.css` 的 `display:flex` 位置本车未逐行重验，引用前先 `getComputedStyle` 确认。
+- **槽面**：`conversation.session.panel.indicator` **删除**（面板开关角标）；新增 `conversation.chat.user-actions` 与 keyed `conversation.session.panel.activity.icon`；`conversation.chat.node` 的 `usePresentation` 改为槽 props 注入、`PresentationInjected` 删除。
+- **不变的**：`settings.section` / `settings.plugin.item` / `plugins.row.config` / `plugins.detail.*` 本车未见变更；`order` + `data-plugin-config` 压卡片手法仍成立。
+- 处方与检测点：peer-adapt `VD-022-023-24` / `-25`；锚点台账见 host-internals `references/anchors.md` 的 alpha.4 漂移段。

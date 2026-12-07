@@ -11,6 +11,38 @@
 
 ---
 
+## [0.2.8] - 2026-12-07（0.2.3-alpha.4 Session 数据层拆包车）
+
+`dsh-version-docs-sync` 第二轮 `dsh-v0.2.3-alpha.3 → dsh-v0.2.3-alpha.4`（`da0d984253`，2026-12-05 20:54 +08，npm `alpha` 现值；`latest`/`next` 仍 0.2.2-rc.5）。737 commits / 4005 files / +141102 / −30538。**闸门 blob `2e4ca5736a77`（第 11 个连续 tag）、SESSION_FORMAT_VERSION=4、engines.node 值均未换挡**——断裂全在 host API 面。
+
+### 新增 11 张 VD 卡（§10）
+
+- **VD-022-023-20**——`dsh-session` 拆成纯库（root + `/types`，无 `apply`）+ 新插件 `dsh-session-store`；组合行仍写旧包 → `invalid plugin, expect function or object with an "apply" method`，值导入/子路径（`/surface`、`/fork`、`/locale/*.json`）全断。
+- **VD-022-023-21**——Session 构造改 `ctx.sessionData`（新包 `session-data` + `session-data-persisted`）；`Session.create`/`fromRestore`、`SessionStore.create|prepare|fork` 与四个 Options 类型全删；`foldRequestHeader` 无替代。
+- **VD-022-023-22**——显式空 seed 不再写 `session/end-seed`，后续 seq 全体 −1；`permission-presets` 改记 `defaultPreset`。
+- **VD-022-023-23**——Cordis：`ctx.emit()` 跑完全部监听器并把同步异常聚成 `AggregateError`（异步 rejection 只记日志）；派发中被移除的监听器不再执行（waterfall 顺延 `next`）。
+- **VD-022-023-24**——slot +2/−1：+`conversation.chat.user-actions`、+`conversation.session.panel.activity.icon`，**删 `conversation.session.panel.indicator`**（面板开关角标改走 `ctx.sessionActivities.registerSource`）。
+- **VD-022-023-25**——`conversation.chat.node` 渲染器改由槽 props 取 `usePresentation`；`PresentationInjected` 删除，`ChatNodeHookContext.usePresentation` 与 `ChatPresentationPolicy.programCallsOpen` 变必填。
+- **VD-022-023-26**——`ToolExecution.parent` 由 token 变 `{ token, environment }`；`exec.parent === token` 恒 false。
+- **VD-022-023-27**——Remote 重排：`session.modelCatalog`→`models.catalog`；`session/{canOpenWorkspacePath,openWorkspacePath,workspacePathApplications}`→`desktopFiles/{canOpen,open,applications}`，`nativeOpen` 配置迁 `workspace-files` 行；messageFeedback 只认活会话、`feedback/committed` 删除。
+- **VD-022-023-28**——capacity seams +10/−1（新增 sessionData/sessionAutoResume/toolEnvironments/environmentOption/remoteConfig/sidechat/imConnector/imConnectorController/modelController/desktopFiles；删 sessionFileReferences）。
+- **VD-022-023-29**——pi-ai 1.3→1.8（目录删 310/增 362、请求默认 7 条）+ 执行环境协议整数 3→`{major:1,minor:0}`（SSH daemon `daemon-1.js`）+ 持久 PTC 改 `ptc-runtime/state-lost`。
+- **VD-022-023-30**——包 428→444（+16/−0），新增 `client-ui-react` 作为往浏览器模块表供 react/react-dom 的可替换行。
+
+### 同步改动
+
+- `version-delta-ledger.md`：顶部溯源→**83 卡（VERIFIED 77）**；新增 §10；症状路由表补 19 行（含此前缺的 alpha.3 16~19）；统计表加 §10 行。
+- `dsh-plugin-peer-adapt/SKILL.md`：路由表补 16~19 与 20~30 共 15 行、description 补新症状、tag 基线 44→46、卡数 68→83、contentVersion 0.2.7。
+- `host-matrix.yaml`：新增 `dsh-0.2.3-alpha.4` 条目；顶部追加车次注记；MAIN baseline 补 alpha.4（46 tag）；dsh-future 状态刷新。
+- `dsh-host-internals/references/anchors.md`：新增「0.2.3-alpha.4 漂移对照」段（Session 拆包、槽/缝增删、`parent` 形状、DOM 行号 708/758/894/900）。
+- `dsh-plugin-dev`：`SKILL.md` §2 补 alpha.4 DOM 锚 + contentVersion 0.2.5；`family-tab-contract.md` 新增 §7 波及；`settings-surface-wiring.md` 新增 §9 锚点刷新。
+- `maintenance/skill-anchor-map.yaml`：main 基线推至 alpha.4（46 tag）。
+- **运行态 farm 未做**、**14 键探针串未复跑** → 仍记 PENDING，只写 blob/文件级可复核事实。
+
+数据层同步：`dsh-docs-deliverables` 新建 `source-analysis/v0.2.3-alpha.4/README.md`，更新 `plugin-framework/v0.2.3-migration.md`（范围推至 alpha.4）与 `compatibility-guide.md`。
+
+---
+
 ## [0.2.7] - 2026-12-02（工具入口门控分片）
 
 来源：`browser-cdp`（34 个 `bcdp_*`）+ `mcp-registry`（`mcp_bridge_*` + `tool_discover`）的 token 税事故 —— 大工具面被每个会话、每个子代理无条件声明，且一个会话解锁后同进程其它会话与全部子代理被连带拉起。
