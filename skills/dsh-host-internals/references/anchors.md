@@ -11,7 +11,7 @@
 
 **路径约定**：**旧锚列照抄源文档 @0.1.0 的写法**（含 `packages/shell/src/…` 这类当时的顶层形式、以及 `native/landlock-run/README.md`、`examples/jsonrpc-agent/minimal.py`、`docs/release.md` 等已消失路径），它们在 MAIN 不存在属预期而非笔误；**重锚列一律写成可 `Test-Path` 的 MAIN 完整相对路径**（分组目录不可省，如 `packages/shell/shell/src/…`）。
 
-**基准**：MAIN = `deepseek-harness` @ **0.2.0-rc.2**（316 包 / 55 分组）；AUX = `.harness-017rc2-wt` @ 0.1.7-rc.2。
+**基准**：MAIN = `deepseek-harness` @ **0.2.0-rc.2**（316 包 / 55 分组；正文表行号基线），行号级漂移另见文末三张「漂移对照」表（0.2.3 / 0.2.3-alpha.4 / **0.3.0-alpha.1**）；AUX = `.harness-017rc2-wt` @ 0.1.7-rc.2。
 **总计**：100 条 · VERIFIED 65 / DRIFTED 29 / N-A@0.2.0 5 / UNVERIFIED 1。（其中 4 条属"0.1.0 无此物、0.2.0 新增"，在 VERIFIED 内单独标为 `N-A@0.1.0 → VERIFIED@0.2.0`）
 
 ---
@@ -227,3 +227,29 @@
 | `ui-primitives` 值导出 | `packages/client/ui-primitives/src/index.ts` | 该文件自 alpha.3 起已不存在（值在 `src/client/index.ts`）；alpha.4 另加 `packages/client/ui-react` 行统一供 react/react-dom | DRIFTED（路径） |
 
 > 结论纪律：本车断裂面**全在 API**（Session 层、Cordis 派发、Remote 命名空间、槽/缝），不在装载判据；逐条处方见 peer-adapt `VD-022-023-20` ～ `-30`。
+
+---
+
+## 附：0.3.0-alpha.1 漂移对照（2026-12-11 @0.3.0-alpha.1 `741a7ae1a5`，路径级实测）
+
+> 本表只登记 0.3.0-alpha.1 会让上文锚点失效/新增的项。**闸门 `plugin-compatibility.ts`（`2e4ca5736a77`，第 12 个连续同 blob tag）、`SESSION_FORMAT_VERSION`（4）、根 `engines.node`（`^24.22.3 || >=26.13.1`）、`vendor/cordis/src/context.ts`（`5cbb27d6c6ed`）本车均未变**——只漂**命名空间归属**。行号仍不逐条重验。
+
+| 面 | 旧坐标（上文写法） | 0.3.0-alpha.1 实际 | 状态 |
+|---|---|---|---|
+| 执行宿主族（§03/§05 相关） | `packages/experimental/environment*`、`environment-ssh`、`tool-environment`、`fs/fs-env` | **全改 `exec-host*`**：`experimental/{exec-host,exec-host-local,exec-host-ssh,exec-host-ssh-config,tool-exec-host}`、`fs/fs-exec-host`、`experimental/client-ui-exec-host`；缝 `ctx.execHosts`（`packages/experimental/exec-host/src/index.ts:198` 接口 / `:244` `super(ctx,'execHosts')`）、`ctx.toolExecHosts`（`packages/experimental/tool-exec-host/src/service.ts:81`）、`ctx.execHostOption`（`packages/experimental/client-ui-exec-host/src/client/ExecHostOption.tsx`） | DRIFTED（全族改名） |
+| 工具执行宿主契约（§02） | `ToolDefinition.environment` / `exec.environment` | `ToolDefinition.host`（`packages/core/tools/src/contracts.ts:122` `ToolHostMode`）、`exec.host`（`:329` `ToolHostTarget`）；`ctx.tools.setHosts`（`packages/core/tools/src/index.ts:512`）；错误类 `HostUnsupportedError`（`contracts.ts:221`）/`HostUnavailableError` | DRIFTED（形状 + 命名） |
+| Session State Map（§02/§06） | state 由 `sessionProjections` 持有、`data.evaluateState(def)` | **state 归 `ctx.sessionData`**：`register(...)` 在 `packages/core/session-data/src/data.ts:412`；`getState`（`:204`）/`getStates`（`:211`/`:492`）/`getStatesFromCache`（`:508`）；`SESSION_STATE_UNREGISTERED`（`:271`）；`SessionProjectionRegistry` 在 `packages/session/session-projection/src/index.ts:315`，`register` 落 `ctx.sessionData.register`（`:451`），`getProjections`（`:561`），`snapshot`/`snapshotData` deprecated（`:586`/`:597`） | DRIFTED（归属上移） |
+| 投影 checkpoint 六方法 | `sessionProjections.{checkpoint,restore,restoreFloor,viewCheckpoint,hydrate,cachedSnapshot}` | **全删**（`git grep` 在 `packages/session/session-projection/src` 零命中）；替代 `readonlyView().getStates()` / `getProjectionsFromCache` / `getProjections` / `ctx.sessionData.open` | N-A@0.3.0 |
+| 投影缓存读 | `sessionProjectionCache.cachedPredecessorTitle(header)` | **删**；替代 `sessionProjections.getProjectionsFromCache(header, keys?, { acceptLowerFormatVersion })` | N-A@0.3.0 |
+| Agent 创建（§02/§07） | `AgentLoop.createAgent/resume/createFromData` 公开 | **private**（`packages/core/agent-loop/src/index.ts:472`；工厂注册 `:192`）；对外 `ctx.agents`（`packages/core/agent/src/index.ts:304` `super(ctx,'agents')`）；`CONFIGURED_AGENT_IDENTITIES_KEY` 与 `agent-loop` 的 `agents` 配置**删除** | DRIFTED（权限 + 归属） |
+| 子代理 provider（§07） | `SubagentProvider.prepareContinuable()` | **删**；改 `readonly continuable = true` + `inheritsParentContext`；`childSessionMeta(parent, depth, preset)` | N-A@0.3.0 |
+| 槽目录（本文多处引用） | `packages/extensions/cordis-client-runner/src/client/slot-catalog.ts`（144 key） | **路径不变**；keyed 集合 **+5/−0** → 149：+`conversation.chat.selection-actions`（`:813`）、+`conversation.session.panel.activity.item.{content,details,status}`（`:2983`/`:3039`/`:3094`）、+`devtools.bottom.tab`（`:3668`） | DRIFTED（槽增） |
+| 能力缝表（§03 相关） | `docs/capability-seams.md`（alpha.4：136 缝名） | **139 缝名（+6/−3）**：+`cuaCompanionLauncher` `deviceHub`（`packages/host/device-hub/src/index.ts:28`/`:185`）`execHostOption` `execHosts` `rewind`（`packages/experimental/client-ui-rewind/src/index.ts:19`）`toolExecHosts`；−`environmentOption` `environments` `toolEnvironments`（**全是改名**） | DRIFTED（缝增删） |
+| 会话格式（§02） | `packages/core/session/src/types.ts` blob `07afd79c6f1b`，`SESSION_FORMAT_VERSION = 4` | blob `39237f1b4d80`，**值仍 4**；**`SessionOrigin` 由 2 变体变 3 变体**（`'subagent' \| 'side' \| 'rewind'`）→ header SHA 换值 | DRIFTED（事实变，值未变） |
+| 持久化契约（§06） | `docs/persistence-catalog.md` blob `5e8fff0d65ed`，65 event | blob `f86a932f8c82`，**65 event（名集合未变）** 但 **7 个 SHA 换值**：`SessionHeader`、`JsonlHeaderLine`、`user/message`、`developer/message`、`agent/inbox/spliced`、`session/title-llm-request`、`workspace-root/change`（后者 `data.environment`→`data.host` 且加 `host?: { id, cwd }`） | DRIFTED（载荷形状） |
+| 工作目录投影（§06） | `workingDirectoryEnvironment` / `toolEnvironment` | `workingDirectoryHost`（`packages/session/working-directory/src/index.ts:137`）/ `toolExecHost` | DRIFTED（改名） |
+| CWD 上下文行（§02） | `dsh-working-directory` 注册 `Current working directory` 行 | 迁 **`packages/context/working-directory-context`**（`@deepseek-ai/dsh-working-directory-context`）；原包只记录目录与投影 | DRIFTED（职责拆分） |
+| 新增包 | 无 | `context/{latest-reminder,working-directory-context}`、`host/device-hub`、`telemetry/host-environment`、`experimental/{app-cast,client-ui-exec-host,client-ui-rewind,client-ui-slot-inspector,cua-animations,exec-host,exec-host-local,exec-host-ssh,exec-host-ssh-config,tool-exec-host}`、`fs/fs-exec-host`、`bundle/sdk-preset`、`client/ui-device-info`、`account/deepseek-chat-import`（+18/−8，435→445） | N-A@0.2.3 → VERIFIED@0.3.0-alpha.1 |
+| 插件详情页 DOM 锚 | `PluginManagerPage.tsx:708/758/894/900` | **未漂**（708 / 758 / 894 / 900） | VERIFIED（无变化） |
+
+> 结论纪律：本车断裂面**全在命名空间归属**（exec-host / sessionData state / agents 创建 / sessionPanelActivities），不在装载判据；逐条处方见 peer-adapt `VD-023-030-01` ～ `-15`。⚠ **上界 `<0.3.0-0` 已不覆盖本车**（peer 面唯一实质变化，见 `VD-023-030-15`）。

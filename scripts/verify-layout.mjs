@@ -80,6 +80,28 @@ for (const file of walk(skillsRoot).concat([path.join(root, 'src', 'index.js')])
   if (absPat.test(fs.readFileSync(file, 'utf8'))) fail.push(`absolute machine path leaked: ${file}`)
 }
 
+// D5: sync.mjs 里登记的每个输出路径必须真实存在（跨仓）
+//
+// 为什么加这段：2026-12-11 发现 `settings` 面的 outputs 把
+// `skills/dsh-plugin-peer-adapt/references/three-generation-settings-waist.md` 当第二站，
+// 但该文件从来只在 `dsh-plugin-dev/references/` 下——同步工具因此长期给出一条
+// 「改一个不存在的文件」的处方。计划文本指向空气，比没有计划更坏：人照着改会以为改完了。
+// 本闸把「outputs 路径 ↔ 真文件」钉成机械判据，顺带抓未来任何一次文件搬家后的漏改。
+const syncScript = path.join(skillsRoot, 'dsh-version-docs-sync', 'scripts', 'sync.mjs')
+if (fs.existsSync(syncScript)) {
+  const docsRoot = path.join(root, '..', 'dsh-docs-deliverables')
+  const src = fs.readFileSync(syncScript, 'utf8')
+  const re = /repo:\s*'(skill|docs)',\s*path:\s*'([^']+)'/g
+  let hit
+  while ((hit = re.exec(src)) !== null) {
+    const [, repo, rel] = hit
+    const base = repo === 'skill' ? root : docsRoot
+    if (!fs.existsSync(path.join(base, rel))) {
+      fail.push(`drift D5: sync.mjs 的 outputs 指向不存在的 ${repo} 文件 → ${rel}`)
+    }
+  }
+}
+
 if (fail.length) {
   console.error('verify-layout FAILED:\n  ' + fail.join('\n  '))
   process.exit(1)

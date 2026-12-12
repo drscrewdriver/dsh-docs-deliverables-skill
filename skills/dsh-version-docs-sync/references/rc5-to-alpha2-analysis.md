@@ -1,7 +1,7 @@
 # 0.2.2-rc.5 → 0.2.3-alpha.2 断代分析（2026-11-27，完整克隆实测）
 
 > 基线：`dsh-v0.2.2-rc.5`（`9c2670d3bce5`，现 `latest`/`next`）→ `dsh-v0.2.3-alpha.2`（`4b399c39a6d1`，现 `alpha`）。
-> 取证仓：`<ws>/deepseek-harness`（**完整克隆，44 个 `dsh-v*` tag，非 shallow**）。
+> 取证仓：`<ws>/deepseek-harness`（**完整克隆，47 个 `dsh-v*` tag，非 shallow**）。
 > 全部结论按 `git show|rev-parse|ls-tree <tag>` 实测，不照官方指南目录名推断落地版本。
 
 ## 一句话结论

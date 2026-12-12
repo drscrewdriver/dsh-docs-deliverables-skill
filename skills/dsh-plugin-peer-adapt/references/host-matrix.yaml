@@ -18,11 +18,12 @@
 # 2026-11-27 追加 0.2.2 线 rc.2..rc.5 与 0.2.3 双 alpha 卡片：rc.2 = 大重构车（primitives 删 useAnchoredPosition、capability-seams 8 面重排、桌面 cookie 清扫）；rc.4 = 新错误码 CONTENT_REFUSED + 拒答轮先 yield usage；rc.5 = 搜索默认值翻转（按模型路由自动选）+ latest 切此版；0.2.3-alpha.1 = 跨线重组车（Node 地板 ^24.22.3||>=26.13.1、包结构 47 处重组、seams +10 加性、persistence 五类 event SHA 重算、新槽 conversation.chat.aside）；0.2.3-alpha.2 = 运行时统一车（packages 3 文件仅注释 → 插件契约零变化；但构建/发布工具把 Node 地板落实到四个载体、Node 迁移指南落地、master tip 与本 tag 同 commit）。闸门 blob 2e4ca5736a77 八 tag 连续。⚠ 14 键探针串本轮未复跑（口径命令未归档），下列新线的 probe 列一律记 PENDING，只写 blob/文件级可复核事实。
 # 2026-11-30 追加 dsh-0.2.3-alpha.3（**客户端换代车**，`841f76d3c5`，2026-11-28 19:40 +08，npm `alpha` 标现值）：0.2.3 线首个功能大车，6033 files/+249458/−32204（排 package.json 后 5582 实质），**非 bump**。闸门/locale/cordis-root/skill-seam/SESSION_FORMAT_VERSION(=4)/engines.node **零 diff 或值不变**；断裂集中在客户端：三包 ui-primitives/ui-slots/ui-dockkit 转 `immediately` 动态插件包（包根→`<pkg>/client`，VD-022-023-16）+ React 18→19（VD-022-023-17）；slot +12/0（settings.general.group 族等，VD-022-023-18）；error +INVALID_TOOL_ARGUMENTS/0（VD-022-023-19）；seams +8/0；包 406→428（tool-executor→tool-registry、tool-office→tool-document 改名）；指南 603→693（+30，全挂 v0.2.3-alpha.2/ 目录）。14 键探针串仍未复跑，probe 列记 PENDING。
 # 2026-12-07 追加 dsh-0.2.3-alpha.4（**Session 数据层拆包车**，`da0d984253`，2026-12-05 20:54 +08，npm `alpha` 标现值）：737 commits / 4005 files / +141102 / −30538。闸门 blob `2e4ca5736a77`（第 11 个连续）、SESSION_FORMAT_VERSION=4、engines.node 值均**未换挡**。断裂全在 host API 面：dsh-session 拆成纯库 + `dsh-session-store` 插件（VD-022-023-20）、Session 构造改 `ctx.sessionData`（VD-022-023-21）、空 seed 不再写 end-seed（-22）、Cordis emit 错误聚合与监听器移除快照（-23）、slot +2/−1（-24）、chat node usePresentation（-25）、exec.parent 变 {token,environment}（-26）、Remote models/desktopFiles/feedback 重排（-27）、seams +10/−1（-28）、pi-ai 1.8 + 环境协议 1.0 + PTC state-loss（-29）、包 428→444（-30）。指南 231→255（+24，挂 v0.2.3-alpha.3/ 目录）。14 键探针串本轮仍未复跑，probe 列记 PENDING。
+# 2026-12-11 追加 dsh-0.3.0-alpha.1（**执行宿主改名车 + Session 状态层上移车**，`741a7ae1a5`，2026-12-11 20:59 +08，npm `alpha` 标现值，**跨 minor 开线首车**）：744 commits / 3763 files / +156644 / −34699。闸门 blob `2e4ca5736a77`（第 **12** 个连续）、SESSION_FORMAT_VERSION=4、engines.node 值均**未换挡**。主题是「**换命名空间，不换判定逻辑**」：`environment*`→`exec-host*` 全族改名（包/插件 id/缝/错误码 `ENVIRONMENT_*`→`EXEC_HOST_*`+`HOST_*`/工具契约 `ToolDefinition.environment`→`host`/`ctx.tools.setEnvironments`→`setHosts`/持久 `data.environment`→`data.host`/投影 `workingDirectoryHost`+`toolExecHost`/daemon `~/.cache/dsh/daemon/daemon-1.js`，VD-023-030-01）、Session State Map 迁入 `ctx.sessionData`（`register` 取代 `evaluateState`，checkpoint 六方法删，`SESSION_STATE_UNREGISTERED` 新码，-02）、投影停摆不再抛 + 发布一批一帧（-03）、`cachedPredecessorTitle` 删（-04）、Agent 创建改 `ctx.agents` 且 `agent-loop` 的 `agents` 配置删除即校验失败（-05）、子代理 `prepareContinuable` 删（-06）、`sessionActivities`→`sessionPanelActivities` 且三包删 17 个内部 prop 类型（-07）、slot +5/−0（-08）、CWD 行迁 `working-directory-context`（-09）、chat 导入 bundle 退役（-10）、pi-ai 1.9 + PTC 协议 6 + app-cast 15fps + CUA 三码 + SSH 设置下沉 bootstrap（-11）、持久化 7 个 SHA 换值（`origin` +`rewind`、`source` +`latest-reminder`、`workspace-root/change` +`host?`，-12）、`ArraySessionData` 构造需 `service`（-13）、Forge 加 `'tool-missing'`（-14）、**⚠ 上界 `<0.3.0-0` 已不覆盖本车，须抬 `<0.4.0-0`**（-15）。seams +6/−3、包 435→445（+18/−8）、指南 255→277（+22，挂 v0.2.3-alpha.4/ 目录）。14 键探针串本轮仍未复跑，probe 列记 PENDING。
 
 meta:
   generated_for: skill-drafts (单一真源三件套 B)
   baselines:
-    MAIN: <ws>/deepseek-harness      # 0.2.0-rc.2 基线树，git 仓含 0.2.1 线全 tag + dsh-v0.2.2-alpha.2/alpha.3/rc.1..rc.5 + dsh-v0.2.3-alpha.1/alpha.2/alpha.3/alpha.4（2026-12-07 补拉 alpha.4；0.2.3 实证树可 git worktree add <dir> 841f76d3c5 / da0d984253；各线探针用 git show|grep <tag>）
+    MAIN: <ws>/deepseek-harness      # 0.2.0-rc.2 基线树，git 仓含 0.2.1 线全 tag + dsh-v0.2.2-alpha.2/alpha.3/rc.1..rc.5 + dsh-v0.2.3-alpha.1/alpha.2/alpha.3/alpha.4 + dsh-v0.3.0-alpha.1（2026-12-11 补拉 0.3.0-alpha.1，共 47 个 dsh-v* tag；0.2.3 实证树可 git worktree add <dir> 841f76d3c5 / da0d984253；0.3.0 实证树可 git worktree add <dir> 741a7ae1a5；各线探针用 git show|grep <tag>）
     AUX:  <ws>/.harness-017rc2-wt    # 0.1.7-rc.2
     OLD:  <ws>/deepseek-harness      # 0.1.5-rc.2（git show dsh-v0.1.5-rc.2:<path>；文档口径为 0.1.5-rc.3 线）
     # <ws> = 本知识库所在工作区根目录（可移植占位）
@@ -532,10 +533,34 @@ lines:
       anchors: ["git ls-tree -r --name-only dsh-v0.2.3-alpha.4 | grep package.json 集合差 +16/−0", "git diff dsh-v0.2.3-alpha.3 dsh-v0.2.3-alpha.4 -- docs/capability-seams.md", "source-analysis/v0.2.3-alpha.4/README.md"]
     note: "Session 层拆包车：**纯 host 半插件里凡碰 Session 构造/Store 的都必做**（组合行改 -store、构造改 ctx.sessionData）；只走 `ctx.agents.create/resume` 的应用层代码零动作。client 侧有面板角标或自绘 chat 节点的按 VD-022-023-24/-25 改。⚠ 24 篇新指南目录名是 `v0.2.3-alpha.3/`、落地在 alpha.4——「目录名 = 变更所属版本 ≠ 落地版本」的又一例"
 
+  - id: dsh-0.3.0-alpha.1
+    generation: 3
+    inherits_from: dsh-0.2.3-alpha.4
+    settings_registration_api:
+      value: "**执行宿主改名车 + Session 状态层上移车**（tag `741a7ae1a5`，2026-12-11 20:59 +08，**跨 minor 开线**，744 commits / 3763 files / +156644 / −34699）。闸门 `plugin-compatibility.ts` **零 diff**（第 12 个连续同 blob tag `2e4ca5736a77`）、`SESSION_FORMAT_VERSION` 仍 4、根 `engines.node` 仍 `^24.22.3 || >=26.13.1`——**装载判据与运行时地板不动**，断裂全在**命名空间归属**：①`environment*`→`exec-host*` 全族改名（包/插件 id/缝/错误码/工具契约/持久字段/投影/daemon 路径，VD-023-030-01）；②Session State Map 迁入 `ctx.sessionData`（`register` 取代 `evaluateState`，投影 checkpoint 六方法删，VD-023-030-02）；③Agent 创建改 `ctx.agents`，`agent-loop` 的 `agents` 配置**删除即校验失败**（VD-023-030-05）；④`ctx.sessionActivities`→`ctx.sessionPanelActivities`（VD-023-030-07）。settings 面本身零受监视事实变化（blob 漂移，VD 无卡）"
+      marked: VERIFIED
+      anchors: ["git show dsh-v0.3.0-alpha.1:packages/boot/app-boot/src/plugin-compatibility.ts（同 blob）", "git show dsh-v0.3.0-alpha.1:packages/core/session/src/types.ts | grep SESSION_FORMAT_VERSION", "VD-023-030-01", "VD-023-030-02", "VD-023-030-05", "VD-023-030-07"]
+    client_card_seat:
+      value: "slot-catalog **+5 / −0**（144 → 149，全加性）：`conversation.chat.selection-actions`（list/session）、`conversation.session.panel.activity.item.{content,details,status}`（keyed/session）、`devtools.bottom.tab`（list/root）；与 alpha.4 的 `activity.icon` 合成 activity item 席位族四件（VD-023-030-08）。alpha.4 删的 `conversation.session.panel.indicator` **仍无回归**——面板开关角标仍须改 `ctx.sessionPanelActivities.register` + `activity.icon`。三 client 包删内部 prop 类型再导出（session-panel 13 / jobs 2 / agent-team 2）"
+      marked: VERIFIED
+      anchors: ["git diff dsh-v0.2.3-alpha.4 dsh-v0.3.0-alpha.1 -- packages/extensions/cordis-client-runner/src/client/slot-catalog.ts（key: 集合 +5/−0）", "VD-023-030-07", "VD-023-030-08"]
+    host_settings_page:
+      value: "有；本车未见设置页结构断裂（settings 面 blob 漂移、受监视事实未变）"
+      marked: VERIFIED
+    gate_peer_range_semantics:
+      value: "engines.dsh 时代延续（第 12 个连续同 blob tag）；runtime `0.3.0-alpha.1` = **npm `alpha` 标现值**；`latest`/`next` 仍 0.2.2-rc.5。⚠ **上界 `<0.3.0-0` 已不覆盖本车**——`0.3.0-alpha.1` 落在 `<0.3.0-0` 之外会拒载，跨 0.3 线要抬到 **`<0.4.0-0`**；枚举式清单补 `0.3.0-alpha.1` 一行（VD-023-030-15）"
+      marked: VERIFIED
+      anchors: ["VD-023-030-15", "VD-022-023-06", "npm view @deepseek-ai/dsh dist-tags --registry=https://registry.npmjs.org --json"]
+    key_package_names:
+      value: "包 435→445（+18/−8，含改名）：新增 `account/deepseek-chat-import`、`bundle/sdk-preset`、`client/ui-device-info`、`context/{latest-reminder,working-directory-context}`、`experimental/{app-cast,client-ui-exec-host,client-ui-rewind,client-ui-slot-inspector,cua-animations,exec-host,exec-host-local,exec-host-ssh,exec-host-ssh-config,tool-exec-host}`、`fs/fs-exec-host`、`host/device-hub`、`telemetry/host-environment`；删/迁 8 个（`experimental/{client-ui-environment,deepseek-chat-import,environment,environment-local,environment-ssh,environment-ssh-config,tool-environment}`、`fs/fs-env`）；capability-seams **+6/−3**（新增 cuaCompanionLauncher/deviceHub/execHostOption/execHosts/rewind/toolExecHosts，删 environmentOption/environments/toolEnvironments——**删的三条全是改名，不是能力消失**）；持久化 7 个 SHA 换值（event 名集合未变）；pi-ai 1.8→**1.9**、PTC 协议 5→**6**、app-cast 30→15fps、Forge 加 `'tool-missing'`；指南 255→277（+22 篇，全挂 `v0.2.3-alpha.4/` 目录，落地在本车）"
+      marked: VERIFIED
+      anchors: ["git ls-tree -r --name-only dsh-v0.3.0-alpha.1 -- packages | grep package.json 集合差 +18/−8", "git diff dsh-v0.2.3-alpha.4 dsh-v0.3.0-alpha.1 -- docs/capability-seams.md", "source-analysis/v0.3.0-alpha.1/README.md", "plugin-framework/v0.3.0-migration.md"]
+    note: "**跨 minor 开线首车**：主题是「换命名空间，不换判定逻辑」——四大家族同时改名（exec-host / sessionData state / agents 创建 / sessionPanelActivities），症状多为 undefined、配置校验失败、编译断，而非装不上。**纯 host 半插件碰执行宿主或 Session state 的必做**；只走 `ctx.agents.*` 建 Agent、只用公开 `ctx.*` 缝与公开 slot 的应用层零动作。⚠ 22 篇新指南目录名是 `v0.2.3-alpha.4/`、落地在 0.3.0-alpha.1——「目录名 = 变更所属版本 ≠ 落地版本」的第四例"
+
   - id: dsh-future
     generation: unknown
     placeholder: true
-    status_note: "**2026-12-07 更新**：`latest`/`next` = 0.2.2-rc.5，`alpha` = 0.2.3-alpha.4（Session 数据层拆包车）。0.2.2 线已全线建卡；0.2.3 线 alpha.1/2/3/4 建卡（a.3 客户端换代、a.4 Session 拆包），**下一版（rc/0.3.0）仍为 TBD**——跟进前按本矩阵 probe_metric 重跑探针，禁止据旧版 peer-only 铁律或 master 在研树写白名单"
+    status_note: "**2026-12-11 更新**：`latest`/`next` = 0.2.2-rc.5，`alpha` = **0.3.0-alpha.1**（执行宿主改名车 + Session 状态层上移车，跨 minor 开线首车）。0.2.2 线已全线建卡；0.2.3 线 alpha.1/2/3/4 建卡（a.3 客户端换代、a.4 Session 拆包）；**0.3.0 线 alpha.1 建卡**（exec-host 改名 + state 上移）。**下一版（0.3.0-alpha.2 / rc / 正式）仍为 TBD**——跟进前按本矩阵 probe_metric 重跑探针，禁止据旧版 peer-only 铁律或 master 在研树写白名单。⚠ 跨 0.3 线后**上界必须 ≥ `<0.4.0-0`**（`<0.3.0-0` 已不覆盖 0.3.0-alpha.1）"
     settings_registration_api:
       value: "TBD —— 唯一合法判据是重新跑探针：installSection / settingsScope / configForms / volatile / evaluatePluginCompatibility 五面文件数"
       marked: UNVERIFIED

@@ -209,3 +209,39 @@ browser-cdp 现状(2026-10-07):0.18.21(0.2.0)/0.17.25(0.1.7)/0.16.24(0.1.5,npm �
 - **悬案优先做「决定性差分」**:找同生态里行为相反的实例(free-search/session-guard 卡活)做路径逐段对比,比直接修嫌疑点便宜一个数量级——本案的差分一步就把 H3 的 child-scope 变体判死,避免按字面实施 F1/F2/F3' 三个无用修复。
 - **诊断端点是最便宜的服务端探针**:在自家 webServer 挂一个只读 GET 端点返回内部状态(如 settings 实例的 describe 列表),比猜测+看日志强——用完即删。
 - **「未证实」≠「不存在」**:0.1.5 上卡一直能派发,只是从来没被正确的包验证过;把「派发失败」当环境假设前,先排除部署链。
+
+## 11. 0.3.0-alpha.1 复核（2026-12-11 @741a7ae1a5）：三代 waist 原样成立
+
+**结论：设置注册 API 的三代分派在本车零动作。** §1 决策表、§3 陷阱清单、§5 部署协议全部原样适用，无需新增分支。
+
+| 判据 | 0.2.3-alpha.4 | 0.3.0-alpha.1 | 结论 |
+|---|---|---|---|
+| `packages/settings/settings/src/index.ts` blob | `1fbcacce58de` | `0e6d232335c9` | 漂移，但**只改了一处注释**（`documentPath` 的 JSDoc 补了「config editor 可把表单改动存进既有 home-patch override」一句） |
+| `installSection` / `settingsNamespace` 命中数 | 0 | 0 | 两个 legacy 注册 API 仍不在宿主（0.1.7-rc.1 起的第 3 代形态继续有效） |
+| `class SettingsForms` 行号 | `:223` | `:223` | 未漂 |
+| `configure(presentation, owner)` | `:266` | `:266` | 未漂 |
+
+**所以本车不需要第 4 代分支**——`typeof sctx.settings.installSection === "function"` 这条 0.1.2/0.1.5 检测点在本车宿主上仍然为假，`configure({auto:false})` 这条 0.1.7+ 分支仍然是唯一活路。
+
+### 11.1 但设置卡片「里面放什么」被四个改名打到
+
+设置面 API 不动 ≠ 卡片内容不用改。本车换的是别的命名空间，凡卡片里出现下列四项就要跟着改（详见 `settings-surface-wiring.md` §10 与本技能 SKILL §2）：
+
+1. **执行环境选择器**：`ctx.environmentOption` / `ctx.environments` / `ctx.toolEnvironments` → `ctx.execHostOption` / `ctx.execHosts` / `ctx.toolExecHosts`。旧缝名取到 `undefined`，且**不报错**——卡片看起来只是「没有可选项」。
+2. **Session 面板活动上报**：`ctx.sessionActivities.registerSource` → `ctx.sessionPanelActivities.register`；活动条目席位从 1 个扩成 4 个（`activity.icon` + `activity.item.{content,details,status}`）。
+3. **自注册投影**：`data.evaluateState(def)` → `await ctx.sessionData.register(def)`；投影 `apply` 抛错**不再冒泡**（改读 `snapshot.error` / `meta[key].error`），原先靠 try/catch 传播失败的卡片会静默显示部分值。
+4. **靠配置声明 Agent**：`agent-loop` 的 `agents:` 键**已删除**，残留（含空数组）在装载期即配置校验失败——卡片连渲染机会都没有。
+
+### 11.2 复核命令
+
+```bash
+repo=<ws>/deepseek-harness
+git -C $repo rev-parse dsh-v0.2.3-alpha.4:packages/settings/settings/src/index.ts \\
+                       dsh-v0.3.0-alpha.1:packages/settings/settings/src/index.ts   # 1fbcacce58de / 0e6d232335c9
+git -C $repo show dsh-v0.3.0-alpha.1:packages/settings/settings/src/index.ts | grep -cE "installSection|settingsNamespace"   # 0
+git -C $repo show dsh-v0.3.0-alpha.1:packages/settings/settings/src/index.ts | grep -n "class SettingsForms\\|configure("  # :223 / :266
+git -C $repo grep -rn "ctx\\.environments\\|ctx\\.toolEnvironments\\|ctx\\.environmentOption" dsh-v0.3.0-alpha.1 -- packages   # 空
+git -C $repo grep -rn "sessionActivities" dsh-v0.3.0-alpha.1 -- packages   # 空
+```
+
+> 证据落档：`maintenance/skill-anchor-map.yaml` 的 `session-panel-activities-rename-030a1` / `exec-host-rename-030a1` / `session-state-map-to-sessiondata-030a1` 三条 claim。

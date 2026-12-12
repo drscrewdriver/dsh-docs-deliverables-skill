@@ -1,7 +1,7 @@
 # 0.2.3 线：alpha.1 → alpha.2 精确断代 + 方向研判（2026-11-27）
 
 > 基线：`dsh-v0.2.3-alpha.1`（`d98f5d685192`，03:45Z）→ `dsh-v0.2.3-alpha.2`（`4b399c39a6d1`，09:57Z）——**同日双车，间隔约 6 小时**。
-> 取证仓：`<ws>/deepseek-harness`（完整克隆，44 tag，非 shallow）。
+> 取证仓：`<ws>/deepseek-harness`（完整克隆，47 tag，非 shallow）。
 > 本篇填的是此前的一句粗糙结论：「alpha.2 = packages 3 文件全注释，零行为变化」。**前半句对，后半句不对。**
 
 ## 一、alpha.1 → alpha.2 到底改了什么（逐文件实测）

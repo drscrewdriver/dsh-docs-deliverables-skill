@@ -39,6 +39,62 @@ Verified against host source:
 Working in-repo reference (named-export style, correct single registration):
 `<ws>/mine-dsh-plugins/dsh-brief-sidebar/src/client/locales.ts` + `index.tsx`（金模板路径已泛化，`<ws>`=工作区根）。
 
+## (0) 泛语言适配：运行时语言判定通道（**比补字典更常出错的一环**）
+
+> 取证 2026-12-08｜Electron 宿主 app.asar 实测 + 实案 dsh-windows-parallel-mcp（wpm-levels）
+> 「中文翻译不生效」三轮返工。**这一类故障的症状是「字典齐全但界面全英」，因此不在本页
+> (1)~(7) 的字典/清单视线内**——它是独立一因，按下面 5 条判据单独立案。
+
+### 为什么它是独立一因
+
+本页原本的七个面全部在保证「语料齐、清单齐、门禁齐」。但插件侧有一条**运行时**通路决定
+「这次渲染到底用哪一版语料」，它不参与任何静态检查：
+
+```
+render() → 判定当前语言 → 选字典 → 产出文本
+              ↑
+        这一格出错 = 语料全对、界面全英
+```
+
+### 5 条判据（每条都是一个独立的翻车点）
+
+| # | 判据 | 翻车形态 | 处方 |
+|---|---|---|---|
+| 1 | **语言是渲染时事实，不是模块加载时快照** | 宿主在 `LocaleRuntime.bootstrap` 里才写 `<html lang>`，且是**条件写入**；客户端插件模块在那之前就求值完 → 顶层快照读到空串，永久锁死 `en` | `lang()` 做成**每次渲染重跑**的函数（或一个只在 render 前刷新的可变量），绝不在模块顶层算一次存起来 |
+| 2 | **候选链要有多层，且空值跳过不终止** | 只读 `document.documentElement.lang`：宿主没写就恒为 `''` → 直接回 `en` | `documentElement.lang` → `navigator.languages`（逐个） → `navigator.language` → `en`；**空 tag `continue` 而不是 `return`**——缺失的只是这一层证据，不是「语言是空字符串」 |
+| 3 | **按语言前缀归并，不按区域精确匹配** | `zh-CN` / `zh-Hant` / `pt-BR` 匹配不到 `zh` / `pt` 白名单 → 回落 en | `low.indexOf(lang) === 0` 的**前缀归并**；白名单装的是语言，不是区域 |
+| 4 | **`navigator.language` 只能是兜底，不能当主证据** | 它反映 OS / Chromium 语言，与 GUI 里选的语言可以不一致（中文 GUI + en-US 系统） | 顺序上排在 `<html lang>` 之后；用它只是为了避免「没证据时全英」 |
+| 5 | **缺失必须回落而不是渲染空白** | 表里没 key 就渲染空串 → 用户看到空控件，以为设置卡坏了 | 卡片自产文案走自己的表，**字段说明回落宿主 schema 的英文原文**；宁可英文，也不要空白 |
+
+### 证据锚点（Electron 宿主 app.asar，2026-12-08 实测）
+
+```
+documentElement.lang !== language) document.documentElement.lang = language
+documentElement.lang || `en`).split(`-`)[0]?.toLowerCase() ?? `en`
+```
+
+- 第一行 = **条件写入**：宿主只有在语言真的变化时才写，且发生在 `bootstrap`。
+- 第二行 = **宿主自己也是「DOM lang → 前缀归并 → en」**：插件照抄这个判据即可，
+  但必须把「读」放在渲染时（宿主读的时刻在 bootstrap 之后，插件模块求值在之前）。
+- 结论：**不能靠「设置后刷新页面」或「重启宿主」绕过**——重启后模块求值仍在 bootstrap 之前，
+  症状一模一样。
+
+### 回归断言（必须能破坏自证）
+
+单测里 `document.documentElement.lang` 默认是空的，所以**旧实现与修复实现在普通用例里表现一致**
+——这正是该缺陷连续躲过三轮测试的原因。必须有下面这条：
+
+```js
+// 1) 模块求值完之后，<html lang> 从 '' 变成 'zh-CN'
+// 2) 再渲染一次 → 卡片必须变中文，而不是停在 en
+revertedFix → 该断言必须变红；恢复修复 → 必须变绿
+```
+
+> 实案出处：`mine-dsh-plugins/wpm-levels/test/client-runtime.mjs` 的 late-locale 用例 +
+> `client-surface.mjs` 的「语言判定不在模块顶层」静态断言。
+
+---
+
 ## TARGET LANGUAGES (10)
 `zh`, `en` (base) + `ja`, `ko`, `fr`, `de`, `it`, `ru`, `es`, `pt`。
 （其中 `it`/`ko` = 生态外·保留待治理，见上推论②；`pt` = 2026-11-18 新入。）

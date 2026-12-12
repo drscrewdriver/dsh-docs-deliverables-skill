@@ -437,7 +437,7 @@ const SURFACES = [
     outputs: [
       { repo: 'skill', path: 'skills/dsh-plugin-dev/SKILL.md', why: '§2 设置面速查表 / §3 铁律' },
       { repo: 'skill', path: 'skills/dsh-plugin-dev/references/settings-surface-wiring.md', why: '写路径与 describe 语义' },
-      { repo: 'skill', path: 'skills/dsh-plugin-peer-adapt/references/three-generation-settings-waist.md', why: '三代 waist' },
+      { repo: 'skill', path: 'skills/dsh-plugin-dev/references/three-generation-settings-waist.md', why: '三代 waist' },
     ],
     severity: 'break',
   },
@@ -473,18 +473,20 @@ const SURFACES = [
       SHIPPED_LOCALE_IDS: (/SHIPPED_LOCALE_IDS\s*=\s*\[([^\]]*)\]/.exec(m.get('scripts/shipped-locales.ts') ?? '') ?? [, '?'])[1].replace(/\s/g, ''),
     }),
     outputs: [
-      { repo: 'skill', path: 'skills/dsh-plugin-dev/SKILL.md', why: '§5 10 语清单 + 宿主事实（发 8 语 / 可切 2 语）' },
-      { repo: 'skill', path: 'skills/dsh-plugin-dev/references/locale-rollout-9-lang.md', why: '宿主事实段 + package-meta 行号' },
-      { repo: 'docs', path: 'plugin-framework/i18n-multilingual-guide.md', why: '§9 实测补充' },
+      { repo: 'skill', path: 'skills/dsh-plugin-dev/SKILL.md', why: '§5 10 语清单 + 宿主事实（发 8 语 / 可切 2 语）+ 泛语言适配（渲染时判定）' },
+      { repo: 'skill', path: 'skills/dsh-plugin-dev/references/locale-rollout-9-lang.md', why: '§0 泛语言适配（运行时语言判定通道）+ 宿主事实段 + package-meta 行号' },
+      { repo: 'docs', path: 'plugin-framework/i18n-multilingual-guide.md', why: '§9 实测补充 + §10 泛语言适配' },
     ],
     severity: 'note',
   },
   {
     id: 'primitives',
     title: '客户端 primitives 导出面',
-    paths: ['packages/client/ui-primitives/src/index.ts'],
+    // ⚠ 路径换代（0.2.3-alpha.3）：包根 src/index.ts 已删，值导出迁 src/client/index.ts。
+    // 只监视新路径——旧路径在 ≥alpha.3 上恒缺失，留着会每轮误报「迁址或删除」（假阳性闸比没有闸更坏）。
+    paths: ['packages/client/ui-primitives/src/client/index.ts'],
     extract: (m) => {
-      const text = m.get('packages/client/ui-primitives/src/index.ts') ?? ''
+      const text = m.get('packages/client/ui-primitives/src/client/index.ts') ?? ''
       const names = new Set()
       for (const hit of text.matchAll(/^export (?:type )?\{([^}]+)\}/gm)) {
         for (const raw of hit[1].split(',')) {

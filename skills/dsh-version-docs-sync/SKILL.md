@@ -1,8 +1,8 @@
 ---
 name: dsh-version-docs-sync
-contentVersion: "0.1.0"
-contentUpdated: "2026-11-27"
-contentNote: "首版：一条命令对接 cwd 内 harness git 仓 + 三输出面，出「哪些文档/skill 要改」的更新计划；首轮即抓出人工复核漏掉的 ctx.root 符号化、primitives rankByName 移除、slot +17/−2"
+contentVersion: "0.1.3"
+contentUpdated: "2026-12-12"
+contentNote: "2026-12-12：修掉一处长期假处方——`settings` 面的 outputs 把 `three-generation-settings-waist.md` 登记在 `dsh-plugin-peer-adapt/references/` 下，但该文件只在 `dsh-plugin-dev/references/`（`git log --all` 追过：从来如此）。同步工具因此每轮给出一条「改一个不存在的文件」。修路径 + 在 `scripts/verify-layout.mjs` 加 D5 闸（sync.mjs 的每个 outputs 路径必须真实存在，已做负向自测）。｜2026-12-11：第三轮 0.2.3-alpha.4→0.3.0-alpha.1 之后补两条纪律——①§6 新增「闸门 blob 没变 ≠ peer 不用动」（`<0.3.0-0` 上界在跨 minor 后失效，是本工具「gate 零 diff」最危险的漏报形态）；②§2 基线示例与 tag 计数刷新到 47 tag / `dsh-v0.3.0-alpha.1`；outputs-registry 的「面变了先看哪」新增「命名空间改名」一行。｜2026-12-08：locale 面的 outputs 补「泛语言适配」子面——SKILL §0 渲染时判据 + i18n 指南 §10 成为 locale 变化时的第二站。｜首版：一条命令对接 cwd 内 harness git 仓 + 三输出面，出「哪些文档/skill 要改」的更新计划；首轮即抓出人工复核漏掉的 ctx.root 符号化、primitives rankByName 移除、slot +17/−2"
 description: DSH 上游发版后「文档/技能同步」的唯一入口——一条命令自动对接当前工作目录里的 deepseek-harness git 仓，识别已登记基线与最新 tag 之间的缺口，逐面比对该区间的宿主变化，产出「哪份文档、哪个 skill 文件的哪一段需要改」的更新计划。凡用户提到「DSH 发新版了要不要更新文档」「对齐一下 0.2.x 的改动」「知识库跟上上游」「skill 该更新吗」「版本落差」「同步知识库」，或刚拉完新的 dsh tag / 刚看到 npm 新版本时用。纯核对「某条说法对不对」→ dsh-plugin-verify；发插件版本 → dsh-plugin-release；跨线装不上 → dsh-plugin-peer-adapt。
 ---
 
@@ -35,11 +35,11 @@ node <本技能目录>/scripts/sync.mjs
 
 | 项 | 判据 | 本工作区的实际值 |
 |---|---|---|
-| harness git 仓 | 有 `.git` 且 `package.json` 的 `name` 含 `dsh-root`（或含 `packages/boot/app-boot/src/plugin-compatibility.ts`）；优先级 **非 shallow > tag 多 > 路径短** | `deepseek-harness`（完整克隆，44 tag）；shallow 仓会被自动排后 |
+| harness git 仓 | 有 `.git` 且 `package.json` 的 `name` 含 `dsh-root`（或含 `packages/boot/app-boot/src/plugin-compatibility.ts`）；优先级 **非 shallow > tag 多 > 路径短** | `deepseek-harness`（完整克隆，47 tag）；shallow 仓会被自动排后 |
 | 技能侧输出 | 目录名 `dsh-docs-deliverables-skill`，备份/扫描副本（`backup`/`_bak`/`review-scan`/`副本`…）排最后 | `mine-dsh-plugins/dsh-docs-deliverables-skill` |
 | 数据层输出 | 目录名 `dsh-docs-deliverables`（`source-analysis/v*` 即「已登记版本事实」） | `mine-dsh-plugins/dsh-docs-deliverables` |
 | 已部署副本 | `~/.agents/skills`（存在才算） | 存在 |
-| **基线** | 输出侧 `source-analysis/v*` 目录 ∩ git 里真实存在的 tag → 取**最高**者 | `dsh-v0.2.3-alpha.2` |
+| **基线** | 输出侧 `source-analysis/v*` 目录 ∩ git 里真实存在的 tag → 取**最高**者 | `dsh-v0.3.0-alpha.1` |
 | **目标** | 仓内 `dsh-v*` tag 按 semver 最高的（或 `--target`） | 同上 |
 
 > 基线从**输出侧**读，不从参数猜——这是「输出已跟上没有」的唯一事实来源。两者相等即表示**没有缺口**（计划会直说「无需改动」）。
@@ -60,7 +60,7 @@ node <本技能目录>/scripts/sync.mjs
 1. 起初工作区的 git 仓是一个 **shallow 浅克隆**（29 个 tag，且完全没有 0.2.0 线）。
 2. 用它对 `deepseek-harness` 目录做核对，结论是「命中最多 3/9」「3 个文件在本仓历史里都不存在」
    → 据此判定「这是伪基线，不知道是哪一版」。
-3. 换成 **完整克隆**（44 tag、非 shallow）再核对：**9/9 命中 `dsh-v0.2.0-rc.2`** ——
+3. 换成 **完整克隆**（47 tag、非 shallow）再核对：**9/9 命中 `dsh-v0.2.0-rc.2`** ——
    它是一份干净的 0.2.0-rc.2 导出（裁掉 `docs/`、`apps/`、`.agents/`，含 `lib/` 构建产物）。
    **初判完全错**，错因就是浅克隆缺 object：找不到 tag、找不到 blob，全是假阴性。
 
@@ -71,7 +71,7 @@ node <本技能目录>/scripts/sync.mjs
 
 计划 ① 表里若出现「⚠ shallow 浅克隆」，就说明该仓不适合回答「某内容是否存在于上游」。
 
-## 3. 计划怎么读## 3. 计划怎么读
+## 3. 计划怎么读
 
 计划六段：
 
@@ -106,7 +106,7 @@ node <本技能目录>/scripts/sync.mjs
 | `settings` | `settings/settings/src/index.ts` | blob + `ctx.root` 用法（legacy vs 符号） | 设置面 API、`ctx.root` 断裂 |
 | `plugin-manager-dom` | `PluginManagerPage.tsx/.css` | `data-plugin-config` 行号 | CSS `order` 调顺序手法 |
 | `locale` | `locale-settings.ts` + `scripts/shipped-locales.ts` + `package-meta.ts` | `LOCALE_IDS` / `SHIPPED_LOCALE_IDS` | 「可切 2 语」vs「实发 8 语」 |
-| `primitives` | `ui-primitives/src/index.ts` | 导出名集合 | 删导出 = 渲染期崩 |
+| `primitives` | `ui-primitives/src/client/index.ts`（**α.3 起**；旧包根 `src/index.ts` 已删，别再监视它） | 导出名集合 | 删导出 = 渲染期崩 |
 | `cordis-root` | `vendor/cordis/src/context.ts` | `ctx.root` 形态（property / symbol） | 读 `ctx.root` 的插件静默 undefined |
 | `engines` | 根 `package.json` | `engines.node` | 部署/CI 钉版 |
 | `layout` | `packages/**/package.json` 清单 | 包增删迁址 | import 内部包路径 |
@@ -133,10 +133,12 @@ node <本技能目录>/scripts/sync.mjs
 
 ## 6. 纪律（每轮都成立）
 
-- **删除边界看真文件，不看官方指南目录名**。指南目录 = *变更所属版本*，落地常在下一车：`useAnchoredPosition` 删于 `0.2.2-rc.2` 而指南挂 `v0.2.2-alpha.2/`；Node 地板在 `0.2.3-alpha.1` 而指南挂 `alpha.2`。照目录名抄 peer 上下界必错。
+- **删除边界看真文件，不看官方指南目录名**。指南目录 = *变更所属版本*，落地常在下一车：`useAnchoredPosition` 删于 `0.2.2-rc.2` 而指南挂 `v0.2.2-alpha.2/`；Node 地板在 `0.2.3-alpha.1` 而指南挂 `alpha.2`；`0.3.0-alpha.1` 的 22 篇全挂 `v0.2.3-alpha.4/`。照目录名抄 peer 上下界必错。
 - **α 车同样改变 runtime 字符串**：枚举式 `engines.dsh` 每个 tag 都要跟（alpha 也不例外）；caret / 有界区间免动。
+- **⚠ 闸门 blob 没变 ≠ peer 不用动**（0.3.0-alpha.1 的反例）：本工具报 `gate` 零 diff 时只说明**判定逻辑**没换，不说明**判定输入的版本号**没跨线。`>=0.1.0-rc.8 <0.3.0-0` 这条此前推荐的上界在 `0.3.0-alpha.1` 上**直接拒载**。跨 minor 时手动核一次上界（抬到下一个 `-0`），别让「零 diff」把这条掩掉。
 - **未复跑项照实记 PENDING**，不编数（14 键探针串至今口径未归档，就别写"实测一致"）。
 - **行号是消耗品**：本文档库的锚点行号（`file:line`）跨版本必然漂，靠 `blob-only` 档提示刷新；能写符号名就别写行号。
+- **计划里的路径本身也要验**（2026-12-12 教训）：`outputs` 表把 `three-generation-settings-waist.md` 长期登记在 `dsh-plugin-peer-adapt/references/` 下，而它只在 `dsh-plugin-dev/references/`——工具每轮都忠实地让你去改一个**不存在的文件**，人照着改还以为改完了。现在 `scripts/verify-layout.mjs` 有 **D5 闸**逐条 `existsSync` 校验 `sync.mjs` 的每个 `outputs` 路径（跨两仓），文件搬家漏改会直接红。加新面/搬文件后先跑它，别信计划文本。
 
 ## 7. 能做什么 / 做不到什么（说清边界）
 

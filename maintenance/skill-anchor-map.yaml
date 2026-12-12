@@ -2,7 +2,7 @@
 # 结构: claim_id → source(原文档§位置) → evidence(file:line@宿主版本 | 复现命令) → status
 # status: VERIFIED(源码命中) / FARM(farm 实测,静态源码不可复核) / PENDING(待核) / CONFLICT-ADJUDICATED(已裁决) / UNVERIFIED(保留不收录正文)
 # 复核纪律: 宿主每升 rc 后逐条重跑 evidence;未命中→对应 skill 段落加「⚠ 待重新核实 <date>」
-# 基准: MAIN=<ws>/deepseek-harness（**完整克隆，44 个 dsh-v* tag，非 shallow**，2026-11-27 ghfast 拉取；探针 git show|rev-parse|ls-tree <tag>）/ AUX=.harness-017rc2-wt(0.1.7-rc.2) / OLD=<ws>/deepseek-harness@dsh-v0.1.5-rc.2（同仓 tag；旧独立仓 dsh-repo 已于 2026-11-27 删除，本地分支存为 bundle）
+# 基准: MAIN=<ws>/deepseek-harness（**完整克隆，47 个 dsh-v* tag，非 shallow**，2026-11-27 ghfast 拉取 + 2026-11-30 fetch alpha.3 + 2026-12-07 fetch alpha.4 + 2026-12-11 fetch 0.3.0-alpha.1；探针 git show|rev-parse|ls-tree <tag>）/ AUX=.harness-017rc2-wt(0.1.7-rc.2) / OLD=<ws>/deepseek-harness@dsh-v0.1.5-rc.2（同仓 tag；旧独立仓 dsh-repo 已于 2026-11-27 删除，本地分支存为 bundle）
 # 建档: 2026-10-11 ｜ 0.2.1 线追加: 2026-10-17
 
 meta:
@@ -16,7 +16,7 @@ meta:
     #     → 「找不到该 tag / 找不到该 blob」全是浅克隆的假阴性。
     #   ③现状：已把 <ws>/deepseek-harness 换成 ghfast 拉取的**完整克隆**（44 tag、非 shallow），
     #     它同时充当「线下代码坐标」与「tag 间 diff 基线」；旧浅克隆 dsh-repo 已删除。
-    main: { path: "<ws>/deepseek-harness", version: 0.2.0-rc.2, git: true, role: "**完整克隆（46 个 dsh-v* tag，非 shallow）**，2026-11-27 ghfast 拉取 + 2026-11-30 fetch alpha.3 + 2026-12-07 fetch alpha.4；工作树 = 最新 tag 0.2.3-alpha.4。tag 间 diff、包清单、符号级探针一律用它（git show|rev-parse|ls-tree <tag>）。⚠ **0.2.3-alpha.3 断裂：`packages/client/ui-primitives/src/index.ts` 已不存在**（包根降为 stub `src/index.js`，真实导出迁 `src/client/index.ts`），本文件下列引用 `ui-primitives/src/index.ts` 的 evidence 行仅对 ≤alpha.2 成立，alpha.3 需改读 `/src/client/index.ts`" }
+    main: { path: "<ws>/deepseek-harness", version: 0.2.0-rc.2, git: true, role: "**完整克隆（47 个 dsh-v* tag，非 shallow）**，2026-11-27 ghfast 拉取 + 2026-11-30 fetch alpha.3 + 2026-12-07 fetch alpha.4 + 2026-12-11 fetch 0.3.0-alpha.1；工作树 = 最新 tag 0.3.0-alpha.1。tag 间 diff、包清单、符号级探针一律用它（git show|rev-parse|ls-tree <tag>）。⚠ **0.2.3-alpha.3 断裂：`packages/client/ui-primitives/src/index.ts` 已不存在**（包根降为 stub `src/index.js`，真实导出迁 `src/client/index.ts`）；⚠ **0.3.0-alpha.1 断裂：`ctx.environments`/`toolEnvironments`/`environmentOption` 与 `ctx.sessionActivities` 全树零命中**（改 `ctx.execHosts`/`toolExecHosts`/`execHostOption` 与 `ctx.sessionPanelActivities`），本文件下列旧缝名引用仅对 ≤0.2.3-alpha.4 成立" }
     aux:  { path: "<ws>/.harness-017rc2-wt", version: 0.1.7-rc.2, git: true }
     old:  { path: "<ws>/deepseek-harness", tag: dsh-v0.1.5-rc.2, git: true, role: "同 MAIN 仓的 tag（原独立旧仓 dsh-repo 已删除，其本地分支归档为 dsh-docs-deliverables/_archive-dsh-repo-local/*.bundle）" }
     snapshot-study-docs: { path: "<ws>/dsh-study-docs/deepseek-harness", version: 0.1.0-rc.5, git: false, role: 引用坐标不作判据 }
@@ -266,6 +266,16 @@ claims:
     status: VERIFIED   # 2026-11-27 行号刷新（旧锚 :104-112,151 已漂移）
     feeds: [plugin-dev SKILL §5, locale-rollout-9-lang.md 宿主事实段]
 
+  locale-runtime-html-lang-timing:
+    source: locale-rollout-9-lang.md §0 泛语言适配（FARM 实测 + 宿主二进制取证）
+    evidence:
+      - "FARM: grep -a \"documentElement.lang\" <electron-resources>/app.asar  # 命中条件写入 if (documentElement.lang !== language) document.documentElement.lang = language（Electron 宿主 2026-12-08 实测）"
+      - "FARM: 同上  # 宿主读取方 (documentElement.lang || 'en').split('-')[0]?.toLowerCase() ?? 'en' —— 证明宿主也是「DOM lang → 主语言 → en」"
+      - "FARM: mine-dsh-plugins/wpm-levels/test/client-runtime.mjs late-locale 用例  # 模块求值后设置 <html lang>=zh-CN 仍须变中文；回退修复必红（破坏自证已跑）"
+      - "FARM: mine-dsh-plugins/wpm-levels/test/client-surface.mjs  # 静态断言：语言判定不在模块顶层"
+    status: FARM   # 2026-12-08；宿主源码树不可静态复现（asar 二进制取证 + 插件侧破坏自证）
+    feeds: [plugin-dev SKILL §5 泛语言适配条, plugin-dev SKILL §7 顶层快照禁则, locale-rollout-9-lang.md §0, plugin-framework/i18n-multilingual-guide.md §10]
+
   cordis-root-symbolized-023:
     source: peer-adapt VD-022-023-07（dsh-version-docs-sync 首跑抓出的人工漏项）
     evidence:
@@ -404,3 +414,97 @@ claims:
       - "MAIN: packages/bundle/base/cordis.patch.yml  # fs-observation-policy disabled: true（默认关）"
     status: VERIFIED (计数) / PENDING (方向解读属推断，非官方声明)
     feeds: [alpha1-to-alpha2-and-direction §三, peer-adapt SKILL 纪律]
+
+  exec-host-rename-030a1:
+    source: 官方指南 docs/upgrade-guide/v0.2.3-alpha.4/exec-host-rename（宿主 tag dsh-v0.3.0-alpha.1）；peer-adapt VD-023-030-01；source-analysis/v0.3.0-alpha.1 §1
+    evidence:
+      - "MAIN: git grep -rn 'ENVIRONMENT_UNSUPPORTED|EnvironmentUnsupportedError' dsh-v0.3.0-alpha.1 -- packages  # 空（旧名整体消失，不是改描述）"
+      - "MAIN: git grep -rn 'ctx\\.environments|ctx\\.toolEnvironments|ctx\\.environmentOption' dsh-v0.3.0-alpha.1 -- packages  # 空"
+      - "MAIN: git show dsh-v0.3.0-alpha.1:packages/experimental/exec-host/package.json | grep '\"name\"'  # @deepseek-ai/dsh-exec-host（旧 environment 包目录不存在）"
+      - "MAIN: git grep -n \"super(ctx, 'execHosts')\" dsh-v0.3.0-alpha.1 -- packages/experimental/exec-host/src  # index.ts:244（接口声明 :198）"
+      - "MAIN: git grep -n \"super(ctx, 'toolExecHosts')\" dsh-v0.3.0-alpha.1 -- packages/experimental/tool-exec-host/src  # service.ts:81"
+      - "MAIN: git grep -n 'HostUnsupportedError' dsh-v0.3.0-alpha.1 -- packages/core/tools/src/contracts.ts  # :221（HostUnavailableError 同族）"
+      - "MAIN: git grep -n 'setHosts(' dsh-v0.3.0-alpha.1 -- packages/core/tools/src/index.ts  # :512"
+      - "MAIN: git grep -n 'host?:' dsh-v0.3.0-alpha.1 -- packages/core/tools/src/contracts.ts  # :122 ToolHostMode / :329 ToolHostTarget"
+      - "MAIN: git show dsh-v0.3.0-alpha.1:docs/persistence-catalog.md | grep -A20 '^#### `workspace-root/change`'  # 新增 host?: { id, cwd }；data.environment→data.host"
+      - "MAIN: git show dsh-v0.3.0-alpha.1:packages/session/working-directory/src/index.ts | grep -n 'workingDirectoryHost'  # :137"
+    status: VERIFIED   # 2026-12-11 完整克隆实测；跨版本 SSH daemon 共存路径的运行态 PENDING
+    feeds: [peer-adapt VD-023-030-01, VD-023-030-09, host-matrix dsh-0.3.0-alpha.1, source-analysis/v0.3.0-alpha.1, plugin-framework/v0.3.0-migration §二, compatibility-guide §三十]
+
+  session-state-map-to-sessiondata-030a1:
+    source: 官方指南 docs/upgrade-guide/v0.2.3-alpha.4/session-state-map（宿主 tag dsh-v0.3.0-alpha.1）；peer-adapt VD-023-030-02/-03/-04；source-analysis/v0.3.0-alpha.1 §3/§4
+    evidence:
+      - "MAIN: git grep -rn 'evaluateState' dsh-v0.3.0-alpha.1 -- packages  # 空（方法已删）"
+      - "MAIN: git grep -rn 'restoreFloor|viewCheckpoint|cachedSnapshot' dsh-v0.3.0-alpha.1 -- packages/session/session-projection/src  # 空（checkpoint 六方法删）"
+      - "MAIN: git grep -rn 'cachedPredecessorTitle' dsh-v0.3.0-alpha.1 -- packages  # 空"
+      - "MAIN: git grep -n 'register<K extends string' dsh-v0.3.0-alpha.1 -- packages/core/session-data/src/data.ts  # :412（返回 effect disposer，可 await 得 SessionStateHandle）"
+      - "MAIN: git grep -n 'SESSION_STATE_UNREGISTERED' dsh-v0.3.0-alpha.1 -- packages/core/session-data/src/data.ts  # :271"
+      - "MAIN: git grep -n 'state = this.ctx.sessionData.register(definition)' dsh-v0.3.0-alpha.1 -- packages/session/session-projection/src/index.ts  # :451（registry inject sessionData）"
+      - "MAIN: git grep -n 'getProjections(subject' dsh-v0.3.0-alpha.1 -- packages/session/session-projection/src/index.ts  # :561（snapshot/snapshotData deprecated 转发 :586/:597）"
+      - "MAIN: git grep -n 'getStatesFromCache' dsh-v0.3.0-alpha.1 -- packages/core/session-data/src/data.ts  # :508"
+    status: VERIFIED   # 2026-12-11 完整克隆实测；运行态（register await 时机 / SESSION_STATE_UNREGISTERED 触发边界）PENDING
+    feeds: [peer-adapt VD-023-030-02, VD-023-030-03, VD-023-030-04, VD-023-030-13, host-internals anchors 0.3.0-alpha.1 段, source-analysis/v0.3.0-alpha.1 §3/§4]
+
+  agent-creation-registry-030a1:
+    source: 官方指南 docs/upgrade-guide/v0.2.3-alpha.4/{agent-creation-registry,declarative-agent-config}（宿主 tag dsh-v0.3.0-alpha.1）；peer-adapt VD-023-030-05；source-analysis/v0.3.0-alpha.1 §2
+    evidence:
+      - "MAIN: git grep -n 'private async createAgent' dsh-v0.3.0-alpha.1 -- packages/core/agent-loop/src/index.ts  # :472（工厂注册 :192）"
+      - "MAIN: git grep -n \"super(ctx, 'agents')\" dsh-v0.3.0-alpha.1 -- packages/core/agent/src/index.ts  # :304"
+      - "MAIN: git grep -rn 'CONFIGURED_AGENT_IDENTITIES_KEY' dsh-v0.3.0-alpha.1 -- packages  # 空（launcher 身份机制删除）"
+      - "MAIN: git grep -rn 'agent-loop/config-start-failed' dsh-v0.3.0-alpha.1 -- packages  # 空（事件删除）"
+      - "MAIN: git grep -rn 'prepareContinuable' dsh-v0.3.0-alpha.1 -- packages  # 空（子代理 provider 改 continuable: true）"
+    status: VERIFIED   # 2026-12-11 完整克隆实测；`agents:` 残留导致配置校验失败的运行态 PENDING（按官方指南口径记录）
+    feeds: [peer-adapt VD-023-030-05, VD-023-030-06, plugin-dev SKILL §7 禁则, source-analysis/v0.3.0-alpha.1 §2/§5]
+
+  session-panel-activities-rename-030a1:
+    source: 官方指南 docs/upgrade-guide/v0.2.3-alpha.4/session-panel-activities-api（宿主 tag dsh-v0.3.0-alpha.1）；peer-adapt VD-023-030-07/-08；source-analysis/v0.3.0-alpha.1 §7/§8
+    evidence:
+      - "MAIN: git grep -rn 'sessionActivities' dsh-v0.3.0-alpha.1 -- packages  # 空（服务改名，旧名整体消失）"
+      - "MAIN: git grep -n 'sessionPanelActivities: SessionPanelActivities' dsh-v0.3.0-alpha.1 -- packages/client/ui-session-panel/src/client/index.ts  # :53"
+      - "MAIN: git show dsh-v0.3.0-alpha.1:packages/client/ui-session-panel/src/client/activities.ts | grep -n 'SessionPanelActivityItemStatus'  # 七值闭集（running/attention/waiting/done/failed/canceled/inactive）；:350 重复 id 抛错"
+      - "MAIN: git diff dsh-v0.2.3-alpha.4 dsh-v0.3.0-alpha.1 -- packages/extensions/cordis-client-runner/src/client/slot-catalog.ts | grep -cE '^\\+.*key:'  # +5（selection-actions / activity.item.{content,details,status} / devtools.bottom.tab）"
+      - "MAIN: git show dsh-v0.3.0-alpha.1:packages/extensions/cordis-client-runner/src/client/slot-catalog.ts | grep -cE \"key: '\"  # 149（alpha.4 为 144）"
+    status: VERIFIED   # 2026-12-11 完整克隆实测；三包删除的 17 个内部 prop 类型按官方指南口径记录（未逐个 import 实测）
+    feeds: [peer-adapt VD-023-030-07, VD-023-030-08, plugin-dev SKILL §2/§7, family-tab-contract §8, settings-surface-wiring §10, host-internals anchors 0.3.0-alpha.1 段]
+
+  peer-upper-bound-crosses-030:
+    source: peer-adapt VD-023-030-15；compatibility-guide §三十末行；本台账核心定论第 8 条
+    evidence:
+      - "MAIN: git rev-parse dsh-v0.2.3-alpha.4:packages/boot/app-boot/src/plugin-compatibility.ts dsh-v0.3.0-alpha.1:packages/boot/app-boot/src/plugin-compatibility.ts  # 均 2e4ca5736a77（第 12 个连续同 blob tag，判定逻辑零动作）"
+      - "semver: 0.3.0-alpha.1 满足 <0.3.0-0 → false（prerelease 0.3.0-alpha.1 不小于 0.3.0-0）→ 该上界在 0.3.0-alpha.1 宿主上拒载"
+      - "npm: npm view @deepseek-ai/dsh dist-tags --registry=https://registry.npmjs.org --json  # alpha=0.3.0-alpha.1；latest=next=0.2.2-rc.5"
+      - "MAIN: git show dsh-v0.3.0-alpha.1:package.json | grep -A2 '\"engines\"'  # node: ^24.22.3 || >=26.13.1（未变）"
+    status: VERIFIED   # 2026-12-11 实测；这是「闸门 blob 未变 ⇒ peer 不用动」推断的反例
+    feeds: [peer-adapt VD-023-030-15, plugin-dev SKILL §7 禁则, compatibility-guide §三十, host-matrix dsh-0.3.0-alpha.1 gate 列]
+
+  persistence-sha-refresh-030a1:
+    source: docs/persistence-catalog.md diff（dsh-v0.2.3-alpha.4 → dsh-v0.3.0-alpha.1）；peer-adapt VD-023-030-12；source-analysis/v0.3.0-alpha.1 §11
+    evidence:
+      - "MAIN: git diff --numstat dsh-v0.2.3-alpha.4 dsh-v0.3.0-alpha.1 -- docs/persistence-catalog.md  # 250 147"
+      - "MAIN: 逐 tag 抽 SHA 表行做集合 diff  # event 名集合未变（65 个），7 个 digest 换值：SessionHeader / JsonlHeaderLine / user/message / developer/message / agent/inbox/spliced / session/title-llm-request / workspace-root/change"
+      - "MAIN: git grep -n 'SessionOrigin =' dsh-v0.3.0-alpha.1 -- packages/core/session/src/types.ts  # 'subagent' | 'side' | 'rewind'（alpha.4 为 2 变体）"
+      - "MAIN: git show dsh-v0.3.0-alpha.1:docs/persistence-catalog.md | grep -A3 'Attribution-only additions'  # user/message 新增 latest-reminder（新包 context/latest-reminder）"
+      - "MAIN: git grep -h 'SESSION_FORMAT_VERSION =' dsh-v0.3.0-alpha.1 -- packages  # 4（框架未换代；另新增 SQLITE_SESSION_FORMAT_VERSION = 4）"
+    status: VERIFIED   # 2026-12-11 完整克隆实测；SHA 集合 diff 为表行口径（7 换值 / 0 增删）
+    feeds: [peer-adapt VD-023-030-12, host-internals anchors 0.3.0-alpha.1 段, source-analysis/v0.3.0-alpha.1 §11, compatibility-guide §三十]
+
+  external-deps-and-protocol-030a1:
+    source: 官方指南 docs/upgrade-guide/v0.2.3-alpha.4/{pi-ai-1-9-model-catalog,ptc-bootstrap-protocol,app-cast-frame-rate,cua-macos-window-watches,cua-windows-user-active,exec-host-ssh-bootstrap-settings,exec-host-ssh-node-runtime}；peer-adapt VD-023-030-11；source-analysis/v0.3.0-alpha.1 §11
+    evidence:
+      - "MAIN: git grep -n 'pi-ai@' dsh-v0.3.0-alpha.1 -- pnpm-workspace.yaml  # 1.9.0（alpha.4 为 1.8.0；patch 同步改名）"
+      - "MAIN: git grep -n 'PROGRAM_PROTOCOL_VERSION' dsh-v0.3.0-alpha.1 -- packages/ptc-runtime/ptc-runtime-node/src/protocol.ts  # :6 = 6（alpha.4 为 5）"
+      - "MAIN: git grep -rhoE \"'(EXEC_HOST|EXEC_HOST_SSH)_[A-Z_]+'\" dsh-v0.3.0-alpha.1 -- packages/experimental/exec-host/src packages/experimental/exec-host-ssh/src | sort -u | wc -l  # 18 个码"
+      - "MAIN: 官方指南 v0.2.3-alpha.4/{app-cast-frame-rate,cua-macos-window-watches,cua-windows-user-active,exec-host-ssh-bootstrap-settings,exec-host-ssh-node-runtime}  # frameRate 30→15、recentActivityWindowMs 60000→30000 watch、Windows CUA 三码、SSH ripgrep 设置下沉 bootstrap、SSH 默认托管 Node"
+    status: VERIFIED (源码级：pi-ai 版本 / PTC 协议 / 错误码计数) / PENDING (模型目录 22 删 55 增、CUA 三码与帧率属官方指南口径，本库未装两版 pi-ai 重跑、未实机复现)
+    feeds: [peer-adapt VD-023-030-11, VD-023-030-14, source-analysis/v0.3.0-alpha.1 §11/§13, compatibility-guide §三十]
+
+  guides-land-in-alpha1-not-guide-dir-030a1:
+    source: 官方指南目录 vs tag 落地（第四例）；source-analysis/v0.3.0-alpha.1 §13.1
+    evidence:
+      - "MAIN: git ls-tree -d --name-only dsh-v0.3.0-alpha.1 docs/upgrade-guide/v0.2.3-alpha.4/ | wc -l  # 22（目录名 alpha.4）"
+      - "MAIN: git ls-tree -r --name-only dsh-v0.2.3-alpha.4 -- docs/upgrade-guide | grep -c '/guide\\.md$'  # 255（本车前）"
+      - "MAIN: git ls-tree -r --name-only dsh-v0.3.0-alpha.1 -- docs/upgrade-guide | grep -c '/guide\\.md$'  # 277（+22）"
+      - "MAIN: git diff --diff-filter=A --name-only dsh-v0.2.3-alpha.4 dsh-v0.3.0-alpha.1 -- docs/upgrade-guide | grep 'guide\\.md$'  # 22 篇全部落在 v0.2.3-alpha.4/ 目录，行为落地在 0.3.0-alpha.1"
+      - "MAIN: git diff --diff-filter=D --name-only dsh-v0.2.3-alpha.4 dsh-v0.3.0-alpha.1 -- docs/upgrade-guide  # 空（无删除）"
+    status: VERIFIED   # 2026-12-11 实测；本线第四例（前三例：0.2.2-alpha.2 / 0.2.3-alpha.1 / 0.2.3-alpha.3）
+    feeds: [source-analysis/v0.3.0-alpha.1 §13.1, plugin-framework/v0.3.0-migration 末段, peer-adapt host-matrix dsh-0.3.0-alpha.1 note]

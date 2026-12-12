@@ -1,4 +1,4 @@
-> 溯源｜本计划核心交付（定稿 2026-10-11；2026-10-17 增补 §7；2026-11-27 增补 §8/§9、§9 补遗卡、以及把 0.2.3-alpha.1 落地的 **56 篇官方指南**归并为 8 卡 → **68 卡**；2026-11-30 增补 0.2.3-alpha.3 客户端换代车 4 卡（VD-022-023-16~19）→ **72 卡**；2026-12-07 增补 0.2.3-alpha.4 Session 数据层拆包车 11 卡（VD-022-023-20~30，tag `da0d984253`）→ **83 卡**：VERIFIED 77 / FARM 2 / PENDING 4 / UNVERIFIED 0）。与旧文档冲突时以本台账+源码为准；farm 级结论自带共享格假满足警示。
+> 溯源｜本计划核心交付（定稿 2026-10-11；2026-10-17 增补 §7；2026-11-27 增补 §8/§9、§9 补遗卡、以及把 0.2.3-alpha.1 落地的 **56 篇官方指南**归并为 8 卡 → **68 卡**；2026-11-30 增补 0.2.3-alpha.3 客户端换代车 4 卡（VD-022-023-16~19）→ **72 卡**；2026-12-07 增补 0.2.3-alpha.4 Session 数据层拆包车 11 卡（VD-022-023-20~30，tag `da0d984253`）→ **83 卡**；2026-12-11 增补 0.3.0-alpha.1 执行宿主改名车 15 卡（VD-023-030-01~15，tag `741a7ae1a5`）→ **98 卡**：VERIFIED 92 / FARM 2 / PENDING 4 / UNVERIFIED 0）。与旧文档冲突时以本台账+源码为准；farm 级结论自带共享格假满足警示。
 
 # A. version-delta-ledger —— DSH 宿主跨线变化点台账（草案 v0.1）
 
@@ -1075,6 +1075,192 @@
 
 ---
 
+## §11 0.2.3-alpha.4 → 0.3.0-alpha.1（执行宿主改名车 + Session 状态层上移车；数据层见 `<ws>/mine-dsh-plugins/dsh-docs-deliverables/source-analysis/v0.3.0-alpha.1`）
+
+> 车次判据：tag `dsh-v0.3.0-alpha.1` = `741a7ae1a5`（2026-12-11T20:59:15+08:00），744 commits，3763 files changed（+156644/−34699），**跨 minor 开线**（0.2.3-alpha.4 → 0.3.0-alpha.1）。**闸门零 diff**（`plugin-compatibility.ts` blob 仍 `2e4ca5736a77`，第 12 个连续同 blob tag）、`SESSION_FORMAT_VERSION` 仍 4、根 `engines.node` 仍 `^24.22.3 || >=26.13.1`——**装载判据与运行时地板不动**，断裂集中在**命名空间归属**（四处搬家）。
+
+### VD-023-030-01 · 执行环境 → 执行宿主：`environment*` 全族改名 `exec-host*`（症状：`ctx.environments` 取到 undefined / 组合行 `environment-ssh` 装不上 / `ENVIRONMENT_*` 错误码不再出现）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | **0.3.0-alpha.1**：`environment` 这个词在本车被全面换成 `exec-host`，**旧名在目标树上零命中（不是别名，是删除）**。包：`@deepseek-ai/dsh-environment`→`dsh-exec-host`、`-local`/`-ssh`/`-ssh-config` 同名替换、`dsh-tool-environment`→`dsh-tool-exec-host`、`dsh-client-ui-environment`→`dsh-client-ui-exec-host`、`dsh-fs-env`→`dsh-fs-exec-host`（`ExecHostFiles`）。插件 id 对应改。缝：`ctx.environments`/`ctx.environmentOption`/`ctx.toolEnvironments` → `ctx.execHosts`/`ctx.execHostOption`/`ctx.toolExecHosts`。事件 `environments/change`→`exec-hosts/change`。错误码 `ENVIRONMENT_*`/`ENVIRONMENT_SSH_*` → `EXEC_HOST_*`/`EXEC_HOST_SSH_*`（实测 18 个）。错误类 `EnvironmentUnsupportedError`/`EnvironmentUnavailableError`（`ENVIRONMENT_UNSUPPORTED`/`ENVIRONMENT_UNAVAILABLE`）→ `HostUnsupportedError`/`HostUnavailableError`（`HOST_UNSUPPORTED`/`HOST_UNAVAILABLE`，`packages/core/tools/src/contracts.ts:221`）。工具契约 `ToolDefinition.environment`/`exec.environment` → `host`/`exec.host`（`ToolHostMode`/`ToolHostTarget`，`contracts.ts:122`/`:329`）。工具 API `ctx.tools.setEnvironments`→`ctx.tools.setHosts`（`packages/core/tools/src/index.ts:512`）。持久字段 `workspace-root/change` 的 `data.environment`→`data.host`。投影 `workingDirectoryEnvironment`/`toolEnvironment`→`workingDirectoryHost`/`toolExecHost`（`packages/session/working-directory/src/index.ts:137`）。SSH daemon `~/.cache/dsh/environment/daemon-1.js`→`~/.cache/dsh/daemon/daemon-1.js`，known_hosts→`$DSH_HOME/state/exec-host-ssh/known_hosts` |
+| 断裂面 | ①组合行/插件 id 仍写旧名 → 装载失败（包不存在）；②**profile `package.json` 的 `dsh.profile.bundles` 里还有 `@deepseek-ai/dsh-client-ui-environment`**——那是 bundle 行、不在 `cordis.yml` 里，`grep` 插件源码抓不到（官方迁移步骤第 1 条就是改它）；③`ctx.environments`/`toolEnvironments`/`environmentOption` 取到 **undefined**（静默降级或崩）；④按 `ENVIRONMENT_*` 码分支的代码全部落空；⑤`ToolDefinition.environment`/`exec.environment` 字段被忽略 → 工具跑到错误的宿主；⑥`workspace-root/change` 的 `data.environment` 读空（改读 `data.host`），且**旧 Session 的远程环境选择不迁移** |
+| 运行时症状 | 装载期 `Cannot find module '@deepseek-ai/dsh-environment-ssh'`；运行期 `ctx.execHosts` 有而 `ctx.environments` 恒 undefined；远程工具调用退回本地 |
+| 检测点代码 | `grep -rnE "'@deepseek-ai/dsh-(environment|tool-environment|fs-env|client-ui-environment)" src/ cordis*.yml`；`grep -rn 'dsh-client-ui-environment' package.json`（profile bundles）；`grep -rnE "ctx\.(environments|toolEnvironments|environmentOption)" src/`；`grep -rnE "ENVIRONMENT_(UNSUPPORTED\|UNAVAILABLE)\|Environment(Unsupported\|Unavailable)Error" src/`；`grep -rn "setEnvironments\|\.environment\b" src/ \| grep -i tool` |
+| 兜底处方 | 逐条按表改名；`ctx.inject(['execHosts'], …)` 取代 `['environments']`；工具契约字段改 `host`，`exec.host` 读目标宿主；错误分支改 `HOST_*`/`EXEC_HOST_*`；`data.host` 读持久字段（无 `host` = 本地宿主）；远程选择要在新宿主上**新建或重选 Session** |
+| 证据 | VERIFIED（源码级）：`git show dsh-v0.3.0-alpha.1:packages/experimental/exec-host/package.json`（`@deepseek-ai/dsh-exec-host`）；`git grep -n "super(ctx, 'execHosts')" … -- packages/experimental/exec-host/src`；`git grep -rn 'ENVIRONMENT_UNSUPPORTED' dsh-v0.3.0-alpha.1 -- packages` = 空；`docs/capability-seams.md` 缝名 diff = +6/−3；官方指南 `v0.2.3-alpha.4/exec-host-rename/`（**目录名 alpha.4，落地在 0.3.0-alpha.1**） |
+| 先例仓 | 任何配置远程执行环境的插件、任何按执行宿主分支的工具包装/拦截器、任何自带 `cordis.yml` 或 profile bundle 的插件包 |
+
+### VD-023-030-02 · Session State Map 迁入 `ctx.sessionData`：`evaluateState` 与投影 checkpoint 六方法全删（症状：`data.evaluateState is not a function` / `checkpoint is not a function` / `SESSION_STATE_UNREGISTERED`）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | **0.3.0-alpha.1**：`ctx.sessionData` 在 Event Log 之外**同时持有 State Map**。`register({ key, init, apply, stateVersion?, stateSchema? })`（`packages/core/session-data/src/data.ts:412`）返回该注册的 effect disposer，**也可 await 得 `SessionStateHandle`**（`stateOf`/`readerFor`/`dispose`）。服务在每个已提交事件上推进所有已注册 state，失败键 warn 一次（文案从 `projection "<key>"` 改 **`state "<key>" stopped at seq <n>`**）。`data.getState(key)` 返回 `{ value, meta, error? } \| undefined`；`getStates(keys?)` 返回 `{ asOfSeq, states, meta, error? }`。**删除**：`evaluateState`、`SessionProjectionRegistry` 的 `checkpoint`/`restore`/`restoreFloor`/`viewCheckpoint`/`hydrate`/deprecated `cachedSnapshot` 与类型 `ProjectionCheckpoint`/`ProjectionCheckpointRow`。registry 现 **inject `sessionData`、无提供者不激活**；`register(definition)` 在同一 effect 内把 state 注册到 `ctx.sessionData`（`packages/session/session-projection/src/index.ts:451`）。`getProjections(subject, keys?)` 是热读（`:561`），`snapshot`/`snapshotData` deprecated 转发。新码：`SESSION_STATE_UNREGISTERED`（`data.ts:271`）、`SESSION_STATE_INVALID_PERSISTED_FORM`、`SESSION_STATE_VERSION_CONFLICT` |
+| 断裂面 | ①调 `evaluateState` 或任一被删 checkpoint 方法的代码编译/运行双失败；②**组合没挂 `sessionData` 提供者 → registry 不激活**，所有投影读失效；③**Store 卸载后新建的 Session** 上 `toolHistory()` 抛 `SESSION_STATE_UNREGISTERED`，`requestHeader()`/`requestContext()` 返回 `undefined`；④`stateVersion` 与 `stateSchema` 必须成对给，否则同步抛 `SESSION_STATE_INVALID_PERSISTED_FORM`；⑤同键 `stateVersion` 与活代不同 → `SESSION_STATE_VERSION_CONFLICT` |
+| 运行时症状 | `TypeError: data.evaluateState is not a function`；`sessionProjections.checkpoint is not a function`；投影值恒 `undefined`（registry 未激活）；`SESSION_STATE_UNREGISTERED` |
+| 检测点代码 | `grep -rnE "evaluateState\|\.checkpoint\(\|restoreFloor\|viewCheckpoint\|\.hydrate\(\|cachedSnapshot" src/`；`grep -rn "session-data-persisted\|MemorySessionDataService" cordis*.yml src/`；`--dump-config \| grep session-data-persisted` |
+| 兜底处方 | `data.evaluateState(def)` → `await ctx.sessionData.register(def)` 一次，再 `handle.stateOf(session)` 或 `data.getState(def.key)?.value`；checkpoint 改 `session.readonlyView().getStates()` 并逐键编码 `{ ver: meta.stateVersion, seq: meta.seq, val }`（testkit 的 `checkpointRowsOf`/`restoreCheckpoint` 已实现）；`cache.cachedSnapshot` → `sessionProjections.getProjectionsFromCache`；`cache.hydratePrepared`/`registry.hydrate` → `getProjections`；`cache.coldSnapshot` → `ctx.sessionData.open(id,{mode:'read'})` + `getProjections(data)`；组合里**先挂 `sessionData` 提供者再挂 `dsh-session-projection`** |
+| 证据 | VERIFIED（源码级）：`git grep -rn 'evaluateState' dsh-v0.3.0-alpha.1 -- packages` = 空；`git grep -rn 'restoreFloor\|viewCheckpoint\|cachedSnapshot' … -- packages/session/session-projection/src` = 空；`git grep -n 'register<K extends string' … -- packages/core/session-data/src/data.ts` = `:412`；官方指南 `v0.2.3-alpha.4/session-state-map/` |
+| 先例仓 | 注册投影/状态的插件（plan-mode、working-directory、permission-presets 同族）、自建 cordis 组合与测试夹具、直接读 checkpoint 行的离线工具 |
+
+### VD-023-030-03 · 投影停摆单元不再抛 + 发布改按事件一帧（症状：投影 apply 抛错不再冒泡 / 监听器收到多余的帧 / 批量 append 只来一次回调）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | **0.3.0-alpha.1**：①**`apply` 抛错的单元不再逃逸**——该单元在 Session 上停在「它接受过的前缀」（state 与 watermark 不动、后续事件不再到达它），**其它单元继续驱动与发布**，drive 只 warn 一次；②`ProjectionSnapshot` 新增 `meta: Record<key, ProjectionStateMeta>`（`seq`/`stateVersion`/`registered`/`error`；未给选择时含 host-only 键）与 `error?: unknown`（`values` 里第一个停摆键抛出的值；host-only 键的停摆只在 `meta`）；③**发布语义三改**——「先读后驱动」不再抑制该事件的帧；`onChanged`/`onEventChanged` 的 `seq` 改为**值反映到的 watermark**，`session.append([a,b])` **一批只发一次**（最后成员 seq + 整批终值）；未比较过的 client-visible 单元在下一个驱动事件发一次当前视图。只影响帧计数与 `seq` 解释，snapshot/checkpoint/stop/缓存读不变 |
+| 断裂面 | ①`snapshot`/`snapshotData`/缓存读**不再因单元失败而抛**——靠它做失败传播的调用方静默拿到部分值；②按「一帧一事件」计数的监听器/测试；③把 `seq` 当「刚提交的事件序号」用的消费方（批量时是最后成员）；④`toEqual({ asOfSeq, values })` 的期望对象要加 `meta` |
+| 运行时症状 | 无报错，纯语义差：投影部分值 + `error` 字段被忽略；监听器回调次数变少；测试期望列表对不上 |
+| 检测点代码 | `grep -rnE "getProjections\|snapshotData\|\.snapshot\(" src/`；`grep -rn "onChanged\|onEventChanged\|observeProjections" src/`；测试里 `grep -rn "toEqual({ asOfSeq" tests/` |
+| 兜底处方 | 要旧行为（任一单元失败即抛）显式 `if ('error' in snapshot) throw snapshot.error`；要部分值就查 `snapshot.meta[key].error`；批量场景把一批帧合并到最后一个成员的 seq；给期望对象补 `meta`；`handle.stateOf(session)`/`readerFor(session)()`/deprecated `stateOf(session,key)` **仍抛**（要抛就用它们） |
+| 证据 | VERIFIED（源码级）：官方指南 `v0.2.3-alpha.4/{session-projection-stopped-units,session-projection-publication}/`；`packages/session/session-projection/src/index.ts` 的 `getProjections`（`:561`）与 deprecated 转发（`:586`/`:597`） |
+| 先例仓 | 订阅投影变化流的插件（UI 卡片、进度显示）、按帧计数的集成测试、把投影当「一定完整」的离线导出器 |
+
+### VD-023-030-04 · `cachedPredecessorTitle` 删除 → `getProjectionsFromCache` 的 `acceptLowerFormatVersion`（症状：`cachedPredecessorTitle is not a function` / 会话列表标题读空）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | **0.3.0-alpha.1**：`ctx.sessionProjectionCache.cachedPredecessorTitle(header)` **删除**（它只服务「生命周期匹配记录」的 `title` 行）。零 I/O 读统一为 `ctx.sessionProjections.getProjectionsFromCache(header, keys?, { acceptLowerFormatVersion })`——`false`（默认）只接受与 header **同**格式版本的记录；`true` 额外接受**更低**格式版本（经同版本与 schema 检查后服务所选键）；**更高版本永不服务**。Session 列表与 `list_session` 只读 `title`（其文本在相邻格式边界上不变）。`forge-panel` 变更请求流**不再要求** cache：没有 cache 时未加载 Session 的绑定保持 unknown |
+| 断裂面 | ①调/实现 `cachedPredecessorTitle` 的插件与测试替身；②只挂 `sessionProjectionCache` 而没挂 `sessionProjections` 的组合（新读法要 `sessionProjections`）；③把「低格式记录」当默认可读的代码（默认 `false` 会拒） |
+| 运行时症状 | `TypeError: cache.cachedPredecessorTitle is not a function`；列表标题空白/退回 id |
+| 检测点代码 | `grep -rn "cachedPredecessorTitle" src/ tests/`；`grep -rn "getProjectionsFromCache" src/` |
+| 兜底处方 | `cache.cachedPredecessorTitle(header)` → `ctx.sessionProjections.getProjectionsFromCache(header, ['title'], { acceptLowerFormatVersion: true })`；两者都可接受时**先读当前格式**再降级；测试替身删 `cachedPredecessorTitle`、改 spy `getProjectionsFromCache` |
+| 证据 | VERIFIED（源码级）：`git grep -rn 'cachedPredecessorTitle' dsh-v0.3.0-alpha.1 -- packages` = 空；官方指南 `v0.2.3-alpha.4/projection-cache-cached-snapshot-options/` |
+| 先例仓 | 自定义 Session 列表/搜索、离线会话索引、按缓存做冷读的工具 |
+
+### VD-023-030-05 · Agent 创建改 `ctx.agents`；`agent-loop` 的 `agents` 配置删除即校验失败（症状：`agents:` 行残留导致配置校验失败 / `ctx.agentLoop.createAgent is not a function` / `CONFIGURED_AGENT_IDENTITIES_KEY` 找不到）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | **0.3.0-alpha.1**：`AgentLoop.createAgent()`/`resume()`/`createFromData()` 转 **private**（`packages/core/agent-loop/src/index.ts:472`；loop 仍在 `:192` 注册工厂），对外改 **`ctx.agents.create/resume/createFromData`**（`packages/core/agent/src/index.ts:304` `super(ctx,'agents')`），行为等价、**所有权绑定调用方 context**。`ctx.agentLoop.create(id, options?, meta?)` **保留**（内部走 `ctx.agents.create()`）。**删除**：`CONFIGURED_AGENT_IDENTITIES_KEY`、`LauncherAgentIdentity`、`ConfiguredAgentIdentities`、`ctx.configuredAgentIdentities`；`agent-loop` 的 `config.agents[]`（`agents[].{id,provider,model,reasoningEffort,maxTokens,cwd,sessionId,resumeSessionId}`）与事件 `agent-loop/config-start-failed`。`maxParallelToolCalls` 成为唯一配置字段 |
+| 断裂面 | ①**`agents:` 键还留在 `cordis.yml`/`cordis.patch.yml`/`--patch` overlay 里 → 配置校验失败，`agent-loop` 装载即报错**（含空 `agents: []`）——这是「装上就起不来」而非「功能失效」；②调 `ctx.agentLoop.createAgent/resume/createFromData` 的编译断；③import `CONFIGURED_AGENT_IDENTITIES_KEY` 或 provide `ctx.configuredAgentIdentities` 的编译断；④等「配置创建的 Agent 出现」或监听 `agent-loop/config-start-failed` 的逻辑失效 |
+| 运行时症状 | 启动期配置校验失败（`agents` 未知键）；`TypeError: ctx.agentLoop.createAgent is not a function`；`does not provide an export named 'CONFIGURED_AGENT_IDENTITIES_KEY'` |
+| 检测点代码 | `grep -rnE "^\s*agents:" cordis*.yml profiles/ \*.patch.yml`；`grep -rnE "agentLoop\.(createAgent\|resume\|createFromData)" src/`；`grep -rn "CONFIGURED_AGENT_IDENTITIES_KEY\|configuredAgentIdentities" src/`；`grep -rn "agent-loop/config-start-failed" src/`；`dsh <profile> --dump-config \| grep -A3 'agent-loop'` |
+| 兜底处方 | 删 `agents:` 与其条目（保留 `maxParallelToolCalls`）；建 Agent 改 `ctx.agents.create({ sessionId, meta:{cwd}, agentOptions:{provider,model} })`，恢复改 `ctx.agents.resume({ resumeSessionId, agentOptions, setup })`；「固定身份、首次创建之后恢复」捕获 `SessionPersistenceNotFoundError`（`@deepseek-ai/dsh-session-persistence`）**只对该错误 create**；`handle.dispose()` 挂 `ctx.effect()`；原 `config-start-failed` 监听器改处理 `create()`/`resume()` 的 rejection |
+| 证据 | VERIFIED（源码级）：`git grep -n 'private async createAgent' dsh-v0.3.0-alpha.1 -- packages/core/agent-loop/src/index.ts` = `:472`；`git grep -rn 'CONFIGURED_AGENT_IDENTITIES_KEY' … -- packages` = 空；官方指南 `v0.2.3-alpha.4/{agent-creation-registry,declarative-agent-config}/` |
+| 先例仓 | 任何自带 `cordis.yml`/patch 且写过 `agents:` 的插件包、任何程序化建 Agent 的宿主嵌入程序与 launcher |
+
+### VD-023-030-06 · 子代理 provider：`prepareContinuable()` → `readonly continuable = true`（症状：`prepareContinuable is not a function` / 子代理不继承父级上下文）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | **0.3.0-alpha.1**：`@deepseek-ai/dsh-subagent` **删除** `SubagentProvider.prepareContinuable()`、`ContinuableCreateRequest`、`ContinuableCreateSpec`。本地 provider 改 `readonly continuable = true`，**由子代理管理器创建子**。`inheritsParentContext: true` → 管理器把父级**已完成轮次** fork 进每个子；**provider 不能再自己返回 `seed`**。`childSessionMeta(parent, depth, preset)`——**`isSeeded` 实参删除**；管理器在把继承前缀传给 `ctx.agents.create()` 时自行标 `meta.isSeeded: true` |
+| 断裂面 | ①实现 `prepareContinuable()` 的 provider（方法不再被调用，且编译断）；②`prepareContinuable()` 返回 `seed` 的实现（要改 `inheritsParentContext: true`）；③调 `childSessionMeta(parent, depth, isSeeded, preset)` 四参的代码；④自己用 `ctx.agents.create({ seed })` 建带种子子但没标 `meta.isSeeded` 的 |
+| 运行时症状 | `TypeError: provider.prepareContinuable is not a function`；子代理收不到父级已完成轮次（上下文空）；`header.isSeeded` 与 `session/end-seed` 标记缺失 |
+| 检测点代码 | `grep -rn "prepareContinuable\|ContinuableCreateRequest\|ContinuableCreateSpec" src/`；`grep -rn "childSessionMeta(" src/`；`grep -rn "inheritsParentContext" src/` |
+| 兜底处方 | `prepareContinuable()` → `readonly continuable = true`；返回过 `seed` 的设 `inheritsParentContext: true`，返回 `{}` 的设 `false`；`childSessionMeta(parent, depth, preset)` 去掉第三参；自建带种子子时同时写 `meta.isSeeded: true` |
+| 证据 | VERIFIED（源码级）：`git grep -rn 'prepareContinuable' dsh-v0.3.0-alpha.1 -- packages` = 空；官方指南 `v0.2.3-alpha.4/subagent-continuable-provider/` |
+| 先例仓 | 注册本地子代理 provider 的插件（in-process / fork-in-process 族）、子代理编排层 |
+
+### VD-023-030-07 · `ctx.sessionActivities` → `ctx.sessionPanelActivities`，三包删内部 prop 类型再导出（症状：`ctx.sessionActivities` undefined / `SessionPanelProps` 找不到 / jobs 与 agent-team 的 section props 没了）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | **0.3.0-alpha.1**：`@deepseek-ai/dsh-client-ui-session-panel/client` 改由 **`ctx.sessionPanelActivities`** 驱动面板活动区。`ctx.sessionActivities`（`SessionActivities.registerSource`）→ `ctx.sessionPanelActivities`（`SessionPanelActivities.register`）；`SessionActivitySource`→`SessionPanelActivity`；`SessionActivityStatus`→`SessionPanelActivityItemStatus`（`running`/`attention`/`waiting`/`done`/`failed`/`canceled`/`inactive` 七值）；旧 `{ id, status }` 条目形状→`SessionPanelActivityItem`。**删除的内部 prop/快照类型再导出**：`client-ui-session-panel/client` 13 个（`SessionPanelProps`、`SessionPanelInjected`、`SessionPanelToggleProps`、`SessionPanelToggleInjected`、`SessionIsland`、`SessionIslandPart`、`SessionPanelDockable`、`SessionPanelVisibility`、`SessionPanelProbes`、`SessionPanelSectionEntry`、`ProjectRowProps`、`ProjectRowInjected`、`EnvironmentSectionProps`）；`client-ui-jobs/client` 2 个（`JobsSectionProps`、`JobsSectionInjected`）；`client-ui-agent-team/client` 2 个（`TeamBoardProps`、`TeamProgressProps`）——jobs 与 agent-team 改走 `sessionPanelActivities` 渲染，不再用自定义 section 组件。替代导出：`SessionPanelSectionOwnerProps`、`PanelFoldProps`、`PanelDetailsProps`、`SessionPanelActivityItem*OwnerProps` |
+| 断裂面 | ①`ctx.inject(['sessionActivities'], …)` 永远等不到（**静默**）；②从三个 client 入口 import 被删类型的编译断；③实现 jobs/agent-team section props 的自绘组件失去宿主契约 |
+| 运行时症状 | 活动条目不显示且无报错（inject 等不到）；`Module '"…/client"' has no exported member 'SessionPanelProps'` |
+| 检测点代码 | `grep -rnE "sessionActivities\|SessionActivities\|SessionActivitySource\|SessionActivityStatus" src/`；`grep -rnE "SessionPanelProps\|SessionPanelInjected\|SessionIsland\|JobsSectionProps\|TeamBoardProps\|EnvironmentSectionProps" src/` |
+| 兜底处方 | `ctx.inject(['sessionPanelActivities'], …)` + `ctx.sessionPanelActivities.register(...)`；类型改 `SessionPanelActivities`/`SessionPanelActivity`/`SessionPanelActivityItem`/`SessionPanelActivityItemStatus`；贡献 section 或活动槽用 `SessionPanelSectionOwnerProps`/`PanelFoldProps`/`PanelDetailsProps`/`SessionPanelActivityItem*OwnerProps` |
+| 证据 | VERIFIED（源码级）：`git grep -rn 'sessionActivities' dsh-v0.3.0-alpha.1 -- packages` = 空；`packages/client/ui-session-panel/src/client/activities.ts`（`:350` 重复 id 抛错）、`src/client/index.ts:53` `sessionPanelActivities: SessionPanelActivities`；官方指南 `v0.2.3-alpha.4/session-panel-activities-api/` |
+| 先例仓 | 往 Session 面板注册活动/章节的 client 插件（jobs、agent-team、sidechat 同族） |
+
+### VD-023-030-08 · 槽 +5/−0：选择胶囊动作 + activity item 三席位 + 开发者工具底栏（症状：想在选择胶囊里加动作 / 活动条目要展开体或自定义状态图标 / 想在开发者工具底栏加页签）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | **0.3.0-alpha.1**：`packages/extensions/cordis-client-runner/src/client/slot-catalog.ts` **144 → 149**（全加性）：`conversation.chat.selection-actions`（list/session，`:813`——浮动选择胶囊里「Quote text」之后的次级动作）、`conversation.session.panel.activity.item.content`（keyed/session，`:2983`——`expand` 动作条目的展开体，key = activity `id`，仅展开时挂载）、`conversation.session.panel.activity.item.details`（keyed/session，`:3039`——条目 hover 卡模板覆盖：title→state→description→usage）、`conversation.session.panel.activity.item.status`（keyed/session，`:3094`——条目状态图标）、`devtools.bottom.tab`（list/root，`:3668`——Developer tools 底栏页签贡献体）。与 alpha.4 的 `conversation.session.panel.activity.icon` 合成 **activity item 席位族四件** |
+| 断裂面 | 全加性，**不注册就不用动**。但要记两条：①alpha.4 删的 `conversation.session.panel.indicator` **仍无回归路径**（面板开关角标只能走 `sessionPanelActivities.register` + `activity.icon`）；②`activity.item.*` 三席位的 key 必须与 activity `id` 对齐，否则渲染空 |
+| 运行时症状 | 注册成功但无渲染（key 不对）；或向已删的 `indicator` 注册 → `ctx.slots.inject` 永远等不到 |
+| 检测点代码 | 对照 `slot-catalog.ts` 的 `key:` 集合；`grep -rn "conversation.session.panel.activity" src/` |
+| 兜底处方 | 选择胶囊动作挂 `conversation.chat.selection-actions`（list，`id` 自取，复用 shipped id 会替换它）；活动条目展开体/状态图标挂对应 `activity.item.*`（keyed，key = activity id）；开发者工具页签挂 `devtools.bottom.tab`（root scope） |
+| 证据 | VERIFIED（源码级）：`git show dsh-v0.3.0-alpha.1:…slot-catalog.ts` 的 `key:` 集合 diff = +5/−0；各槽 `summary`/`source` 行实测（见变化点） |
+| 先例仓 | 想给选区加动作的 client 插件、在 Session 面板展示活动明细的插件、开发者工具扩展 |
+
+### VD-023-030-09 · `Current working directory` 行迁到新插件 `dsh-working-directory-context`（症状：模型看不到当前工作目录 / 目录删了不纠正）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | **0.3.0-alpha.1**：`@deepseek-ai/dsh-working-directory` **不再注册** `Current working directory: "<path>".` 运行时上下文行、**也不再每次 prompt 组装前校验目录**（`inject` 去掉 `systemPrompt`）——现在只记录目录、折进 Session 投影、目录变化时排队通知。新插件 **`@deepseek-ai/dsh-working-directory-context`**（`packages/context/working-directory-context/`）承接该行与校验，`dsh-base` / `dsh-sdk-minimal` bundle **已挂** |
+| 断裂面 | **自建组合（不用上述 bundle）而只挂 `dsh-working-directory` 的**：①模型请求里**没有 CWD 行**（模型不知道工作目录）；②**没有任何东西在请求组装前校验目录**——目录消失只在下一次 `ensure` 时才被纠正（原来每次请求前就恢复原项目） |
+| 运行时症状 | 无报错，纯行为差：请求 runtime context 缺 `Current working directory:` 行；目录被删后模型仍在旧路径上操作 |
+| 检测点代码 | `grep -rn "dsh-working-directory" cordis*.yml profiles/`；`dsh <profile> --dump-config \| grep working-directory`；对照请求体里是否有 `Current working directory:` |
+| 兜底处方 | 在 working-directory 行**之后**加一行 `@deepseek-ai/dsh-working-directory-context`（代码组合同理，且要排在 `dsh-system-prompt` 之后）；装上该包；用 `dsh-base`/`dsh-sdk-minimal` 的组合**零动作** |
+| 证据 | VERIFIED（源码级）：`git show dsh-v0.3.0-alpha.1:packages/context/working-directory-context/package.json` = `@deepseek-ai/dsh-working-directory-context`；官方指南 `v0.2.3-alpha.4/working-directory-context-plugin/` |
+| 先例仓 | 自建 cordis 组合 / SDK host / 精简 profile 的插件作者与部署方 |
+
+### VD-023-030-10 · DeepSeek chat 导入 bundle 退役：改挂 `web-app`、上限 5 GiB、`archive`→`archiveFd`（症状：New session 旁的上传按钮没了 / 导入报 512 MiB 上限 / `archive` 变 `archiveFd`）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | **0.3.0-alpha.1**：`@deepseek-ai/dsh-deepseek-chat-import` **不再导出 `./cordis.patch.yml`**、不再有 bundle 角色，Plugins 页不再列它。`@deepseek-ai/dsh-web-app` 在**每个 Web/Desktop profile** 挂**同 id** 行 → 默认可用；入口改 **Settings → General → Data management → "Import DeepSeek chats"**，New session 旁按钮消失。**加载 profile 时自动从 `dsh.profile.bundles` 摘除并重写 `package.json`**（其它字段保留）。导入改**落盘暂存**：默认上限 512 MiB → **5 GiB**，行新增 `stagingDirectory`（`dsh-web-app` 设 `$DSH_HOME/cache/deepseek-chat-import`）。类型面 `DeepseekChatImportRequest.archive`（字节）→ **`archiveFd`（文件描述符）**，`UploadRouteHandler.import` 收该描述符。包名/行 id/上传路由/行的既有 `config` 字段不变 |
+| 断裂面 | ①读 `@deepseek-ai/dsh-deepseek-chat-import/cordis.patch.yml` 的组合；②不用 `dsh-web-app` 而靠 bundle 插入该行的组合（现在没有导入）；③**行上写 `config` 会替换整段 config** → 已有 override 不重述 `stagingDirectory` 就暂存到系统临时目录（且丢其它字段）；④按 `archive`（字节）调 API 的代码；⑤由**外部工具**写 profile 目录的（自动摘除不生效，要自己删 bundles 条目） |
+| 运行时症状 | 导入入口消失；`Unknown file extension` / 读 patch 失败；大档案报超限；`archive` 字段为 undefined |
+| 检测点代码 | `grep -rn "dsh-deepseek-chat-import" cordis*.yml package.json`；`grep -rn "stagingDirectory\|archiveFd\|\.archive\b" src/` |
+| 兜底处方 | 不想导入 → `- {id: deepseek-chat-import, disabled: true}`；不用 `dsh-web-app` → 自己 `insert: [{id: deepseek-chat-import, name: '@deepseek-ai/dsh-deepseek-chat-import'}]` 且停止读其 patch；要暂存在 `$DSH_HOME` → 在既有 `config` override 里加 `stagingDirectory: !!js dshHomePath('cache','deepseek-chat-import')`；API 改收/传文件描述符 |
+| 证据 | VERIFIED（源码级）：`git show dsh-v0.3.0-alpha.1:packages/account/deepseek-chat-import/package.json`（包已迁 `account/`）；官方指南 `v0.2.3-alpha.4/deepseek-chat-import-bundle-retired/` |
+| 先例仓 | 自定义 Web 组合、导入器集成、按导入 API 写脚本的工具 |
+
+### VD-023-030-11 · 外部依赖与协议换代：pi-ai 1.9 / PTC 协议 6 / app-cast 15fps / CUA 三码（症状：模型不在目录 / `bootstrap protocol mismatch` / Windows CUA 报 `USER_ACTIVE`）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | **0.3.0-alpha.1**：①**pi-ai `1.8.0`→`1.9.0`**（`pnpm-workspace.yaml:84`，patch 同步改名）——目录**删 22 个 chat model id**（`qwen-token-plan`/`qwen-token-plan-cn` 各 `glm-5`/`kimi-k2.5`/`MiniMax-M2.5`；`openrouter` 12 个；`opencode-go` 2 个；`opencode` 1 个；`together` 1 个）、**增 55 个**；8 个 `openrouter` 模型 `contextWindow`/`maxTokens` **下调**（`deepseek/deepseek-v3.2`、`deepseek/deepseek-v4.1-flash` 等）；13 个 `huggingface` 模型推理档变化；`mistral/zai-glm-5-4` 支持图像输入；`google-ai-ultra` 列出但 DSH 不提供该 provider。②**PTC `PROGRAM_PROTOCOL_VERSION` `5`→`6`**（`packages/ptc-runtime/ptc-runtime-node/src/protocol.ts:6`）——承载可选 `ProgramBootData.disableNodeApi?: boolean`；协议 ≤5 的 bootstrap 报 `bootstrap protocol mismatch; upgrade launch.bootstrapPath with the host`。③**app-cast `frameRate` 默认 30→15**。④**macOS CUA `recentActivityWindowMs` 默认 60000（lookback）→30000（watch）**，语义也变（一次 watch 在另一输入源首次交互时被消费并排队通知；`"off"` 关窗监视）。⑤**Windows CUA 新增 `USER_ACTIVE`/`DESKTOP_QUEUE_TIMEOUT`/`INPUT_GAP_TIMEOUT`** 三码（都表示「请求的动作没有桌面效果」；`inputGap.show` 默认 `off`，`activate` 与系统输入才检查）。⑥**SSH 执行宿主 ripgrep 设置下沉 `bootstrap.ripgrep.*`**（旧顶层字段**加载期报未知键**），**SSH 默认供给托管 Node**（要远端 `PATH` 写 `node: node`）。⑦**Forge 类型面加宽**（见 VD-023-030-14） |
+| 断裂面 | ①固定模型 id 的插件/配置（被删 id 的 `modelOverrides` 报 missing-catalog **且新值被拒**，显式 `models` 条目**丢失目录默认值**）；②自定义 `launch.bootstrapPath` 与**单独安装的 SSH helper（`dsh-ssh`）**——它们**不随宿主更新**，必须换同版产物；③依赖 30fps 预览的桌面演示；④按 macOS CUA 60s lookback 语义写的判定；⑤Windows CUA 按「只有错误才停」处理的代码（三个新码都要求停掉依赖的点击/输入）；⑥profile 里还写顶层 `npmRegistry`/`downloadTimeoutMs` 等旧 SSH 字段 |
+| 运行时症状 | 模型选择报 missing-catalog；PTC 程序启动即 `bootstrap protocol mismatch`；预览帧率减半；CUA 报 `USER_ACTIVE` 后仍继续点；配置加载报未知键 |
+| 检测点代码 | `grep -rn "modelOverrides\|models:" cordis*.yml`；`grep -rn "bootstrapPath\|dsh-ssh" src/ scripts/`；`grep -rn "frameRate\|recentActivityWindowMs\|inputGap" cordis*.yml`；`grep -rn "npmRegistry\|downloadTimeoutMs\|ripgrepInstallTimeoutMs\|downloadStallTimeoutMs" cordis*.yml` |
+| 兜底处方 | 换目录内模型 id 或显式 `models`；自定义 bootstrap/SSH helper 重建到协议 6；要 30fps 在 `app-cast` 行写 `config: { frameRate: 30 }`（⚠ patch 替换整段 config，其它字段一并重述）；CUA 三码一律先停依赖动作再观察窗口；SSH 旧字段搬进 `bootstrap`（`npmRegistry: <url>` → `bootstrap.ripgrep.sources: [<url>]`，sources 不能带凭据/查询/片段） |
+| 证据 | VERIFIED（源码级）：`git grep -n 'pi-ai@' dsh-v0.3.0-alpha.1 -- pnpm-workspace.yaml` = `1.9.0`；`git grep -n 'PROGRAM_PROTOCOL_VERSION' … -- packages/ptc-runtime/ptc-runtime-node/src/protocol.ts` = `6`；官方指南 `v0.2.3-alpha.4/{pi-ai-1-9-model-catalog,ptc-bootstrap-protocol,app-cast-frame-rate,cua-macos-window-watches,cua-windows-user-active,exec-host-ssh-bootstrap-settings,exec-host-ssh-node-runtime}/` |
+| 先例仓 | 多 provider 网关/代理部署、自建 PTC 运行时与 SSH helper、桌面演示与 CUA 集成、依赖具体模型 id 的清单 |
+
+### VD-023-030-12 · 持久化 7 个 SHA 换值：`origin` 加 `rewind`、`source` 加 `latest-reminder`、`workspace-root/change` 加 `host?`（症状：会话恢复器跨版本读空或断言炸 / `origin` 多出 `rewind` / `source` 多出 `latest-reminder`）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | **0.3.0-alpha.1**：`docs/persistence-catalog.md` blob `5e8fff0d65ed`→`f86a932f8c82`（+250/−147）。**event 名集合未变（65 个）**，但 **7 个 digest 换值**：`SessionHeader`（`5bd0c9671b79`→`41f2693ae216`，`origin` 由 2 变体变 **3 变体**——`SessionOrigin = 'subagent' \| 'side' \| 'rewind'`）、`JsonlHeaderLine`（`80182de7c81a`→`4fe7052c7eb9`）、`event:user/message`（`8cc318dca5ee`→`a0a395e3c04a`，`UserMessage.source` 归属新增 **`latest-reminder`**）、`event:developer/message`（`ede5ea180c92`→`25e87e1ff1fa`）、`event:agent/inbox/spliced`（`b8f729e11dc4`→`bbaf3b547acc`）、`event:session/title-llm-request`（`a3c91620852c`→`72bf31bd7313`）、`event:workspace-root/change`（`0eaf45700718`→`69b86a5b3408`，`data.environment`→`data.host` 且新增可选 `host?: { id: string, cwd: string }`）。`SESSION_FORMAT_VERSION` 恒 4（**文件框架未换代**） |
+| 断裂面 | ①直接解析会话 JSONL、按 SHA 分支的工具（会话恢复器、token 统计器、导出器、快照对齐器）——新宿主写的新 SHA 行与旧行并存于历史会话；②**按 `UserMessage.source` 穷尽匹配的代码**（TS 断、JS 静默走 default）；③按 `SessionOrigin` 穷尽匹配的补 `rewind`；④读 `workspace-root/change` 的 `data.environment` 的（改 `data.host`），且**无 `host` = 选本地宿主**（Host move 把工具调用拉回本地）；⑤依赖「新会话第一条是 end-seed」的（alpha.4 已改，本车不变） |
+| 运行时症状 | 恢复器读空/断言炸；`origin` 出现未知值 `rewind`；消息 `source.kind` 出现未知值 `latest-reminder`；远程宿主选择丢失 |
+| 检测点代码 | `grep -rn "origin\|latest-reminder\|workspace-root/change" src/ tools/`；`grep -rn "UserMessage\[\|\['source'\]\|source\.kind" src/`；对照 `docs/persistence-catalog.md` 的 SHA 表 |
+| 兜底处方 | 按 SHA 分支处理新旧行；`origin`/`source` 的穷尽 switch 补 `rewind`/`latest-reminder`；持久字段改读 `data.host` 并把缺失当本地；不要用固定 seq 索引事件 |
+| 证据 | VERIFIED（源码级）：`git grep -n 'SessionOrigin =' dsh-v0.3.0-alpha.1 -- packages/core/session/src/types.ts`；`git show dsh-v0.3.0-alpha.1:docs/persistence-catalog.md` 的 SHA 表 diff（7 行换值、0 增删）；`grep -A20 '^#### `workspace-root/change`'` 见 `host?: { id, cwd }` |
+| 先例仓 | 会话恢复/迁移/导出工具、token 与计费统计、跨版本日志回放、按 source 分类的 UI |
+
+### VD-023-030-13 · `ArraySessionData` 构造需第二参数 `service`；服务过期即拒（症状：`SESSION_DATA_SERVICE_UNAVAILABLE` / `ArraySessionData` 构造参数不够）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | **0.3.0-alpha.1**：`new ArraySessionData(log)` → **`new ArraySessionData(log, service)`**、`new ReadonlyArraySessionData(log)` → **`(log, service)`**（`packages/core/session-data/src/data-array.ts:40`）；`ReadonlyPersistedSessionData(log, options?)` → **`(log, service, options?)`** 且**不再有 protected `ctx` 字段**（改继承的 `service` getter）。data 绑定创建它的 `sessionData` 服务实例**整个生命周期**，后挂的服务**永不收养**。`SessionDataService` 实例**随插件卸载或 `fiber.restart()` 过期**：过期后 `create` 与提供者 `open` 在**任何存储访问之前** `assertLive(id)` 并抛 **`SESSION_DATA_SERVICE_UNAVAILABLE`**（此前该码只用于「拒绝 array data 的 fork」）；`fork` 走绑定服务的 `create`，服务重载后**旧 Session 的 data 不可 fork 且不落盘** |
+| 断裂面 | ①直接构造这两个类（测试夹具最常见）少传第二参 → 构造成功但后续行为异常/类型断；②继承 `ReadonlyArraySessionData`/`ReadonlyPersistedSessionData` 且用 `ctx` 字段的（改 `service` getter）；③跨服务重载 fork 旧 Session 的（现在被拒且不落盘）；④mock `MemorySessionDataService.create` 却调原方法时没用在**已挂载实例**上的 |
+| 运行时症状 | `TypeError` / 类型断（少参）；`SESSION_DATA_SERVICE_UNAVAILABLE`；fork 静默不产生子 |
+| 检测点代码 | `grep -rn "new ArraySessionData\|new ReadonlyArraySessionData\|new ReadonlyPersistedSessionData" src/ tests/`；`grep -rn "SESSION_DATA_SERVICE_UNAVAILABLE" src/`；`grep -rn "fiber.restart" src/` |
+| 兜底处方 | 每次构造传绑定服务（如 `testContext.sessionData`）；子类 `super(log, service)` 并把 `ctx` 字段换成 `service` getter；provider 在存储成功后用 `this` 构造 data，`open` override 里**先** `assertLive(id)`；跨服务重载要 fork 的，通过**当前** `ctx.sessionData` 重新 open 再 fork |
+| 证据 | VERIFIED（源码级）：`git grep -n 'constructor(log' dsh-v0.3.0-alpha.1 -- packages/core/session-data/src/data-array.ts` = `:40 (log, service)`；官方指南 `v0.2.3-alpha.4/session-data-service-binding/` |
+| 先例仓 | 自建 Session data 的宿主嵌入程序与测试夹具、实现 `sessionData` 提供者的插件 |
+
+### VD-023-030-14 · Forge 类型面加宽：`'tool-missing'` + `ForgeViewerQuery` 三必填（症状：`assertNever` 编译失败 / `listForViewer` 参数不够 / `reviewLists` 签名变了）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | **0.3.0-alpha.1**：①`ForgeFailure['code']` 与 `ForgeReadiness['state']` 新增 **`'tool-missing'`**——provider 依赖的命令行工具（`gh`/`glab`）在主机上找不到，所有读都失败直到安装；`forge-github` 在 `ghCommand` 找不到程序时返回它（消息 `gh was not found: <ghCommand>`），`forge-gitlab` 同理（`glabCommand`）；两者此前报 `unavailable` 且消息重复整条命令行。②`ForgeViewerQuery` 新增**必填** `state`（`'open'`\|`'merged'`\|`'closed'`，`closed` 不含已合并）、`order`（新 `ForgeViewerOrder`：`'updated'`\|`'newest'`\|`'oldest'`）、`author`（一个登录名或 `null` 表示所有作者）。③`ChangeRequestSummary` 新增**必填** `state` 与 `createdAt`（ISO 8601）。④`@deepseek-ai/dsh-client-ui-forge` 的 Remote 流 `forgePanel.reviewLists` 参数由 `repository` 改为 `ForgeReviewQuery = { repository, states, order, author }`；`countForViewer` 仍只数 open |
+| 断裂面 | ①对任一联合类型做**穷尽 switch / `assertNever` / `Record<ForgeFailure['code'],…>` / `Record<ForgeReadiness['state'],…>`** 的插件 → **编译失败**；②按 `unavailable` 消息文本识别缺工具的（改判码/状态）；③`listForViewer` 的调用点与 provider 实现；④构造 `ChangeRequestSummary` 的 provider；⑤`forgePanel.reviewLists(repository, signal)` 调用点 |
+| 运行时症状 | `tsc` 报 missing member / 参数个数；`listForViewer` 返回全 open 结果（忽略 state/order/author）；`reviewLists` 报类型错 |
+| 检测点代码 | `grep -rn "ForgeFailure\['code'\]\|failure\.code\|ForgeReadiness\['state'\]\|readiness\.state\|assertNever(" src/`；`grep -rn "listForViewer\|countForViewer\|ChangeRequestSummary\|forgePanel.reviewLists" src/` |
+| 兜底处方 | 每个穷尽 switch/Record 补 `'tool-missing'`（无安装引导时按 `unavailable` 读）；provider 的 `listForViewer` 读 `query.state`/`query.order`/`query.author` 并按 `query.limit` 截断；返回值补 `state` 与 `createdAt`；`reviewLists` 改传 `{ repository, states: ['open'], order: 'updated', author: null }` |
+| 证据 | VERIFIED（源码级）：官方指南 `v0.2.3-alpha.4/{forge-tool-missing-failure,forge-viewer-list-queries}/`；类型位于 `@deepseek-ai/dsh-experimental-forge` |
+| 先例仓 | 提供 Forge provider 的插件、Code review 页的自定义列表、按失败码做 UI 引导的集成 |
+
+### VD-023-030-15 · ⚠ peer 上界 `<0.3.0-0` 已不覆盖 0.3.0-alpha.1（症状：`0.3.0-alpha.1` 宿主上被拒载 / 枚举清单少一行）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | **0.3.0-alpha.1**：闸门 `plugin-compatibility.ts` blob 与 alpha.4 **逐字节相同**（`2e4ca5736a77`，第 **12** 个连续同 blob tag）、判定逻辑零动作——**但判定输入的版本号跨 minor 了**。此前本台账推荐的「唯一安全」有界区间 **`>=0.1.0-rc.8 <0.3.0-0`**，在 `0.3.0-alpha.1` 上**不满足**（`0.3.0-alpha.1` 落在 `<0.3.0-0` 之外）→ **拒载**。caret 主张仍不成立（跨线假声明不变） |
+| 断裂面 | ①按 0.2.x 口径写的 `>=0.1.0-rc.8 <0.3.0-0` 在 0.3.0 线上全部拒载；②枚举式 `engines.dsh` 清单缺 `0.3.0-alpha.1` 行；③以为「闸门没变 ⇒ peer 不用动」的推断（**这是本车最容易漏的一条**） |
+| 运行时症状 | 装载期 `incompatible with this host` / 插件被静默禁用；`dsh plugin list` 显示不兼容 |
+| 检测点代码 | `grep -rn '"dsh"\s*:' package.json`；`grep -rnE "<0\.3\.0-0\|<0\.3\.0-0" package.json`；`grep -rn "0\.3\.0-alpha" package.json`（枚举式清单） |
+| 兜底处方 | 跨 0.3 线把上界抬到 **`<0.4.0-0`**（`>=0.1.0-rc.8 <0.4.0-0`）；枚举式清单补 `0.3.0-alpha.1` 一行；同时按 §11 逐卡核代码面——peer 放行不等于代码能跑 |
+| 证据 | VERIFIED（源码级）：`git -C $repo rev-parse dsh-v0.2.3-alpha.4:packages/boot/app-boot/src/plugin-compatibility.ts dsh-v0.3.0-alpha.1:…` 均 `2e4ca5736a77`；npm `alpha` = `0.3.0-alpha.1`（`npm view @deepseek-ai/dsh dist-tags`）；semver 判定：`0.3.0-alpha.1 < 0.3.0-0` 为 **false** |
+| 先例仓 | 任何按 0.2.x 口径钉了上界 `<0.3.0-0` 的插件包（本仓与生态内多数仓都是） |
+
+---
+
 ## 附：症状词 → VD-ID 路由候选表（供 SKILL.md 首屏，症状词做首词）
 
 | 症状词（用户/日志原话形态） | 首选 VD-ID | 备选 |
@@ -1160,6 +1346,21 @@
 | `ctx.sessionFileReferences` undefined / 新缝取不到 | VD-022-023-28 | VD-022-023-07 |
 | 模型不在目录 / 前置代理拒 `"tools": []` / `ENVIRONMENT_DAEMON_UPGRADE_REQUIRED` / PTC reset 后无提醒 | VD-022-023-29 | VD-021-022-03 |
 | 自带 React 副本组件空白 / `Invalid hook call` / 新包 import 解析失败 | VD-022-023-30 | VD-022-023-17、VD-022-023-16 |
+| `ctx.environments` 取到 undefined / 组合行 `environment-ssh` 装不上 / `ENVIRONMENT_*` 错误码消失 | VD-023-030-01 | VD-022-023-28 |
+| `data.evaluateState is not a function` / `checkpoint is not a function` / `SESSION_STATE_UNREGISTERED` | VD-023-030-02 | VD-022-023-21 |
+| 投影 apply 抛错不再冒泡 / 监听器收到多余的帧 / 批量 append 只来一次回调 | VD-023-030-03 | VD-022-023-23 |
+| `cachedPredecessorTitle is not a function` / 会话列表标题读空 | VD-023-030-04 | VD-022-023-27 |
+| `agents:` 行残留导致配置校验失败 / `ctx.agentLoop.createAgent is not a function` / `CONFIGURED_AGENT_IDENTITIES_KEY` 找不到 | VD-023-030-05 | VD-022-023-21 |
+| `prepareContinuable is not a function` / 子代理不继承父级上下文 | VD-023-030-06 | VD-020-021-02 |
+| `ctx.sessionActivities` undefined / `SessionPanelProps` 找不到 / jobs 与 agent-team 的 section props 没了 | VD-023-030-07 | VD-022-023-24 |
+| 想在选择胶囊里加动作 / 活动条目要展开体或自定义状态图标 / 想在开发者工具底栏加页签 | VD-023-030-08 | VD-022-023-24 |
+| 模型看不到当前工作目录 / 目录删了不纠正 | VD-023-030-09 | VD-022-023-11 |
+| New session 旁的上传按钮没了 / 导入报 512 MiB 上限 / `archive` 变 `archiveFd` | VD-023-030-10 | — |
+| 模型不在目录 / `bootstrap protocol mismatch` / Windows CUA 报 `USER_ACTIVE` | VD-023-030-11 | VD-022-023-29、VD-022-023-13 |
+| 会话恢复器跨版本读空或断言炸 / `origin` 多出 `rewind` / `source` 多出 `latest-reminder` | VD-023-030-12 | VD-022-023-03、VD-016-017-10 |
+| `SESSION_DATA_SERVICE_UNAVAILABLE` / `ArraySessionData` 构造参数不够 | VD-023-030-13 | VD-022-023-21 |
+| `assertNever` 编译失败 / `listForViewer` 参数不够 / `reviewLists` 签名变了 | VD-023-030-14 | — |
+| `0.3.0-alpha.1` 宿主上被拒载 / 枚举清单少一行 / `<0.3.0-0` 上界不再覆盖 | VD-023-030-15 | VD-022-023-06、VD-021-022-06 |
 
 ---
 
@@ -1177,7 +1378,8 @@
 | §8 0.2.1→0.2.2（含线内断代） | 6 | 6 | 0 | 0 | 0 |
 | §9 0.2.2→0.2.3（alpha.1 重组 + alpha.2 运行时统一 + alpha.3 客户端换代 + 补遗 + 指南归并） | 19 | 19 | 0 | 0 | 0 |
 | §10 0.2.3-alpha.3→alpha.4（Session 数据层拆包 + Cordis 派发语义 + Remote 重排） | 11 | 11 | 0 | 0 | 0 |
-| **合计** | **83** | **77** | **2** | **4** | **0** |
+| §11 0.2.3-alpha.4→0.3.0-alpha.1（执行宿主改名 + Session 状态层上移 + 四处命名空间搬家） | 15 | 15 | 0 | 0 | 0 |
+| **合计** | **98** | **92** | **2** | **4** | **0** |
 
 > 说明：VD-016-017-07（bind 面 `update`→`mutate`/+`dispose`）已并入 VD-016-017-03 的迁移公式条目；VD-011-012-02b 为补号卡。
 > 等级取卡内**最高可用级**（同卡内若部分 PENDING 已在字段栏注明，不因局部待证降级）。

@@ -95,3 +95,16 @@
 | 新增 `conversation.chat.user-actions` | 加性：消息行操作可挂这里，与家族节无关 |
 
 > 证据：`git diff dsh-v0.2.3-alpha.3 dsh-v0.2.3-alpha.4 -- packages/extensions/cordis-client-runner/src/client/slot-catalog.ts`；处方见 peer-adapt `VD-022-023-24` / `-25`。
+
+## §8 0.3.0-alpha.1 波及（2026-12-11 @741a7ae1a5）
+
+本车对**家族节本身仍然零影响**（`dsh-family` / `dsh-family.tab` 席位与声明时机未变；`settings.section` 仍在；`data-plugin-config` 行号未漂），但 alpha.4 那两处槽变的**后续**在本车落地，家族节插件若在 Session 面板上有活动展示，必须一起改：
+
+| 变化 | 对本契约的含义 |
+|---|---|
+| `ctx.sessionActivities` → **`ctx.sessionPanelActivities`**（`registerSource`→`register`） | §7 给的处方（`ctx.sessionActivities.registerSource`）**已过期**——本车改名并改方法名。家族节插件若在面板开关上画过角标，必须写 `ctx.sessionPanelActivities.register(...)`；`ctx.inject(['sessionActivities'])` 会**永远等不到且不报错** |
+| 活动条目席位扩成四件：`activity.icon` + `activity.item.{content,details,status}` | 家族节里想在面板上展示「子插件工作明细」现在有正式席位（key = activity `id`）：展开体挂 `content`、hover 卡挂 `details`、状态图标挂 `status`。§7 说的「id 与 `conversation.session.panel.section` 注册 id 对齐」仍然成立 |
+| `client-ui-session-panel/client` 删 13 个内部 prop/快照类型再导出（`SessionPanelProps`/`SessionPanelInjected`/`SessionIsland`/`SessionIslandPart`/`SessionPanelDockable`/`SessionPanelVisibility`/`SessionPanelProbes`/`SessionPanelSectionEntry`/`ProjectRowProps`/`ProjectRowInjected`/`EnvironmentSectionProps` 等） | 家族节的自绘 section 若 import 过这些类型 → **编译断**。改用 `SessionPanelSectionOwnerProps` / `PanelFoldProps` / `PanelDetailsProps` / `SessionPanelActivityItem*OwnerProps` |
+| `environment*` → `exec-host*` 全族改名 | `EnvironmentSectionProps` 被删是同一个改名的客户端侧表现；家族节若展示「执行环境」相关行，读 `ctx.execHostOption` / `ctx.toolExecHosts`（旧 `ctx.environmentOption` / `ctx.toolEnvironments` 取到 undefined） |
+
+> 证据：`git diff dsh-v0.2.3-alpha.4 dsh-v0.3.0-alpha.1 -- packages/extensions/cordis-client-runner/src/client/slot-catalog.ts`（key: +5/−0）、`git grep -rn 'sessionActivities' dsh-v0.3.0-alpha.1 -- packages` = 空；处方见 peer-adapt `VD-023-030-01` / `-07` / `-08`。

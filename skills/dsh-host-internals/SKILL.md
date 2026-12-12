@@ -1,14 +1,15 @@
 ---
 name: dsh-host-internals
-contentVersion: "0.2.0"
-contentUpdated: "2026-11-27"
-contentNote: "0.2.3-alpha.2 路径级漂移公告（47 处包重组/删三包/新 connector 域）；100 条行号锚点仍按 0.2.0-rc.2，逐条重验未做"
+contentVersion: "0.2.1"
+contentUpdated: "2026-12-11"
+contentNote: "2026-12-11：anchors 新增 0.3.0-alpha.1 漂移段（exec-host 全族改名 / State Map 迁 sessionData / agents 创建面 / sessionPanelActivities / 槽 +5 / 缝 +6−3 / 持久化 7 SHA），routing 新增 4 行跨代处方；正文 100 条行号锚点仍按 0.2.0-rc.2，逐条重验未做。｜2026-11-27：0.2.3-alpha.2 路径级漂移公告（47 处包重组/删三包/新 connector 域）"
 description: DSH（DeepSeek Harness）宿主内部架构查阅——12 篇模块解读的 digest 分片 + 源码锚点侧车（file:line@0.2.0-rc.2）+ 读者路由表。凡需要理解宿主某子系统如何工作（Cordis 框架/core 主干/shell 能力缝/llm-typert/执行世界-沙箱/记忆/多智能体/协作治理/cli-boot/GUI 前后端/协议 SDK/工程体系）或「我要给插件加 X 能力该碰哪个面」时用。写插件的操作规范 → dsh-plugin-dev；版本断裂面/适配 → dsh-plugin-peer-adapt，本技能只讲原理与定位。
 ---
 
 # DSH 宿主架构查阅（dsh-host-internals）
 
-> **代际声明**：原文 12 篇（`dsh-study-docs\详解`）基于宿主快照 0.1.0-rc.5；本技能的 digest 已按 MAIN=`<ws>/deepseek-harness`@**0.2.0-rc.2**（2026-11-27 已换为完整克隆，44 tag 非 shallow，该版本可随时 `git show dsh-v0.2.0-rc.2:<path>` 复核）（辅证 AUX=.harness-017rc2-wt@0.1.7-rc.2）逐锚 grep 重验，anchors 侧车 100 条（VERIFIED 65 / DRIFTED 29 / N-A@0.2.0 5 / UNVERIFIED 1）。**跳转失败或行号对不上时先查 `references/anchors.md` 的漂移标注，勿拿 0.1.0 行号硬贴新源码。**
+> **代际声明**：原文 12 篇（`dsh-study-docs\详解`）基于宿主快照 0.1.0-rc.5；本技能的 digest 已按 MAIN=`<ws>/deepseek-harness`@**0.2.0-rc.2**（2026-11-27 已换为完整克隆，**47 tag 非 shallow**，该版本可随时 `git show dsh-v0.2.0-rc.2:<path>` 复核）（辅证 AUX=.harness-017rc2-wt@0.1.7-rc.2）逐锚 grep 重验，anchors 侧车 100 条（VERIFIED 65 / DRIFTED 29 / N-A@0.2.0 5 / UNVERIFIED 1）。**跳转失败或行号对不上时先查 `references/anchors.md` 的漂移标注，勿拿 0.1.0 行号硬贴新源码。**
+> **0.3.0-alpha.1 命名空间公告（2026-12-11，@0.3.0-alpha.1 `741a7ae1a5`）**：本车不换装载判据（闸门 blob `2e4ca5736a77` 第 12 个连续同 blob tag、`SESSION_FORMAT_VERSION` 仍 4、`engines.node` 值不变、`vendor/cordis/src/context.ts` 零 diff），换的是**归属**——`environment*` 全族改 `exec-host*`（`ctx.execHosts`/`ctx.toolExecHosts`/`ctx.execHostOption`、`ToolDefinition.environment`→`host`、错误码 `EXEC_HOST_*`+`HOST_*`、`data.environment`→`data.host`、daemon `~/.cache/dsh/daemon/daemon-1.js`）、Session State Map 迁 `ctx.sessionData`（`register` 取代 `evaluateState`，投影 checkpoint 六方法删）、Agent 创建改 `ctx.agents`（`AgentLoop.createAgent/resume/createFromData` 转 private）、`ctx.sessionActivities`→`ctx.sessionPanelActivities`。**本页与 digest 里的 `ctx.*` 缝名/包路径仍按 0.2.0 坐标**——命中上述命名空间时先按 `references/anchors.md` 末节「0.3.0-alpha.1 漂移对照」换名再 grep。
 > **0.2.3 路径级公告（2026-11-27，@0.2.3-alpha.2 `4b399c39a6d1`）**：0.2.3-alpha.1 做过 47 处包级重组——`credentials/deepseek-account`→`account/{deepseek-account,deepseek-auth}`、experimental 五包转正到 `client/`·`interaction/`·`extensions/`、新增 `connector/` 域 9 包与 `host/authentication-{token,desktop}`、**删除** `session/tool-working-directory` 与 `client/ui-settings-plugins`/`ui-settings-plugin-inventory`、`experimental/ptc-runtime-python` 消失。**本页与 digest 里的 `packages/...` 路径一律是 0.2.0 坐标**——命中上述包时先按 `references/anchors.md` 末节「0.2.3 漂移对照」换路径再 grep；其余子系统（core/session/llm/shell/sandbox/subagent/goal/workflow）0.2.3 未改路径，行号漂移属正常。
 > 用法：**①下表演找「要加/查什么 → 读 digest-NN」→ ②读该 digest 的文件导航表 → ③需一手权威时读 MAIN 仓库内 `docs\subsystems\*.md` 原文（digest 延伸阅读已换成这些指针）**。
 

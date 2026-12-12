@@ -11,6 +11,115 @@
 
 ---
 
+## [0.3.1] - 2026-12-12（修掉一处长期假处方：计划指向不存在的文件）
+
+`dsh-version-docs-sync` 的 `settings` 面在 `outputs` 里把设置面三代 waist 分片登记成
+`skills/dsh-plugin-peer-adapt/references/three-generation-settings-waist.md`，但该文件
+**只在 `dsh-plugin-dev/references/` 下**（`git log --all` 追过两个路径，从 0.1.0 首版起就是
+plugin-dev）。后果不是报错，是**每一轮同步都忠实地给出「去改一个不存在的文件」的处方**——
+照着做的人会以为改完了。这是本轮最有价值的一条：**工具不会因为输出路径写错而报错，它只会
+安静地把人引到空处。**
+
+### 修
+
+- `scripts/sync.mjs` 的 `settings` 面 outputs 路径改正；`references/outputs-registry.md` 同一行同步改正（两处同源，不能只改一处）。
+- **`scripts/verify-layout.mjs` 新增 D5 闸**：逐条 `existsSync` 校验 `sync.mjs` 里每个 `outputs` 的 `{repo, path}`（skill 仓 / docs 仓两侧），路径不存在即 FAIL。已做**负向自测**：把路径改回旧值 → `verify-layout FAILED: drift D5: sync.mjs 的 outputs 指向不存在的 skill 文件 → …`，还原后 OK。
+- `dsh-version-docs-sync` SKILL §6 新增一条纪律「计划里的路径本身也要验」，`contentVersion` 0.1.2 → 0.1.3；顺手修掉 §3 标题重复粘贴（`## 3. 计划怎么读## 3. 计划怎么读`）。
+
+### 补（0.3.0-alpha.1 那一轮的两处漏项）
+
+- `skills/dsh-plugin-dev/references/three-generation-settings-waist.md` 新增 **§11「0.3.0-alpha.1 复核」**：本车对三代 waist **零动作**（`installSection`/`settingsNamespace` 仍 0 命中、`SettingsForms` `:223`、`configure` `:266` 未漂；settings 包 blob 变了但只改一处 JSDoc），但设置卡「里面放什么」被四个改名打到（exec-host / sessionPanelActivities / sessionData state / agent-loop `agents:` 配置删）。附复核命令。
+- `scripts/verify-layout.mjs` 的 D5 闸同时覆盖 docs 仓（`../dsh-docs-deliverables`）——那边没有机械闸，靠这里代管。
+
+---
+
+## [0.3.0] - 2026-12-11（0.3.0-alpha.1 执行宿主改名车）
+
+`dsh-version-docs-sync` 第三轮 `dsh-v0.2.3-alpha.4 → dsh-v0.3.0-alpha.1`（`741a7ae1a5`，2026-12-11 20:59 +08，npm `alpha` 现值；`latest`/`next` 仍 0.2.2-rc.5）。744 commits / 3763 files / +156644 / −34699，**跨 minor 开线首车**。**闸门 blob `2e4ca5736a77`（第 12 个连续 tag）、SESSION_FORMAT_VERSION=4、engines.node 值均未换挡**——但本车主题是「**换命名空间，不换判定逻辑**」，且 **peer 上界 `<0.3.0-0` 失效**。
+
+### 新增 15 张 VD 卡（§11）
+
+- **VD-023-030-01**——`environment*` 全族改名 `exec-host*`：包名、插件 id、缝（`ctx.execHosts`/`execHostOption`/`toolExecHosts`）、事件 `exec-hosts/change`、错误码 `ENVIRONMENT_*`→`EXEC_HOST_*`/`HOST_*`、`ToolDefinition.environment`→`host`、`ctx.tools.setEnvironments`→`setHosts`、`data.environment`→`data.host`、投影 `workingDirectoryHost`/`toolExecHost`、daemon `~/.cache/dsh/daemon/daemon-1.js`。
+- **VD-023-030-02**——Session State Map 迁入 `ctx.sessionData`：`register` 取代 `evaluateState`，投影 checkpoint 六方法与 `ProjectionCheckpoint*` 删，`SESSION_STATE_UNREGISTERED` 新码，registry 无 `sessionData` 提供者不激活。
+- **VD-023-030-03**——投影停摆单元不再抛（改读 `snapshot.error`/`meta[key].error`）、发布一批一帧且 `seq` 改 watermark。
+- **VD-023-030-04**——`cachedPredecessorTitle` 删 → `getProjectionsFromCache(header, keys, { acceptLowerFormatVersion })`。
+- **VD-023-030-05**——Agent 创建改 `ctx.agents`；`CONFIGURED_AGENT_IDENTITIES_KEY` 删；**`agent-loop` 的 `agents` 配置删（残留即配置校验失败）**。
+- **VD-023-030-06**——子代理 `prepareContinuable()` → `readonly continuable = true`；`childSessionMeta` 去 `isSeeded`。
+- **VD-023-030-07**——`ctx.sessionActivities` → `ctx.sessionPanelActivities`；三 client 包删 17 个内部 prop/快照类型再导出。
+- **VD-023-030-08**——槽 +5/−0：`conversation.chat.selection-actions`、`activity.item.{content,details,status}`、`devtools.bottom.tab`（与 a.4 的 `activity.icon` 合成席位族四件）。
+- **VD-023-030-09**——CWD 上下文行迁新插件 `dsh-working-directory-context`（自建组合要补挂）。
+- **VD-023-030-10**——DeepSeek chat 导入 bundle 退役：改挂 `web-app`、上限 512 MiB→5 GiB、新增 `stagingDirectory`、`archive`→`archiveFd`。
+- **VD-023-030-11**——pi-ai 1.8→**1.9**（22 删/55 增）、PTC 协议 5→**6**、app-cast 30→15fps、macOS CUA 30s watch、Windows CUA 三码、SSH 设置下沉 `bootstrap.ripgrep.*` 且默认供给托管 Node。
+- **VD-023-030-12**——持久化 7 个 SHA 换值（`SessionHeader` 的 `origin` +`rewind`、`user/message` 的 `source` +`latest-reminder`、`workspace-root/change` 加 `host?` 且 `data.environment`→`data.host`）。
+- **VD-023-030-13**——`ArraySessionData`/`ReadonlyArraySessionData`/`ReadonlyPersistedSessionData` 构造需第二参数 `service`；服务随 `fiber.restart()` 过期即拒。
+- **VD-023-030-14**——Forge：`ForgeFailure['code']`/`ForgeReadiness['state']` 加 `'tool-missing'`；`ForgeViewerQuery` 补三必填；`ChangeRequestSummary` 补 `state`/`createdAt`；`forgePanel.reviewLists` 收 `ForgeReviewQuery`。
+- **VD-023-030-15**——⚠ **peer 上界 `<0.3.0-0` 已不覆盖本车**：闸门 blob 一个字没改，但 `0.3.0-alpha.1` 落在 `<0.3.0-0` 之外 → 拒载；跨 0.3 线抬到 **`<0.4.0-0`**。
+
+### 卡片账
+
+98 卡（VERIFIED 92 / FARM 2 / PENDING 4 / UNVERIFIED 0）。`host-matrix.yaml` 新增 `dsh-0.3.0-alpha.1` 条目（generation 3，五列全 VERIFIED）；`dsh-future` 的 status_note 与 MAIN 基线注释同步。
+
+### `dsh-plugin-dev` / `dsh-host-internals` 侧
+
+- `dsh-plugin-dev` SKILL §2 补 0.3.0-alpha.1 锚（DOM 未漂、动的是别的命名空间）；§7 新增三条禁则（peer 上界失效、`agents:` 残留、`sessionActivities` 改名）；`references/settings-surface-wiring.md` 新增 §10（设置面本身零影响 + 六条「卡片里放什么」的连带影响）；`references/family-tab-contract.md` 新增 §8（家族节零影响，但 alpha.4 那两处槽变的后续在本车落地）。
+- `dsh-host-internals` `references/anchors.md` 新增「0.3.0-alpha.1 漂移对照」14 行表；`references/routing.md` 新增 4 行跨代处方（exec-host / sessionData state / agents 创建 / 投影改名）；SKILL.md 加命名空间公告。
+
+### 数据层（`dsh-docs-deliverables`）
+
+- 新建 `source-analysis/v0.3.0-alpha.1/README.md`（八块骨架，13 节核心变更 + 22 篇指南分类 + 未核实项 4 条）。
+- 新建 `plugin-framework/v0.3.0-migration.md`（0.2.3 → 0.3.0 迁移总览，17 节）。
+- `source-analysis/README.md` 版本矩阵与 Breaking Changes 速查各加一行；`plugin-framework/compatibility-guide.md` 新增 §三十「0.3.0-alpha.1 执行宿主改名接缝速查」（14 行）。
+
+### `dsh-version-docs-sync` 侧
+
+- SKILL §6 新增一条纪律：**闸门 blob 没变 ≠ peer 不用动**——本工具报 `gate` 零 diff 只说明判定逻辑没换，不说明判定输入的版本号没跨线（`<0.3.0-0` 在 `0.3.0-alpha.1` 上直接拒载）。这是「零 diff」最危险的漏报形态。
+- §2 基线示例与 tag 计数刷新（47 tag / `dsh-v0.3.0-alpha.1`）；`references/outputs-registry.md` 的「面变了先看哪」新增「命名空间改名」一行。
+- **修掉一个长期假阳性**：`primitives` 面监视的 `packages/client/ui-primitives/src/index.ts` 自 0.2.3-alpha.3 起已不存在（值导出迁 `src/client/index.ts`），导致每轮都报「⚠ 目标版本已无此路径」——**它不是真变化，是工具路径陈旧**。改监视新路径后，回放 `--baseline dsh-v0.2.3-alpha.4 --target dsh-v0.3.0-alpha.1` 仍在真变化处报红（125 导出面），自证有效。
+
+### 为什么这次要单独记「上界失效」
+
+前三轮（alpha.2 / alpha.3 / alpha.4）的结论都是「闸门 blob 未换挡 ⇒ 判定逻辑零动作，只需补枚举行」。本车 blob **仍然**没换挡，但**判定输入的版本号跨 minor 了**——`<0.3.0-0` 这条此前被本技能当作「唯一安全有界区间」推荐的上界，在 `0.3.0-alpha.1` 上直接拒载。**「闸门没变」与「peer 不用动」是两件事**，这是本轮最贵的教训。
+
+---
+
+## [0.2.9] - 2026-12-08（泛语言适配：语言是渲染时事实）
+
+**不是发版车，是一次缺陷归档**：`mine-dsh-plugins/wpm-levels`（dsh-windows-parallel-mcp）的设置卡片
+连续三轮被报「中文翻译不生效 / 界面全英」，排查结论是**字典、清单、门禁全部完好**——坏在运行时
+「这次渲染用哪份语料」那一格。原技能库把 locale 面理解成「补语料 + 补清单」，缺了这一格。
+
+### 新增一小节 + 一条禁则
+
+- **`dsh-plugin-dev` SKILL §5「泛语言适配」条**——语言是**渲染时事实**，不是模块加载时快照；宿主在
+  `LocaleRuntime.bootstrap` 里才**条件写入** `<html lang>`（值没变就不写），而客户端插件模块在那之前
+  就求值完 → 顶层快照读到空串并把 `en` 永久锁死。
+- **`dsh-plugin-dev` SKILL §7 新禁则**——⛔ 在模块顶层算一次语言并缓存；候选链 `documentElement.lang`
+  → `navigator.languages` → `navigator.language` → `en`，**空 tag 跳过不终止**，`zh-CN`/`zh-Hant` 按
+  语言前缀归并；`navigator.language` 只作兜底（它是 OS 语言，不等于 GUI 选的语言）。
+- **`references/locale-rollout-9-lang.md` 新增 §0「运行时语言判定通道」**——5 条判据表 + 宿主 asar 实测
+  双向证据（宿主写 `<html lang>` 的条件分支、宿主自己也是「DOM lang → 主语言 → en」）+ 回归断言形态。
+- **数据层 `plugin-framework/i18n-multilingual-guide.md` 新增 §10**（同一事实的另一出口）——故障链、
+  实测锚点、五条判据、破坏自证用例形态、与 §2/§3/§9 的分工（语料 / 选语料 / 宿主能消费几语，三件事）。
+
+### `dsh-version-docs-sync` 侧
+
+- `locale` 面的 `outputs` 补上「泛语言适配」第二站：SKILL §0 判据 + i18n 指南 §10——locale 面变化时
+  输出清单从 3 条变 3 条但语义扩了（`outputs-registry` 同步改「第一站/第二站」行）。
+- `maintenance/skill-anchor-map.yaml` 新 claim `locale-runtime-html-lang-timing`（status **FARM**：
+  宿主源码树不可静态复现，靠 asar 二进制取证 + 插件侧破坏自证），feeds 四个输出面。
+
+### 为什么记成「一因」而不是「补语料」
+
+| 症状 | 真实病因 | 修法 |
+|---|---|---|
+| 卡片全英，字典在 | 运行时判定锁死 en | 判定挪到渲染时（本节） |
+| 切语言后不刷新 | `label` 传了字符串 | `label: () => t()`（§3 Step 3） |
+| 只有部分语言可选 | `LOCALE_IDS` 只有 2 语 | 预期不是 bug（§9） |
+
+三者都表现为「翻译不对」，但修法互不覆盖——先按症状分案，别直接补字典。
+
+---
+
 ## [0.2.8] - 2026-12-07（0.2.3-alpha.4 Session 数据层拆包车）
 
 `dsh-version-docs-sync` 第二轮 `dsh-v0.2.3-alpha.3 → dsh-v0.2.3-alpha.4`（`da0d984253`，2026-12-05 20:54 +08，npm `alpha` 现值；`latest`/`next` 仍 0.2.2-rc.5）。737 commits / 4005 files / +141102 / −30538。**闸门 blob `2e4ca5736a77`（第 11 个连续 tag）、SESSION_FORMAT_VERSION=4、engines.node 值均未换挡**——断裂全在 host API 面。

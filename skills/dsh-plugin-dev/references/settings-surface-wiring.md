@@ -539,3 +539,20 @@ try { localStorage.removeItem(`dsh.star.${NS}.dismissed`) } catch { /* 隐私模
 - **槽面**：`conversation.session.panel.indicator` **删除**（面板开关角标）；新增 `conversation.chat.user-actions` 与 keyed `conversation.session.panel.activity.icon`；`conversation.chat.node` 的 `usePresentation` 改为槽 props 注入、`PresentationInjected` 删除。
 - **不变的**：`settings.section` / `settings.plugin.item` / `plugins.row.config` / `plugins.detail.*` 本车未见变更；`order` + `data-plugin-config` 压卡片手法仍成立。
 - 处方与检测点：peer-adapt `VD-022-023-24` / `-25`；锚点台账见 host-internals `references/anchors.md` 的 alpha.4 漂移段。
+
+## §10 0.3.0-alpha.1 锚点刷新（2026-12-11 @741a7ae1a5）
+
+**本车对设置面本身零影响**——`data-plugin-config` 行号**未漂**（仍 708 / 758 / 894 / 900），`settings` 包 blob 漂移但受监视事实未变，`settings.section` / `settings.plugin.item` / `plugins.row.config` / `plugins.detail.*` 均未动，§3 的 `order` 压卡片手法与 §1 的三代 waist 结论原样成立。
+
+动的全是**设置卡之外**的命名空间，但都会打到「卡片里放什么」：
+
+| 变化 | 对设置卡片/面板的含义 |
+|---|---|
+| `ctx.sessionActivities` → **`ctx.sessionPanelActivities`**（`register` 取代 `registerSource`；类型改 `SessionPanelActivity*`） | 卡片若在 Session 面板上报「进行中的工作」，旧 inject 名**永远等不到且不报错**（面板看起来只是没数据） |
+| 活动条目席位扩成四件：`activity.icon` + `activity.item.{content,details,status}` | 卡片里想给活动条目做展开体 / 自定义状态图标 / hover 卡模板，现在有正式席位（key 必须与 activity `id` 对齐） |
+| `client-ui-session-panel/client` 删 13 个内部 prop/快照类型再导出（jobs 2、agent-team 2） | 卡片若 import 过 `SessionPanelProps`/`SessionIsland`/`JobsSectionProps`/`TeamBoardProps` → **编译断**；改用 `SessionPanelSectionOwnerProps`/`PanelFoldProps`/`PanelDetailsProps`/`SessionPanelActivityItem*OwnerProps` |
+| `environment*` → `exec-host*` 全族改名 | 设置卡里凡显示/选择「执行环境」的（New Session 选项走 `ctx.execHostOption`、工具目标走 `ctx.toolExecHosts`），旧缝取到 undefined |
+| Session state 归 `ctx.sessionData` | 卡片若自己注册投影并在 UI 里读值：`evaluateState` 删除，改 `await ctx.sessionData.register(...)`；投影 `apply` 抛错**不再冒泡**（读 `snapshot.error` / `meta[key].error`） |
+| `agent-loop` 的 `agents` 配置删除 | 卡片若靠配置声明 Agent 再展示它 → 配置校验直接失败；改 `ctx.agents.create/resume` |
+
+> 处方与检测点：peer-adapt `VD-023-030-01` / `-02` / `-05` / `-07` / `-08`；锚点台账见 host-internals `references/anchors.md` 的 **0.3.0-alpha.1 漂移段**；作者面向叙事见 `dsh-docs-deliverables/plugin-framework/v0.3.0-migration.md`。
