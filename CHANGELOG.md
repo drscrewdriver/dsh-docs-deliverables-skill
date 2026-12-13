@@ -11,6 +11,12 @@
 
 ---
 
+## [0.3.3] - 2026-12-13（CI 修复：跨仓 drift D5 在单仓 checkout 下误报）
+
+- `scripts/verify-layout.mjs` 的 D5（sync.mjs outputs 指向真实文件）在 CI 里必然误报：它要读兄弟仓 `../dsh-docs-deliverables`，而 Actions 只 checkout 本仓，于是 `plugin-framework/*` 与 `official-repo/docs/*` 共 8 条全部被判定为「文件不存在」。本版把该段改为**兄弟仓存在才核验**，单仓环境下跳过而不制造假漂移。
+- 本地（两仓并列）仍完整核验，判据不变；`npm run verify` 在两种环境下都由真实检查决定退出码。
+---
+
 ## [0.3.2] - 2026-12-13（0.3.0-rc.1 线内收口车：**零动作车**，唯一实质是「删了什么」）
 
 `dsh-version-docs-sync` 第四轮 `dsh-v0.3.0-alpha.1 → dsh-v0.3.0-rc.1`（`bb6cdc3826`，2026-12-12 18:18 +08，npm **`next`** 现值；`latest` 仍 0.2.2-rc.5、`alpha` 仍 0.3.0-alpha.1）。21 commits / 693 files / +3342 / −3647。

@@ -88,7 +88,8 @@ for (const file of walk(skillsRoot).concat([path.join(root, 'src', 'index.js')])
 // 「改一个不存在的文件」的处方。计划文本指向空气，比没有计划更坏：人照着改会以为改完了。
 // 本闸把「outputs 路径 ↔ 真文件」钉成机械判据，顺带抓未来任何一次文件搬家后的漏改。
 const syncScript = path.join(skillsRoot, 'dsh-version-docs-sync', 'scripts', 'sync.mjs')
-if (fs.existsSync(syncScript)) {
+// 跨仓核验：单仓 checkout（CI）里兄弟仓不存在，无处可查——跳过而非误报漂移。
+if (fs.existsSync(syncScript) && fs.existsSync(path.join(root, '..', 'dsh-docs-deliverables'))) {
   const docsRoot = path.join(root, '..', 'dsh-docs-deliverables')
   const src = fs.readFileSync(syncScript, 'utf8')
   const re = /repo:\s*'(skill|docs)',\s*path:\s*'([^']+)'/g
