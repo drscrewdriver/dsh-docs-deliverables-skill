@@ -1,14 +1,14 @@
 ---
 name: dsh-plugin-peer-adapt
-contentVersion: "0.2.8"
-contentUpdated: "2026-12-11"
-contentNote: "2026-12-11：新增 0.3.0-alpha.1 执行宿主改名车 15 卡（VD-023-030-01 environment*→exec-host* 全族改名、-02 State Map 迁 ctx.sessionData、-03 投影停摆/发布语义、-04 cachedPredecessorTitle、-05 Agent 创建改 ctx.agents 且 agents 配置删、-06 subagent continuable、-07 sessionActivities→sessionPanelActivities、-08 槽 +5、-09 CWD 行迁插件、-10 chat 导入 bundle 退役、-11 pi-ai 1.9/PTC 6/CUA、-12 持久化 7 SHA、-13 data 服务绑定、-14 Forge 类型加宽、-15 ⚠ 上界 <0.3.0-0 失效），host-matrix 新增 dsh-0.3.0-alpha.1 条目，核心定论新增第 8 条 → 98 卡（VERIFIED 92）；基线推至 0.3.0-alpha.1｜2026-12-07：新增 0.2.3-alpha.4 Session 数据层拆包车 11 卡（VD-022-023-20 session 拆 store/data、-21 ctx.sessionData、-22 空 seed、-23 Cordis 派发语义、-24/-25 槽与 chat 渲染器、-26 exec.parent、-27 Remote 重排、-28 缝表 +10/−1、-29 pi-ai 1.8/环境协议 1.0/PTC、-30 新包 +16），并补齐 alpha.3 的 16~19 路由行 → 83 卡（VERIFIED 77）；基线推至 alpha.4｜2026-12-05：dsh-host-farm 技能实体落地，description/路由行交叉引用改为实指｜2026-11-30：新增 0.2.3-alpha.3 客户端换代车 4 卡（VD-022-023-16 三包转 immediately动态插件包/包根→/client、-17 React 18→19、-18 General Settings 行迁 group item 槽、-19 INVALID_TOOL_ARGUMENTS），host-matrix 新增 dsh-0.2.3-alpha.3 条目 → 72 卡（VERIFIED 66）；基线推至 alpha.3"
-description: DSH 插件跨版本适配主技能——同时支持 0.1.0-rc.8 / 0.1.1 / 0.1.2 / 0.1.5 / 0.1.6 / 0.1.7 / 0.2.0 / 0.2.1 / 0.2.2 / 0.2.3 / 0.3.0 十一线宿主（闸门存在 engines.dsh 优先的换代：≤0.2.1-alpha.3 纯 peer，≥0.2.1-alpha.4 engines.dsh 独裁；闸门 blob 2e4ca5736a77 自 0.2.2 全线跨到 0.3.0 首车，共 12 tag 连续；⚠ 跨 0.3 线上界须抬到 <0.4.0-0）。凡涉及：配置面适配（cordis Config schema/schemastery/volatile/settings 表单）、老线装不上/被拒载、installSection is not a function、设置卡不派发、卡片头有但表单空白、改值不热生效、语言包不生效、peer range 怎么写、engines.dsh 拒载、requirements 字段改名、宿主换代适配（compat-0.2.0 类）、devDeps 假绿、双清单/tag 门禁、跨线发版核对、write 不再要求先 read / FS_NOT_OBSERVED 消失 / apply_patch 工具突然出现、签名块不显示 / rawText 分流、useAnchoredPosition is not a function、拒答 CONTENT_REFUSED、搜索 provider 自动选、EBADENGINE、import 宿主内部包路径断、会话 JSONL 跨版本读空、dsh-session 不再是插件（invalid plugin）、ctx.sessionData 缺位、AggregateError 监听器改动、会话面板指示点消失、exec.parent 形状变、Remote models/desktopFiles 改名、pi-ai 1.8/1.9 目录与请求默认值、ctx.environments 取到 undefined / environment*→exec-host* 全族改名、evaluateState is not a function / State Map 迁 sessionData、agents: 配置残留导致校验失败 / ctx.agentLoop.createAgent 私有化、ctx.sessionActivities→ctx.sessionPanelActivities、投影 apply 抛错不再冒泡、CWD 行消失、Forge 'tool-missing'——一律先查本技能症状路由表。与 dsh-host-farm（宿主保留场装格/冒烟/取证）、cordis-plugin-development（宿主一方 authoring）互补不重叠。
+contentVersion: "0.2.9"
+contentUpdated: "2026-12-13"
+contentNote: "2026-12-13：新增 0.3.0-rc.1 线内收口车 7 卡（VD-030-030-01 client-ui-rewind 全量撤场 ctx.rewind/rewind Remote/类型/槽占位一起消失、-02 槽 +1 activity.item.actions 行尾操作位、-03 CUA 偏好族补齐 blockAnimations/animationsAvailable/cuaAnimationPreference、-04 装载判据/会话格式/Node 地板/工具目录/primitives 全零 diff、-05 vendor 18 包仅版本串 cordis 4.2.0 转正源码零 diff、-06 指南目录名陷阱第五例、-07 实验区内部改动对外零动作），host-matrix 新增 dsh-0.3.0-rc.1 条目，核心定论第 8 条补 rc.1 复核 → 105 卡（VERIFIED 99）；基线推至 0.3.0-rc.1｜2026-12-11：新增 0.3.0-alpha.1 执行宿主改名车 15 卡（VD-023-030-01 environment*→exec-host* 全族改名、-02 State Map 迁 ctx.sessionData、-03 投影停摆/发布语义、-04 cachedPredecessorTitle、-05 Agent 创建改 ctx.agents 且 agents 配置删、-06 subagent continuable、-07 sessionActivities→sessionPanelActivities、-08 槽 +5、-09 CWD 行迁插件、-10 chat 导入 bundle 退役、-11 pi-ai 1.9/PTC 6/CUA、-12 持久化 7 SHA、-13 data 服务绑定、-14 Forge 类型加宽、-15 ⚠ 上界 <0.3.0-0 失效），host-matrix 新增 dsh-0.3.0-alpha.1 条目，核心定论新增第 8 条 → 98 卡（VERIFIED 92）；基线推至 0.3.0-alpha.1｜2026-12-07：新增 0.2.3-alpha.4 Session 数据层拆包车 11 卡（VD-022-023-20 session 拆 store/data、-21 ctx.sessionData、-22 空 seed、-23 Cordis 派发语义、-24/-25 槽与 chat 渲染器、-26 exec.parent、-27 Remote 重排、-28 缝表 +10/−1、-29 pi-ai 1.8/环境协议 1.0/PTC、-30 新包 +16），并补齐 alpha.3 的 16~19 路由行 → 83 卡（VERIFIED 77）；基线推至 alpha.4｜2026-12-05：dsh-host-farm 技能实体落地，description/路由行交叉引用改为实指｜2026-11-30：新增 0.2.3-alpha.3 客户端换代车 4 卡（VD-022-023-16 三包转 immediately动态插件包/包根→/client、-17 React 18→19、-18 General Settings 行迁 group item 槽、-19 INVALID_TOOL_ARGUMENTS），host-matrix 新增 dsh-0.2.3-alpha.3 条目 → 72 卡（VERIFIED 66）；基线推至 alpha.3"
+description: DSH 插件跨版本适配主技能——同时支持 0.1.0-rc.8 / 0.1.1 / 0.1.2 / 0.1.5 / 0.1.6 / 0.1.7 / 0.2.0 / 0.2.1 / 0.2.2 / 0.2.3 / 0.3.0 十一线宿主（闸门存在 engines.dsh 优先的换代：≤0.2.1-alpha.3 纯 peer，≥0.2.1-alpha.4 engines.dsh 独裁；闸门 blob 2e4ca5736a77 自 0.2.2 全线跨到 0.3.0-rc.1，共 13 tag 连续；⚠ 跨 0.3 线上界须抬到 <0.4.0-0）。凡涉及：配置面适配（cordis Config schema/schemastery/volatile/settings 表单）、老线装不上/被拒载、installSection is not a function、设置卡不派发、卡片头有但表单空白、改值不热生效、语言包不生效、peer range 怎么写、engines.dsh 拒载、requirements 字段改名、宿主换代适配（compat-0.2.0 类）、devDeps 假绿、双清单/tag 门禁、跨线发版核对、write 不再要求先 read / FS_NOT_OBSERVED 消失 / apply_patch 工具突然出现、签名块不显示 / rawText 分流、useAnchoredPosition is not a function、拒答 CONTENT_REFUSED、搜索 provider 自动选、EBADENGINE、import 宿主内部包路径断、会话 JSONL 跨版本读空、dsh-session 不再是插件（invalid plugin）、ctx.sessionData 缺位、AggregateError 监听器改动、会话面板指示点消失、exec.parent 形状变、Remote models/desktopFiles 改名、pi-ai 1.8/1.9 目录与请求默认值、ctx.environments 取到 undefined / environment*→exec-host* 全族改名、evaluateState is not a function / State Map 迁 sessionData、agents: 配置残留导致校验失败 / ctx.agentLoop.createAgent 私有化、ctx.sessionActivities→ctx.sessionPanelActivities、投影 apply 抛错不再冒泡、CWD 行消失、Forge 'tool-missing'、ctx.rewind 取到 undefined / client-ui-rewind 撤场、活动条目行尾要操作位 / activity.item.actions、blockAnimations 不识别、cordis 4.2.0 转正——一律先查本技能症状路由表。与 dsh-host-farm（宿主保留场装格/冒烟/取证）、cordis-plugin-development（宿主一方 authoring）互补不重叠。
 ---
 
 # DSH 插件跨版本适配（peer-adapt）
 
-> 用法（context7 式三段）：**①症状在本页路由表命中 VD-ID → ②到 `references/version-delta-ledger.md` 取完整卡（≤20 行/卡）→ ③可选：拿卡内锚点 grep 宿主源码现场核验**（**探针基线 = `<ws>/deepseek-harness`**：完整克隆，**47 个 `dsh-v*` tag**（0.1.0-rc.7 ～ 0.3.0-alpha.1），非 shallow——各线探针直接 `git show|rev-parse|ls-tree <tag>`；零改动实证树可 `git worktree add <dir> <tag>`。老线（0.1.5-rc.2）也在这个仓里（`git show dsh-v0.1.5-rc.2:<path>`）——原独立旧仓 `dsh-repo` 是 shallow 浅克隆，会给出「找不到该 blob/tag」的假阴性，**已删除**；辅证 `<ws>/.harness-017rc2-wt`@0.1.7-rc.2；`<ws>`=本知识库所在工作区根，基线清单见 `maintenance/skill-anchor-map.yaml` meta.baselines，缺口计算跑 `dsh-version-docs-sync`）。
+> 用法（context7 式三段）：**①症状在本页路由表命中 VD-ID → ②到 `references/version-delta-ledger.md` 取完整卡（≤20 行/卡）→ ③可选：拿卡内锚点 grep 宿主源码现场核验**（**探针基线 = `<ws>/deepseek-harness`**：完整克隆，**48 个 `dsh-v*` tag**（0.1.0-rc.7 ～ 0.3.0-rc.1），非 shallow——各线探针直接 `git show|rev-parse|ls-tree <tag>`；零改动实证树可 `git worktree add <dir> <tag>`。老线（0.1.5-rc.2）也在这个仓里（`git show dsh-v0.1.5-rc.2:<path>`）——原独立旧仓 `dsh-repo` 是 shallow 浅克隆，会给出「找不到该 blob/tag」的假阴性，**已删除**；辅证 `<ws>/.harness-017rc2-wt`@0.1.7-rc.2；`<ws>`=本知识库所在工作区根，基线清单见 `maintenance/skill-anchor-map.yaml` meta.baselines，缺口计算跑 `dsh-version-docs-sync`）。
 > 实证纪律：一切结论三态标注 VERIFIED/FARM/PENDING；原文档冻结，本技能为修订版唯一出口。
 
 ## 症状路由表（症状词 → VD-ID）
@@ -117,8 +117,15 @@ description: DSH 插件跨版本适配主技能——同时支持 0.1.0-rc.8 / 0
 | `SESSION_DATA_SERVICE_UNAVAILABLE` / `ArraySessionData` 构造参数不够 | VD-023-030-13 | ≥0.3.0-alpha.1 构造需第二参数 `service`；服务过期即拒（`fiber.restart` 后不可 fork） |
 | `assertNever` 编译失败 / `listForViewer` 参数不够 / `reviewLists` 签名变了 | VD-023-030-14 | ≥0.3.0-alpha.1 Forge 加 `'tool-missing'`、`ForgeViewerQuery` 三必填、`reviewLists` 收 `ForgeReviewQuery` |
 | `0.3.0-alpha.1` 宿主上被拒载 / 枚举清单少一行 / `<0.3.0-0` 上界不再覆盖 | VD-023-030-15 | ≥0.3.0-alpha.1 闸门 blob 未变**但上界要抬到 `<0.4.0-0`**；枚举补 `0.3.0-alpha.1` 一行 |
+| `ctx.rewind` 取到 undefined / `RewindRequest` 找不到 / profile 里 `id: rewind` 行加载失败 / 撤回按钮消失 | VD-030-030-01 | ≥0.3.0-rc.1 `client-ui-rewind` **整包删除**（`ctx.rewind` 缝 −1、`rewind` Remote 与两类型删、槽 occupant 清空、包 445→444）；**`origin:'rewind'` 会话数据仍可读，别删解析分支** |
+| 活动条目行尾想要自定义操作 / 注册 `activity.item.actions` 后不渲染 / 行尾出现两个箭头 | VD-030-030-02 | ≥0.3.0-rc.1 槽 +1 `conversation.session.panel.activity.item.actions`（keyed/session/inline，key 已占 `subagents`）；占位后**取代 `goto` 箭头** |
+| `blockAnimations` 配置不被识别 / 想给「减少动态效果」做联动 / `animationsAvailable` 缺失 | VD-030-030-03 | ≥0.3.0-rc.1 `@deepseek-ai/dsh-cua` 加 `blockAnimations`（默认 false）+ Remote `animationsAvailable()` + 实验缝 `ctx.cuaAnimationPreference`（由 ui-cua 提供） |
+| 担心 rc.1 又要改 peer / 又要改会话解析——不用 | VD-030-030-04 | ≥0.3.0-rc.1 闸门同 blob（第 13 连续）、`SESSION_FORMAT_VERSION` 仍 4、`engines.node` 未变、工具目录/primitives/persistence 全零 diff；代码零动作 |
+| 以为 cordis 4.2.0 转正 = 框架换代 / devDeps 里钉了 cordis 预发布串 | VD-030-030-05 | ≥0.3.0-rc.1 vendor 18 包**只改版本串**、`vendor/cordis/src/**` 零 diff；七项 API 结论原样 |
+| 照指南目录名判断「alpha.1 就该没了」 / 迁移清单版本写错 | VD-030-030-06 | 指南挂 `v0.3.0-alpha.1/` 而删包**落地在 rc.1**——第五例；一律先 `git ls-tree` 看真文件在不在 |
+| 读到实验包（app-cast / cua-animations / cua-windows / ui-subagent）源码变化想跟着改 | VD-030-030-07 | ≥0.3.0-rc.1 变更全在实验区内部；`SubagentCatalogInjected` 形状未变、primitives 导出未变 → 外部零动作 |
 
-完整卡与 PENDING 项 → `references/version-delta-ledger.md`（**98 卡**，含 §7 0.2.0→0.2.1、§8 0.2.1→0.2.2、§9 0.2.2→0.2.3、§10 0.2.3-alpha.3→alpha.4、§11 0.2.3-alpha.4→0.3.0-alpha.1）。未命中症状：Grep 台账文件症状列。
+完整卡与 PENDING 项 → `references/version-delta-ledger.md`（**105 卡**，含 §7 0.2.0→0.2.1、§8 0.2.1→0.2.2、§9 0.2.2→0.2.3、§10 0.2.3-alpha.3→alpha.4、§11 0.2.3-alpha.4→0.3.0-alpha.1、§12 0.3.0-alpha.1→rc.1）。未命中症状：Grep 台账文件症状列。
 
 ## 核心定论（已裁决，不得与旧文档混读）
 
@@ -131,12 +138,14 @@ description: DSH 插件跨版本适配主技能——同时支持 0.1.0-rc.8 / 0
 5. **inject 强校验**：`dsh.client.inject` 清单 0.2.0+ 挂载期报错；插件级 inject 卡 PENDING 会触发启动审计失败——能 scoped 就 scoped。
 6. **取证口径红线**：farm 共享格 ≠ 某线能力源（外来 peer hoist「假满足」四例实证）；逐线断言须用 `npm pack <pkg>@<rc>` 读类型面或只装目标包的干净格。npm 查询钉 `--registry`（镜像污染）。
 7. **0.2.2 / 0.2.3 两线的判据事实（2026-11-27 复核）**：①删除边界只看真包导出面/真 tag，不照指南目录名（`useAnchoredPosition` 删于 **0.2.2-rc.2**，指南却挂在 `v0.2.2-alpha.2/` 目录）；②闸门 `plugin-compatibility.ts` blob `2e4ca5736a77` 自 0.2.2 全线跨到 0.2.3 双 alpha（八 tag 连续）——**装载判据的重心全在枚举串维护**，α 车同样换 runtime 字符串；③0.2.3 的 Node 地板是**宿主** `engines.node`（`^24.22.3 || >=26.13.1`），不是插件声明面；④包结构重组（47 处）只打「import 宿主内部包路径」的插件，走公开 `ctx.*` 缝的零动作。逐版数据层（含未核实项）→ `<ws>/mine-dsh-plugins/dsh-docs-deliverables/source-analysis/v0.2.2-*`、`v0.2.3-alpha.{1,2}`。
-8. **0.3.0 线的判据事实（2026-12-11 复核，tag `dsh-v0.3.0-alpha.1` = `741a7ae1a5`）**：
-   - **闸门 blob 仍 `2e4ca5736a77`（第 12 个连续 tag），判定逻辑零动作——但「唯一安全」的上界 `<0.3.0-0` 已不覆盖本车**（`0.3.0-alpha.1` 落在 `<0.3.0-0` 之外 → **拒载**）。跨 0.3 线必须抬到 **`<0.4.0-0`**。这是本轮最容易被漏的一条：**闸门没变 ≠ peer 不用动**（VD-023-030-15）。
-   - **本车主题是「换命名空间」，不是换判定**：`environment*`→`exec-host*`、state 面上移 `sessionData`、创建面上移 `agents`、活动面改名 `sessionPanelActivities`——四处都是「名字变了、逻辑没变」，症状多为 undefined / 配置校验失败 / 编译断，而非装不上。
-   - **`SESSION_FORMAT_VERSION` 仍 4、`engines.node` 仍 `^24.22.3 || >=26.13.1`**；持久化 **event 名集合未变（65 个）但 7 个 SHA 换值**（`origin` +`rewind`、`source` +`latest-reminder`、`workspace-root/change` 加 `host?` 且 `data.environment`→`data.host`）。
-   - **指南目录名 ≠ 落地版本（第四例）**：+22 篇全挂 `docs/upgrade-guide/v0.2.3-alpha.4/`，行为落地在 `0.3.0-alpha.1`。
-   - 逐版数据层（含未核实项）→ `<ws>/mine-dsh-plugins/dsh-docs-deliverables/source-analysis/v0.3.0-alpha.1`；作者面向叙事 → `plugin-framework/v0.3.0-migration.md`。
+8. **0.3.0 线的判据事实（2026-12-13 复核到 `rc.1`；`alpha.1` = `741a7ae1a5`、`rc.1` = `bb6cdc3826`）**：
+   - **闸门 blob 仍 `2e4ca5736a77`（到 rc.1 已第 13 个连续 tag），判定逻辑零动作——但「唯一安全」的上界 `<0.3.0-0` 已不覆盖 0.3.0 线**（`0.3.0-*` 落在 `<0.3.0-0` 之外 → **拒载**）。跨 0.3 线必须抬到 **`<0.4.0-0`**。这是本轮最容易被漏的一条：**闸门没变 ≠ peer 不用动**（VD-023-030-15）。
+   - **alpha.1 主题是「换命名空间」，不是换判定**：`environment*`→`exec-host*`、state 面上移 `sessionData`、创建面上移 `agents`、活动面改名 `sessionPanelActivities`——四处都是「名字变了、逻辑没变」，症状多为 undefined / 配置校验失败 / 编译断，而非装不上。
+   - **rc.1 是线内收口车，代码面几乎零动作**：`client-ui-rewind` 整包撤场（`ctx.rewind` 缝 −1、包 445→444，VD-030-030-01）、槽 +1 `activity.item.actions`（-02）、CUA 偏好族补 `blockAnimations`/`animationsAvailable`/`cuaAnimationPreference`（-03）、vendor 18 包只改版本串且 cordis 转正 `4.2.0`（-05）。**闸门、`SESSION_FORMAT_VERSION`、`engines.node`、工具目录、primitives 导出面、persistence 全零 diff**（-04）；其余全是实验区内部改动（-07）。
+   - **`SESSION_FORMAT_VERSION` 仍 4、`engines.node` 仍 `^24.22.3 || >=26.13.1`**；alpha.1 的持久化 **event 名集合未变（65 个）但 7 个 SHA 换值**（`origin` +`rewind`、`source` +`latest-reminder`、`workspace-root/change` 加 `host?` 且 `data.environment`→`data.host`），**rc.1 对 persistence 零 diff**（`origin:'rewind'` 变体保留）。
+   - **指南目录名 ≠ 落地版本（已到第五例）**：alpha.1 的 +22 篇全挂 `docs/upgrade-guide/v0.2.3-alpha.4/`；rc.1 的唯一新篇 `client-ui-rewind-removed` 挂 `docs/upgrade-guide/v0.3.0-alpha.1/` 而**删包落地在 rc.1**（VD-030-030-06）。
+   - **npm 通道**：`next` = `0.3.0-rc.1`，`latest` 仍 `0.2.2-rc.5`、`alpha` 仍 `0.3.0-alpha.1`——**稳定通道没换线**，枚举式清单要为 `next` 通道单独加 `0.3.0-rc.1` 一行。
+   - 逐版数据层（含未核实项）→ `<ws>/mine-dsh-plugins/dsh-docs-deliverables/source-analysis/v0.3.0-alpha.1`、`v0.3.0-rc.1`；作者面向叙事 → `plugin-framework/v0.3.0-migration.md`（§11 = rc.1 段）。
 
 ## 老线支持六步配方（对任插件跨任一线）
 
@@ -144,8 +153,8 @@ description: DSH 插件跨版本适配主技能——同时支持 0.1.0-rc.8 / 0
 
 ## 参考分片（按需加载，勿全读）
 
-- `references/version-delta-ledger.md` — 98 变化卡（本技能核心数据）
-- `references/host-matrix.yaml` — 十线×5 列矩阵 + git tag 探针取证
+- `references/version-delta-ledger.md` — 105 变化卡（本技能核心数据）
+- `references/host-matrix.yaml` — 十三线×5 列矩阵 + git tag 探针取证
 - `references/gate-checklist.md` — D1-D11/V1-V6/G1-G6/T 门禁 42 条（分级已按裁决重标）
 - `references/settings-registration-migration.md` — installSection 迁移 549 行全篇（三代定性+处方）
 - `references/peer-enum-adapt-guide.md` — 09 枚举 peer 指导全篇（含逐插件适配卡）

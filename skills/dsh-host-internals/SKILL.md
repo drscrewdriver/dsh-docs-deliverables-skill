@@ -1,8 +1,8 @@
 ---
 name: dsh-host-internals
-contentVersion: "0.2.1"
-contentUpdated: "2026-12-11"
-contentNote: "2026-12-11：anchors 新增 0.3.0-alpha.1 漂移段（exec-host 全族改名 / State Map 迁 sessionData / agents 创建面 / sessionPanelActivities / 槽 +5 / 缝 +6−3 / 持久化 7 SHA），routing 新增 4 行跨代处方；正文 100 条行号锚点仍按 0.2.0-rc.2，逐条重验未做。｜2026-11-27：0.2.3-alpha.2 路径级漂移公告（47 处包重组/删三包/新 connector 域）"
+contentVersion: "0.2.2"
+contentUpdated: "2026-12-13"
+contentNote: "2026-12-13：anchors 新增 0.3.0-rc.1 漂移段（rewind 整包撤场 / `ctx.rewind` 缝 −1 / 槽 +1 activity.item.actions / CUA animation 偏好族 / vendor 18 包版本串 cordis 4.2.0 转正 / 包 445→444 / 指南 278），并记交手最广的一条：**闸门、会话格式、Node 地板、持久化、工具目录、primitives 全零 diff**。｜2026-12-11：anchors 新增 0.3.0-alpha.1 漂移段（exec-host 全族改名 / State Map 迁 sessionData / agents 创建面 / sessionPanelActivities / 槽 +5 / 缝 +6−3 / 持久化 7 SHA），routing 新增 4 行跨代处方；正文 100 条行号锚点仍按 0.2.0-rc.2，逐条重验未做。｜2026-11-27：0.2.3-alpha.2 路径级漂移公告（47 处包重组/删三包/新 connector 域）"
 description: DSH（DeepSeek Harness）宿主内部架构查阅——12 篇模块解读的 digest 分片 + 源码锚点侧车（file:line@0.2.0-rc.2）+ 读者路由表。凡需要理解宿主某子系统如何工作（Cordis 框架/core 主干/shell 能力缝/llm-typert/执行世界-沙箱/记忆/多智能体/协作治理/cli-boot/GUI 前后端/协议 SDK/工程体系）或「我要给插件加 X 能力该碰哪个面」时用。写插件的操作规范 → dsh-plugin-dev；版本断裂面/适配 → dsh-plugin-peer-adapt，本技能只讲原理与定位。
 ---
 

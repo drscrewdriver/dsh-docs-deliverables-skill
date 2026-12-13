@@ -1,6 +1,6 @@
 {
   "name": "dsh-docs-deliverables-skill",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Bundled DSH plugin-development knowledge skills: cross-version adaptation ledger (6 host lines), plugin dev contract, release/submission discipline, host architecture digests — served to agents as ctx.skills providers.",
   "type": "module",
   "main": "src/index.js",
@@ -34,7 +34,7 @@
     "cross-version"
   ],
   "engines": {
-    "dsh": ">=0.1.0-rc.8 <0.3.0-0"
+    "dsh": ">=0.1.0-rc.8 <0.4.0-0"
   },
   "license": "MIT",
   "repository": {

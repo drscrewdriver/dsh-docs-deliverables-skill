@@ -11,6 +11,36 @@
 
 ---
 
+## [0.3.2] - 2026-12-13（0.3.0-rc.1 线内收口车：**零动作车**，唯一实质是「删了什么」）
+
+`dsh-version-docs-sync` 第四轮 `dsh-v0.3.0-alpha.1 → dsh-v0.3.0-rc.1`（`bb6cdc3826`，2026-12-12 18:18 +08，npm **`next`** 现值；`latest` 仍 0.2.2-rc.5、`alpha` 仍 0.3.0-alpha.1）。21 commits / 693 files / +3342 / −3647。
+
+**这一轮的核心结论不是「变了什么」，而是「几乎什么都没变」**：闸门 blob `2e4ca5736a77`（第 **13** 个连续）、`SESSION_FORMAT_VERSION`=4、`engines.node`、`tool-catalog`、`primitives` 导出面、`persistence-catalog`、`settings` 包、`skill` 包、`vendor/cordis/src` **全零 diff**。**本库记录里第一台「代码面零动作车」**——所以本轮的价值全在两条：**说清哪三件事真的要动**，以及**把「删了包但数据面没删」这个陷阱钉死**。
+
+### 新增 7 张 VD 卡（§12，`VD-030-030-01` ～ `-07`）→ 105 卡（VERIFIED 99）
+
+- **-01 `client-ui-rewind` 整包撤场**：alpha.1 刚发的实验包在 rc.1 全删——`ctx.rewind` 缝 **−1**（139→138）、`rewind.rewind` Remote 与 `RewindRequest`/`RewindResponse` 删、`conversation.chat.user-actions` 与 toast 席位的 occupant 清空、包 445→444。**⚠ 但 `SessionOrigin` 仍三变体、`persistence-catalog` 零 diff：删功能 ≠ 删历史数据的解析分支**。
+- **-02 槽 +1 `activity.item.actions`**：keyed/session/inline 的行尾操作位，占 key 后**取代该活动每行的 `goto` 箭头**；已占 key `subagents`。
+- **-03 CUA 偏好族补齐**：`blockAnimations`（默认 false）、`@Remote animationsAvailable()`、实验缝 `ctx.cuaAnimationPreference`（**由 ui-cua 提供**）。
+- **-04 零 diff 清单**：逐面实测，用来**阻止误判断代**。
+- **-05 vendor 18 包只改版本串**：cordis `4.2.0-alpha.4`→`4.2.0` 转正，`vendor/cordis/src/**` 零 diff——**不是框架换代**。
+- **-06 指南目录名陷阱第五例**：`client-ui-rewind-removed` 挂 `v0.3.0-alpha.1/` 而删包落地在 rc.1。
+- **-07 实验区内部改动**：app-cast / cua-animations / cua-windows / ui-subagent / ui-primitives HoverCard——对外零动作。
+
+### 同步面
+
+- `dsh-plugin-peer-adapt`：台账 §12 七卡 + 统计表（105 卡）；SKILL 路由表 +8 行、核心定论第 8 条改写到 rc.1、98→105 卡、tag 数 47→48；`host-matrix.yaml` 新增 `dsh-0.3.0-rc.1` 条目（含五列）+ 溯源头 + `dsh-future` 状态注；`contentVersion` 0.2.8 → **0.2.9**。
+- `dsh-host-internals`：`anchors.md` 新增「0.3.0-rc.1 漂移对照」表（12 行：rewind 撤场/槽 +1/CUA/vendor/包/指南 + 「零动作」复核项）；`contentVersion` 0.2.1 → **0.2.2**。
+- `dsh-plugin-dev`：`family-tab-contract.md` 新增 **§9**（活动席位族由四件扩成五件、rewind 撤场别删 `origin` 分支、cordis 转正不是换代）；SKILL §7 补两条禁则（**在官方实验包上建依赖**、**把数据面变体跟着代码一起删**）+ 活动席位族补齐 + 闸门连续性改 13 tag；`contentVersion` 0.2.8 → **0.2.9**。
+- 数据层（`dsh-docs-deliverables`）：新增 `source-analysis/v0.3.0-rc.1/README.md`（关键事实表 13 行 + 5 个核心变更段 + 影响三档 + 未核实项 5 条 + 复核命令 40 行 + 时间线定位）；`source-analysis/README.md` 矩阵与速查表各插一行（**顺手修掉 alpha.1 行前多出的空行——那处空行把表格截断了**）；`v0.3.0-migration.md` 追加 §十八（收口判定 + 3 个坑 + 零 diff 表 + 指南第五例）与 §十九（rc.1 复核命令）；`compatibility-guide.md` 追加 §三十一（6 行接缝速查）；`plugin-framework/README.md` 索引行与更新注同步。
+
+### 顺带修正
+
+- 本包 `engines.dsh` 上界 `<0.3.0-0` → **`<0.4.0-0`**（这正是本轮 VD-030-030-04 与 VD-023-030-15 反复强调的那条：**闸门 blob 没变 ≠ peer 不用动**；`0.3.0-rc.1` 落在 `<0.3.0-0` 之外会被自己拒载）。
+- 技能卡里「闸门 12 tag 连续」的旧口径全部改为 **13**；`host-matrix` 的 tag 总数 47 → 48。
+
+---
+
 ## [0.3.1] - 2026-12-12（修掉一处长期假处方：计划指向不存在的文件）
 
 `dsh-version-docs-sync` 的 `settings` 面在 `outputs` 里把设置面三代 waist 分片登记成

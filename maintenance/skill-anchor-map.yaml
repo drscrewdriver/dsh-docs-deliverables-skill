@@ -2,7 +2,7 @@
 # 结构: claim_id → source(原文档§位置) → evidence(file:line@宿主版本 | 复现命令) → status
 # status: VERIFIED(源码命中) / FARM(farm 实测,静态源码不可复核) / PENDING(待核) / CONFLICT-ADJUDICATED(已裁决) / UNVERIFIED(保留不收录正文)
 # 复核纪律: 宿主每升 rc 后逐条重跑 evidence;未命中→对应 skill 段落加「⚠ 待重新核实 <date>」
-# 基准: MAIN=<ws>/deepseek-harness（**完整克隆，47 个 dsh-v* tag，非 shallow**，2026-11-27 ghfast 拉取 + 2026-11-30 fetch alpha.3 + 2026-12-07 fetch alpha.4 + 2026-12-11 fetch 0.3.0-alpha.1；探针 git show|rev-parse|ls-tree <tag>）/ AUX=.harness-017rc2-wt(0.1.7-rc.2) / OLD=<ws>/deepseek-harness@dsh-v0.1.5-rc.2（同仓 tag；旧独立仓 dsh-repo 已于 2026-11-27 删除，本地分支存为 bundle）
+# 基准: MAIN=<ws>/deepseek-harness（**完整克隆，48 个 dsh-v* tag，非 shallow**，2026-11-27 ghfast 拉取 + 2026-11-30 fetch alpha.3 + 2026-12-07 fetch alpha.4 + 2026-12-11 fetch 0.3.0-alpha.1 + 2026-12-13 fetch 0.3.0-rc.1；探针 git show|rev-parse|ls-tree <tag>）/ AUX=.harness-017rc2-wt(0.1.7-rc.2) / OLD=<ws>/deepseek-harness@dsh-v0.1.5-rc.2（同仓 tag；旧独立仓 dsh-repo 已于 2026-11-27 删除，本地分支存为 bundle）
 # 建档: 2026-10-11 ｜ 0.2.1 线追加: 2026-10-17
 
 meta:
@@ -16,7 +16,7 @@ meta:
     #     → 「找不到该 tag / 找不到该 blob」全是浅克隆的假阴性。
     #   ③现状：已把 <ws>/deepseek-harness 换成 ghfast 拉取的**完整克隆**（44 tag、非 shallow），
     #     它同时充当「线下代码坐标」与「tag 间 diff 基线」；旧浅克隆 dsh-repo 已删除。
-    main: { path: "<ws>/deepseek-harness", version: 0.2.0-rc.2, git: true, role: "**完整克隆（47 个 dsh-v* tag，非 shallow）**，2026-11-27 ghfast 拉取 + 2026-11-30 fetch alpha.3 + 2026-12-07 fetch alpha.4 + 2026-12-11 fetch 0.3.0-alpha.1；工作树 = 最新 tag 0.3.0-alpha.1。tag 间 diff、包清单、符号级探针一律用它（git show|rev-parse|ls-tree <tag>）。⚠ **0.2.3-alpha.3 断裂：`packages/client/ui-primitives/src/index.ts` 已不存在**（包根降为 stub `src/index.js`，真实导出迁 `src/client/index.ts`）；⚠ **0.3.0-alpha.1 断裂：`ctx.environments`/`toolEnvironments`/`environmentOption` 与 `ctx.sessionActivities` 全树零命中**（改 `ctx.execHosts`/`toolExecHosts`/`execHostOption` 与 `ctx.sessionPanelActivities`），本文件下列旧缝名引用仅对 ≤0.2.3-alpha.4 成立" }
+    main: { path: "<ws>/deepseek-harness", version: 0.2.0-rc.2, git: true, role: "**完整克隆（48 个 dsh-v* tag，非 shallow）**，2026-11-27 ghfast 拉取 + 2026-11-30 fetch alpha.3 + 2026-12-07 fetch alpha.4 + 2026-12-11 fetch 0.3.0-alpha.1 + 2026-12-13 fetch 0.3.0-rc.1；工作树 = 最新 tag 0.3.0-rc.1。tag 间 diff、包清单、符号级探针一律用它（git show|rev-parse|ls-tree <tag>）。⚠ **0.2.3-alpha.3 断裂：`packages/client/ui-primitives/src/index.ts` 已不存在**（包根降为 stub `src/index.js`，真实导出迁 `src/client/index.ts`）；⚠ **0.3.0-alpha.1 断裂：`ctx.environments`/`toolEnvironments`/`environmentOption` 与 `ctx.sessionActivities` 全树零命中**（改 `ctx.execHosts`/`toolExecHosts`/`execHostOption` 与 `ctx.sessionPanelActivities`），本文件下列旧缝名引用仅对 ≤0.2.3-alpha.4 成立" }
     aux:  { path: "<ws>/.harness-017rc2-wt", version: 0.1.7-rc.2, git: true }
     old:  { path: "<ws>/deepseek-harness", tag: dsh-v0.1.5-rc.2, git: true, role: "同 MAIN 仓的 tag（原独立旧仓 dsh-repo 已删除，其本地分支归档为 dsh-docs-deliverables/_archive-dsh-repo-local/*.bundle）" }
     snapshot-study-docs: { path: "<ws>/dsh-study-docs/deepseek-harness", version: 0.1.0-rc.5, git: false, role: 引用坐标不作判据 }

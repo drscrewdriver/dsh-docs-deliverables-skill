@@ -1,4 +1,4 @@
-> 溯源｜本计划核心交付（定稿 2026-10-11；2026-10-17 增补 §7；2026-11-27 增补 §8/§9、§9 补遗卡、以及把 0.2.3-alpha.1 落地的 **56 篇官方指南**归并为 8 卡 → **68 卡**；2026-11-30 增补 0.2.3-alpha.3 客户端换代车 4 卡（VD-022-023-16~19）→ **72 卡**；2026-12-07 增补 0.2.3-alpha.4 Session 数据层拆包车 11 卡（VD-022-023-20~30，tag `da0d984253`）→ **83 卡**；2026-12-11 增补 0.3.0-alpha.1 执行宿主改名车 15 卡（VD-023-030-01~15，tag `741a7ae1a5`）→ **98 卡**：VERIFIED 92 / FARM 2 / PENDING 4 / UNVERIFIED 0）。与旧文档冲突时以本台账+源码为准；farm 级结论自带共享格假满足警示。
+> 溯源｜本计划核心交付（定稿 2026-10-11；2026-10-17 增补 §7；2026-11-27 增补 §8/§9、§9 补遗卡、以及把 0.2.3-alpha.1 落地的 **56 篇官方指南**归并为 8 卡 → **68 卡**；2026-11-30 增补 0.2.3-alpha.3 客户端换代车 4 卡（VD-022-023-16~19）→ **72 卡**；2026-12-07 增补 0.2.3-alpha.4 Session 数据层拆包车 11 卡（VD-022-023-20~30，tag `da0d984253`）→ **83 卡**；2026-12-11 增补 0.3.0-alpha.1 执行宿主改名车 15 卡（VD-023-030-01~15，tag `741a7ae1a5`）→ **98 卡**；2026-12-13 增补 0.3.0-rc.1 实验区撤场车 7 卡（VD-030-030-01~07，tag `bb6cdc3826`，线内断代 alpha.1→rc.1）→ **105 卡**：VERIFIED 99 / FARM 2 / PENDING 4 / UNVERIFIED 0）。与旧文档冲突时以本台账+源码为准；farm 级结论自带共享格假满足警示。
 
 # A. version-delta-ledger —— DSH 宿主跨线变化点台账（草案 v0.1）
 
@@ -1261,6 +1261,98 @@
 
 ---
 
+## §12 0.3.0-alpha.1 → 0.3.0-rc.1（**线内收口车**：实验区撤场 + 活动条目终席；ID 两段同为 030 表示同线内断代）
+
+> 车体：tag `dsh-v0.3.0-rc.1`（`bb6cdc38265d`，2026-12-12 18:18 +08，PR #10360），21 commits / 693 files / +3342 / −3647。npm 通道：**`next` = `0.3.0-rc.1`**（rc 车只推 next）；`latest` 仍 `0.2.2-rc.5`、`alpha` 仍 `0.3.0-alpha.1`——**稳定通道没换线**，别把 next 当 latest。
+> **性质**：不是新开线，是 0.3.0 线的**撤场 + 收口**——把 alpha.1 刚发的实验性 bundle 撤回（`client-ui-rewind` 全删）、把 session panel 活动条目的操作位补到终态（槽 +1）、把 CUA 的「偏好族」按 preview 的样子补齐（animation）。**装载判据、会话格式、Node 地板、工具目录、primitives 导出面全部零 diff**。
+> 逐版数据层 → `<ws>/mine-dsh-plugins/dsh-docs-deliverables/source-analysis/v0.3.0-rc.1`；作者面向叙事 → `plugin-framework/v0.3.0-migration.md` §11、`compatibility-guide.md` §31。
+
+### VD-030-030-01 · `@deepseek-ai/dsh-client-ui-rewind` 全量撤场：`ctx.rewind` 缝 / `rewind` Remote / 类型 / 槽占位一起消失（症状：`ctx.rewind` 取到 undefined / `RewindRequest` 找不到 / profile 里 `id: rewind` 行加载失败）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | **0.3.0-rc.1**：`packages/experimental/client-ui-rewind` **整个包删除**（alpha.1 刚新增的 10 个文件全没）。连带删除：①`ctx.rewind` 能力缝（`docs/capability-seams.md` **−1**，139→138；`docs/subsystems/session.md` 的 `ctx.rewind — RewindController` 段整段消失）；②`rewind.rewind` Remote 与 `RewindRequest`/`RewindResponse` 类型（`cordis-host-runner/src/api-catalog.ts` 的 `SERVICE_API.rewind` + `TYPE_API.RewindRequest/RewindResponse` 三块删除）；③`conversation.chat.user-actions` 槽的 occupant `client-ui-rewind RetractAction id 'rewind-retract'`（槽位本身**仍在**，只是 occupant 列表清空）；④`cua/operation-submit` 之外的另一处 toast seat occupant `client-ui-rewind RewindOverlay id 'rewind.overlay'`；⑤`docs/config-catalog.md` 的 `@deepseek-ai/dsh-client-ui-rewind` 行；⑥`packages` 包数 **445→444**。**`SessionOrigin = 'subagent' \| 'side' \| 'rewind'` 不变**——持久化契约没动，旧 `origin:'rewind'` 会话仍按普通会话可读（官方指南明确） |
+| 断裂面 | ①插件源码里 `ctx.rewind.*` / `import type { RewindRequest, RewindResponse }` / 引用该包任一子路径（`.`,`/client`,`/remote`,`/typert`,`/types`,`/cordis.patch.yml`,`/locale/*.json`）→ **编译断或注入回调永不触发**（`ctx.inject(['rewind'], …)` 静默等不到，不报错）；②profile 的 `dsh.profile.bundles` 里仍有 `@deepseek-ai/dsh-client-ui-rewind`，或 `cordis.patch.yml` / `--patch` overlay 里还有 `id: rewind` 行 → **该 bundle 或该行加载失败**（registry 副本 `0.3.0-alpha.1` 无更版本可升，过不了运行时 peer 校验；开发态 `link:` 指向已删目录）；③`$DSH_HOME/profiles/<name>/compatibility.json` 里残留 `@deepseek-ai/dsh-client-ui-rewind@…` 键；④把 `origin:'rewind'` 当成「已不存在」而从穷尽匹配里删掉的（**反向错误**：数据面保留，穷尽 switch 仍需该变体） |
+| 运行时症状 | 插件 host 半 `ctx.rewind` 为 `undefined`、`ctx.inject(['rewind'])` 永不 fire；client 半编译断（类型/包解析）；profile 启动打印 bundle 装载失败；Web 的「撤回并从此处重来」按钮消失（用户可见） |
+| 检测点代码 | `grep -rn "client-ui-rewind\|ctx.rewind\|RewindRequest\|rewind-retract\|id: rewind" src/ package.json cordis*.yml`；`grep -rn "@deepseek-ai/dsh-client-ui-rewind" $DSH_HOME/profiles/*/package.json $DSH_HOME/profiles/*/cordis.patch.yml $DSH_HOME/profiles/*/compatibility.json`；`grep -rn "inject: \['rewind'\]\|inject(\['rewind'\]" src/` |
+| 兜底处方 | ①源码：删该包导入与 `ctx.rewind` 调用；要保留「撤回/Fork」语义改走公开的 `ctx.sessions.*`（fork/archive）自己实现，或干脆下线该功能；`inject` 清单里去掉 `rewind`；②profile：`dsh plugin --profile <name> remove @deepseek-ai/dsh-client-ui-rewind`，手删 `dsh.profile.bundles`/`dependencies`/`cordis.patch.yml` 的 `id: rewind` 行与 `compatibility.json` 键，然后 `dsh --profile <name> --dump-config` 确认展开树里既无包也无行；③解析会话的工具**不要**删 `origin:'rewind'` 分支 |
+| 证据 | VERIFIED（源码级）：`git ls-tree -d --name-only dsh-v0.3.0-rc.1 packages/experimental/ \| grep rewind` = **空**（alpha.1 有）；`git grep -n 'ctx\.rewind' dsh-v0.3.0-rc.1 -- packages` = **空**（仅官方指南正文提及）；`git diff dsh-v0.3.0-alpha.1 dsh-v0.3.0-rc.1 -- docs/capability-seams.md` = **−1 缝 `rewind`**；`git diff … -- packages/extensions/cordis-host-runner/src/api-catalog.ts` 删 3 块；官方指南 `docs/upgrade-guide/v0.3.0-alpha.1/client-ui-rewind-removed/`（EN/ZH 各 1 篇，**目录名是 alpha.1**，见 VD-030-030-06） |
+| 先例仓 | 任何在 0.3.0-alpha.1 上「因为看见官方带了 rewind 就接进去」的实验性插件/集成——这是**一圈生命周期只有一车**的官方实验包，别在它上面建依赖 |
+
+### VD-030-030-02 · 槽 +1：`conversation.session.panel.activity.item.actions`（症状：活动条目行尾想要自定义操作但没有席位 / 注册后不渲染）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | **0.3.0-rc.1**：slot-catalog key 集合 **149→150（+1/−0）**，新增 `conversation.session.panel.activity.item.actions`：kind **`keyed`** / scope **`session`** / **`inline: true`**（`packages/client/ui-session-panel/src/client/slots.ts:64`；owner props 接口 `SessionPanelActivityItemActionsOwnerProps` 在 `:131`，`SessionPanelProps` 的 inject 联合在 `:355`）。语义：**活动条目「行尾」的操作位**，按活动 `id` 派发 key；占位后该活动**每一行**都在这一列渲染（**取代行尾的 `goto` 箭头**，因为点行本身已导航），其后仍保留 `expand` 折叠箭头；条目对某 item 返回空则该行这一列为空。已占 key：**`subagents`**（`client-ui-subagent` 的 `SubagentRowActions`，本车新增，用于「在侧栏打开子代理对话」）。owner props 三个：`itemId`、`status`（`SessionPanelActivityItemStatus`，7 值）、`dismissOverlay()`（docked 时无效果） |
+| 断裂面 | 全**加性**——不用就不动。但两个易错点：①把 `icon`/`content`/`details`/`status` 的注册习惯套过来（那四个是「条目主体」，本槽是「行尾操作」）；②注册了 `key` 但 owner 从不 dispatch 该 key → **静默不渲染**（keyed 槽的通病，见 VD-015-016-02）；③以为自己画了 `goto` 按钮（本槽占位后 `goto` 箭头被取代，重复画会两个箭头） |
+| 运行时症状 | 注册成功但面板无任何变化；行尾既有 `goto` 又有自定义控件 |
+| 检测点代码 | `grep -rn "activity.item.actions" src/`；`grep -rn "SessionPanelActivityItemActionsOwnerProps" src/`；对照 `git show dsh-v0.3.0-rc.1:packages/client/ui-session-panel/src/client/slots.ts \| grep -n 'activity.item.actions'`（`:64`/`:131`/`:355`） |
+| 兜底处方 | `ctx.slots.inject('conversation.session.panel.activity.item.actions', () => ctx.slots.register({ name: …, key: '<owner 会 dispatch 的 key>', locale, inject: () => ({ itemId, status, dismissOverlay }) }, Component))`；组件按 `itemId`/`status` 决定渲染或返回 `null`；先确认宿主该活动的 owner 是否 dispatch 你的 key（本车只有 `subagents` 一个） |
+| 证据 | VERIFIED（源码级）：`git diff dsh-v0.3.0-alpha.1 dsh-v0.3.0-rc.1 -- packages/extensions/cordis-client-runner/src/client/slot-catalog.ts`（key: +1，且 `conversation.chat.user-actions` 的 occupant 被清空）；`docs/subsystems/slots.md` 树里该槽挂在 `activity.item.content` 之后、标 `[keyed, inline]`；`ui-subagent/src/client/index.ts` 新增 `ctx.slots.inject('conversation.session.panel.activity.item.actions', …)` |
+| 先例仓 | 想在 Session 面板的活动行尾加「打开于别处 / 重新运行 / 取消」等操作的插件（本车官方自己用它放了子代理的侧栏打开按钮） |
+
+### VD-030-030-03 · CUA 偏好族补齐：`blockAnimations` 配置 + `animationsAvailable()` Remote + 新实验缝 `ctx.cuaAnimationPreference`（症状：`blockAnimations` 配置不被识别 / 想给动画开关做联动）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | **0.3.0-rc.1**：`@deepseek-ai/dsh-cua` 的 `Config` 新增 **`blockAnimations: Volatile<boolean>`（默认 `false`）**——「把其它插件显示的边框与指针动画切成静态 reduced motion」（`packages/experimental/cua/src/index.ts:607` 接口 / `:613` schema）；`ctx.computerUse` 新增 **`@Remote animationsAvailable(): boolean`**（"Read whether a loaded plugin displays operation animations"）；ui-cua 新增实验缝 **`ctx.cuaAnimationPreference`**（`{ blocked, onChange, register, available }`，`:586`），与既有 `cuaPreviewPreference` 同一形状（本车把两者抽成 `registerable()` 工厂，`:626`）。**注意是 ui-cua（profile 行 `@deepseek-ai/dsh-client-ui-cua`）提供，不是 `@deepseek-ai/dsh-cua`** |
+| 断裂面 | 全**加性**：①`@deepseek-ai/dsh-cua` 行上可写 `blockAnimations`，不写则默认 `false`（旧配置**零动作**，不会因缺字段报错）；②`animationsAvailable()` 是新增 Remote 方法，**实现类必须实现**——自己实现 `computerUse` 服务/`CuaCompanionLauncher` 形态集的插件要补；③`cuaAnimationPreference` 只在 profile 挂了 ui-cua 时存在（`ctx.inject(['cuaAnimationPreference'])` 在自建组合里会等不到） |
+| 运行时症状 | 设置页出现「操作动画」开关（官方 CUA 面板）；自实现 computerUse 的类型断；自建组合里注入 `cuaAnimationPreference` 永不 fire |
+| 检测点代码 | `grep -rn "blockAnimations\|animationsAvailable\|cuaAnimationPreference" src/`；`git show dsh-v0.3.0-rc.1:docs/config-catalog.md \| grep -A6 'dsh-cua'` |
+| 兜底处方 | 只是给用户一个开关 → 键加到 `@deepseek-ai/dsh-cua` 行 `config:`（patch **替换整段**，其它字段要重述）；要联动自己画的动画 → `ctx.inject(['cuaAnimationPreference'])` 后 `register()` 拿 disposer，读 `blocked` 与 `onChange`；自实现 computerUse 服务补 `animationsAvailable()` |
+| 证据 | VERIFIED（源码级）：`git diff dsh-v0.3.0-alpha.1 dsh-v0.3.0-rc.1 -- docs/config-catalog.md`（+`blockAnimations` JSDoc 两行、源行号 `:591`→`:601`）；`git diff … -- docs/subsystems/computer-use.md`（+`animationsAvailable` Remote 5 行）；`git diff … -- packages/experimental/cua/src/index.ts`（+Config 字段、+`cuaAnimationPreference` 缝）；cordis 侧 `cua-animations`/`cua-windows` 是消费方，外部插件零动作 |
+| 先例仓 | 屏幕共享/演示类集成、给 CUA 画指针或边框特效的插件、要在「减少动态效果」时联动的 UI |
+
+### VD-030-030-04 · 装载判据 / 会话格式 / Node 地板 / 工具目录 / primitives 导出面**全部零 diff**（症状：担心这车又要改 peer 或改会话解析——不用）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | **0.3.0-rc.1 相对 alpha.1 的「零动作」清单（逐面实测）**：①闸门 `packages/boot/app-boot/src/plugin-compatibility.ts` **同 blob `2e4ca5736a77`（第 13 个连续）**——判定逻辑零动作；②`SESSION_FORMAT_VERSION` **仍 4**、`SessionOrigin` 仍三变体；③根 `engines.node` **仍 `^24.22.3 \|\| >=26.13.1`**（`package.json` 只改 `version` 行）；④`docs/tool-catalog.md` **零 diff**（工具目录镜像不变）；⑤`packages/client/ui-primitives/src/client/index.ts` **零 diff**（导出名集合不变）；⑥`docs/persistence-catalog.md` **零 diff**（65 event、SHA 全同）；⑦`packages/skill/skill/src/index.ts`（`ctx.skills` 注册面）、`packages/settings/settings/src/index.ts`、`vendor/cordis/src/context.ts`（`5cbb27d6c6ed`）**均零 diff**；⑧插件详情页 DOM 锚 `data-plugin-config` 行号**未漂**；⑨`docs/subsystems/` 除 session（删 rewind 段）、slots（+1 槽）、computer-use（+1 Remote）外无变化 |
+| 断裂面 | **无**。本卡的作用同 §1 VD-010-011-01：**阻止误判断代**，别为一车收口去加无谓的能力探测 |
+| 运行时症状 | 无 |
+| 检测点代码 | `git diff --stat dsh-v0.3.0-alpha.1 dsh-v0.3.0-rc.1 -- <上面每个面>` 应全为空；`git rev-parse` 两 tag 的闸门文件应相等 |
+| 兜底处方 | 代码面**零动作**；唯一要动的仍是**声明面**：枚举式 `engines.dsh` 清单补 `0.3.0-rc.1` 一行（上界若已是 `<0.4.0-0` 则天然覆盖，见 VD-023-030-15） |
+| 证据 | VERIFIED（源码级）：逐面 `git diff --stat` / `git rev-parse` 实测（见 `<ws>/…/source-analysis/v0.3.0-rc.1/README.md` 的复核命令段）；npm `next` 已指 `0.3.0-rc.1` |
+| 先例仓 | 所有已按 `<0.4.0-0` 抬过上界的插件（本车对它们**零动作**） |
+
+### VD-030-030-05 · vendor 全家版本抬升：cordis `4.2.0-alpha.4` → **`4.2.0`**（症状：以为框架换代了——源码零 diff，只有版本字符串）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | **0.3.0-rc.1**：18 个 `vendor/**/package.json` 各改 1 行（版本号），**源码零改动**。cordis `4.2.0-alpha.4`→**`4.2.0`**（转正）；其余：cosmokit 1.10.0、element 0.3.1、fetch-file 1.0.4、group 1.2.0、hmr 1.2.0、http 1.6.1、include 1.2.0、loader 1.2.0、logger-console 1.2.0、schemastery **3.20.0**、timer 1.3.0、im/* 一族（core 5.0.1、element 4.0.1、markdown 4.0.1、adapter-{lark,qq,telegram} 4.0.1）。`vendor/cordis/src/**` 零 diff → `ctx.root` 形态、`Service.config`、`resolveIntercept`/`mergeIntercept`、`symbols.decorator`、inject 优先级、isolate 回落这七项（VD-022-023-08）**全部保持 0.2.3-alpha.1 的结论** |
+| 断裂面 | **无对外契约断裂**。仅两种边缘：①插件在自己的 `devDependencies` 里钉了 `@deepseek-ai/cordis@4.2.0-alpha.*` 之类预发布串（宿主内是 4.2.0，devDeps 与运行时不同版本会「假绿」——见 gate-checklist）；②`schemastery` 3.20.0 只抬版本，schema 行为面零 diff（`z.string().volatile` 仍要求 ≥3.18.2 的宿主实现） |
+| 运行时症状 | 无（除 devDeps 版本串与实际不符引发的类型面差异） |
+| 检测点代码 | `git diff --stat dsh-v0.3.0-alpha.1 dsh-v0.3.0-rc.1 -- vendor/` 应只有 18 个 `package.json`；`grep -n '"version"' vendor/cordis/package.json` |
+| 兜底处方 | 零动作；若仓库里有 cordis 预发布串，顺手改成 `^4.2.0`；**不要**据「4.2.0 转正」去改 `ctx.root` 读法（符号键从 0.2.3-alpha.1 起就是唯一形态） |
+| 证据 | VERIFIED（源码级）：`git diff --stat … -- vendor/` = 18 files / 18 insertions / 18 deletions；`git rev-parse dsh-v0.3.0-rc.1:vendor/cordis/src/context.ts` = `5cbb27d6c6ed`（与 alpha.1 同） |
+| 先例仓 | 所有插件（零动作）；仅 devDeps 卫生项 |
+
+### VD-030-030-06 · 指南目录名陷阱**第五例**：`client-ui-rewind-removed` 挂 `v0.3.0-alpha.1/`，删除**落地在 rc.1**（症状：照目录名判断「alpha.1 就该没了」，结果 alpha.1 上包还在）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | **0.3.0-rc.1**：`docs/upgrade-guide/` 指南数 **277→278（+1）**，新增的唯一主题是 `client-ui-rewind-removed`，路径为 **`docs/upgrade-guide/v0.3.0-alpha.1/client-ui-rewind-removed/`**（EN `guide.md`、ZH `guide.zh.md`、`guide.i18n.yaml`）。指南正文自己写着 "In 0.3.0-alpha.1, `@deepseek-ai/dsh-client-ui-rewind` shipped … **The next release removes** …"——即目录名 = **变更所属版本**（被封装的 alpha.1），落地版本 = **rc.1**。这是本台账记录的第 **五** 例（前四例：`useAnchoredPosition` 指南挂 `v0.2.2-alpha.2/` 而删于 **rc.2**；Node 地板指南挂 `v0.2.3-alpha.1/node-24-22-3/` 而落地在 **alpha.2**；0.2.3-alpha.3 的 24 篇落地在 alpha.4；0.2.3-alpha.4 的 22 篇落地在 0.3.0-alpha.1） |
+| 断裂面 | ①按「指南目录名 = 该版本的行为」推断的迁移清单 → 在 alpha.1 上会把**还在的包**判成已删、在 rc.1 上会漏掉真正删掉的东西；②只读 `guide.md` 的 frontmatter `description`（写的是 "In 0.3.0-alpha.1 … shipped"）→ 把「新增」当成本车结论；③CI 里按目录名 grep 版本号做门禁的 |
+| 运行时症状 | 无（这是**人读**面的错，工具不报错）：迁移文档写错版本、升级脚本在 alpha.1 上误删、或在 rc.1 上没删 |
+| 检测点代码 | `git ls-tree -r --name-only <tag> docs/upgrade-guide \| grep -c '/guide\.md$'`；`git diff <tagA> <tagB> -- docs/upgrade-guide/`（看**新增了哪些目录**，不要看目录名里的版本）；真文件面用 `git ls-tree -d --name-only <tag> packages/` 交叉核 |
+| 兜底处方 | 一律「**先看真文件在不在，再读指南**」：删包 = `git ls-tree -d`；删导出/删缝 = `git grep` 零命中；指南只用来抄迁移步骤，不用来定版本 |
+| 证据 | VERIFIED（源码级）：`git diff --stat dsh-v0.3.0-alpha.1 dsh-v0.3.0-rc.1 -- docs/upgrade-guide/` = 3 files（均新文件，目录 `v0.3.0-alpha.1/`）；同区间 `packages/experimental/client-ui-rewind` 由 10 文件变 **不存在** |
+| 先例仓 | 每一轮同步（这是台账里唯一一条**每车都要重犯**的纪律） |
+
+### VD-030-030-07 · 实验区内部改动（app-cast / cua-animations / cua-windows / ui-subagent 行操作）—— **对外插件零动作**（症状：读到实验包源码变化想跟着改）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | **0.3.0-rc.1** 的实质代码改动基本都在实验区与内部实现，均**未触碰公开契约**：①**app-cast**：`Capture.visit` 从 `state` 提到对外形状、新增「按 `(windowId, sessionId)` 记忆已 dismiss 的预览直到插件重启」（`dismissed` Map + `isDismissed` 三处闸）、Retry RPC 精简——全是 **wire 内部**，`app-cast` 仍是实验包，外部不消费；②**cua-animations**：`blockAnimations` 消费方 + macOS/Windows 原生 feedback（`WindowFeedback.cs/.swift`、`FeedbackPointer.swift`、`Presence`/`Instruction`）——原生层，外部零动作；③**cua-windows**：`SharedJob`/`SharedRuntime` 原生分工（+188/−0 行 C#）；④**ui-subagent**：新增 `SubagentRowActions` 组件并用上 VD-030-030-02 的新槽（`SubagentCatalogInjected` **形状未变**，`openChildAside` 仍是成员，只是多了一处 row-actions 注册）；⑤**ui-primitives `HoverCard`**：内部实现 + 新增测试，导出面不变；⑥`ui-session-panel` 的 `ActivitySection.tsx/css` + `activities.ts`：为新槽让位 |
+| 断裂面 | **无公开面**。唯一可能踩到的是：①有插件直接 `import { SubagentCatalogInjected } from '@deepseek-ai/dsh-client-ui-subagent/client'` 并实现该 interface——**形状未变**（仍 `openChild`/`openChildAside`/`refreshProjection`/`prepareCatalog`），无需改；②直接依赖实验包内部文件路径（`app-cast/src/…`、`cua-animations/src/…`）的——本来就不是契约，本车会断 |
+| 运行时症状 | 无（除非你 import 了实验包内部路径） |
+| 检测点代码 | `grep -rn "dsh-experimental-app-cast\|cua-animations/src\|ui-subagent/client'" src/`；`git diff --stat dsh-v0.3.0-alpha.1 dsh-v0.3.0-rc.1 -- packages/client/ui-primitives/src/client/index.ts` 应为空 |
+| 兜底处方 | 零动作；要跟 `blockAnimations` 联动时按 VD-030-030-03 走偏好缝，**不要** import 实验包内部模块 |
+| 证据 | VERIFIED（源码级）：`git diff --numstat dsh-v0.3.0-alpha.1 dsh-v0.3.0-rc.1` 的前 20 名文件全在上述六个包内；`packages/client/ui-primitives/src/client/index.ts` 零 diff；`docs/tool-catalog.md` 零 diff |
+| 先例仓 | 只走公开 `ctx.*` 与公开 slot 的插件（本车全部零动作） |
+
+---
+
 ## 附：症状词 → VD-ID 路由候选表（供 SKILL.md 首屏，症状词做首词）
 
 | 症状词（用户/日志原话形态） | 首选 VD-ID | 备选 |
@@ -1361,6 +1453,13 @@
 | `SESSION_DATA_SERVICE_UNAVAILABLE` / `ArraySessionData` 构造参数不够 | VD-023-030-13 | VD-022-023-21 |
 | `assertNever` 编译失败 / `listForViewer` 参数不够 / `reviewLists` 签名变了 | VD-023-030-14 | — |
 | `0.3.0-alpha.1` 宿主上被拒载 / 枚举清单少一行 / `<0.3.0-0` 上界不再覆盖 | VD-023-030-15 | VD-022-023-06、VD-021-022-06 |
+| `ctx.rewind` 取到 undefined / `RewindRequest` 找不到 / profile 里 `id: rewind` 行加载失败 | VD-030-030-01 | VD-023-030-07 |
+| 活动条目行尾想要自定义操作 / 注册 `activity.item.actions` 后不渲染 / 行尾出现两个箭头 | VD-030-030-02 | VD-015-016-02、VD-023-030-08 |
+| `blockAnimations` 配置不被识别 / 想给「减少动态效果」做联动 / `animationsAvailable` 缺失 | VD-030-030-03 | VD-023-030-11 |
+| 担心 rc.1 又要改 peer / 又要改会话解析——不用 | VD-030-030-04 | VD-023-030-15 |
+| 以为 cordis 4.2.0 转正 = 框架换代 / devDeps 里钉了 cordis 预发布串 | VD-030-030-05 | VD-022-023-08 |
+| 照指南目录名判断「alpha.1 就该没了」 / 迁移清单版本写错 | VD-030-030-06 | — |
+| 读到实验包（app-cast / cua-animations / ui-subagent）源码变化想跟着改 | VD-030-030-07 | VD-022-023-02 |
 
 ---
 
@@ -1379,7 +1478,8 @@
 | §9 0.2.2→0.2.3（alpha.1 重组 + alpha.2 运行时统一 + alpha.3 客户端换代 + 补遗 + 指南归并） | 19 | 19 | 0 | 0 | 0 |
 | §10 0.2.3-alpha.3→alpha.4（Session 数据层拆包 + Cordis 派发语义 + Remote 重排） | 11 | 11 | 0 | 0 | 0 |
 | §11 0.2.3-alpha.4→0.3.0-alpha.1（执行宿主改名 + Session 状态层上移 + 四处命名空间搬家） | 15 | 15 | 0 | 0 | 0 |
-| **合计** | **98** | **92** | **2** | **4** | **0** |
+| §12 0.3.0-alpha.1→0.3.0-rc.1（线内收口：实验区撤场 + 活动条目终席） | 7 | 7 | 0 | 0 | 0 |
+| **合计** | **105** | **99** | **2** | **4** | **0** |
 
 > 说明：VD-016-017-07（bind 面 `update`→`mutate`/+`dispose`）已并入 VD-016-017-03 的迁移公式条目；VD-011-012-02b 为补号卡。
 > 等级取卡内**最高可用级**（同卡内若部分 PENDING 已在字段栏注明，不因局部待证降级）。

@@ -108,3 +108,16 @@
 | `environment*` → `exec-host*` 全族改名 | `EnvironmentSectionProps` 被删是同一个改名的客户端侧表现；家族节若展示「执行环境」相关行，读 `ctx.execHostOption` / `ctx.toolExecHosts`（旧 `ctx.environmentOption` / `ctx.toolEnvironments` 取到 undefined） |
 
 > 证据：`git diff dsh-v0.2.3-alpha.4 dsh-v0.3.0-alpha.1 -- packages/extensions/cordis-client-runner/src/client/slot-catalog.ts`（key: +5/−0）、`git grep -rn 'sessionActivities' dsh-v0.3.0-alpha.1 -- packages` = 空；处方见 peer-adapt `VD-023-030-01` / `-07` / `-08`。
+
+## §9 0.3.0-rc.1 波及（2026-12-13 @bb6cdc3826）
+
+本车对**家族节本身零影响**（`dsh-family` / `dsh-family.tab` 席位、声明时机、`settings.section`、`data-plugin-config` 行号全未变；`settings` 包 blob 未变）。家族节插件在本车**代码面零动作**，唯二可选项：
+
+| 变化 | 对本契约的含义 |
+|---|---|
+| 槽 +1：`conversation.session.panel.activity.item.actions`（**keyed/session/inline**，已占 key `subagents`） | §8 说的「活动条目席位族四件」现在扩成**五件**：`icon` + `item.{content,details,status}` + **`item.actions`（行尾操作位）**。家族节若想给自己贡献的 activity 条目加「打开于别处 / 重跑 / 取消」这类**不属于行点击语义**的操作，挂这里；⚠ 占 key 后该活动**每一行**的 `goto` 箭头被取代（行本身已导航），其后保留 `expand` 折叠箭头——别自己再画 `goto`。owner props：`itemId` / `status`（`SessionPanelActivityItemStatus` 7 值）/ `dismissOverlay()`（docked 时无效果） |
+| `@deepseek-ai/dsh-client-ui-rewind` 整包撤场（`ctx.rewind` 缝 −1、`rewind` Remote 与 `RewindRequest`/`RewindResponse` 类型删） | 家族节**从未依赖**这条缝；若某个贡献卡画过「撤回并从此处重来」入口，那是依赖实验包，本车起**编译断/注入永不触发**，删掉即可。⚠ **别顺手把会话解析里的 `origin:'rewind'` 分支删掉**——持久化契约未动，旧会话仍以该 origin 存在 |
+| `@deepseek-ai/dsh-cua` +`blockAnimations`（默认 false）、`computerUse` +`animationsAvailable()`、新实验缝 `ctx.cuaAnimationPreference` | 与家族节无直接关系，但若贡献卡里有自绘动画/特效，可 `ctx.inject(['cuaAnimationPreference'])` 读 `blocked` + `onChange`，在用户打开「减少动态效果」时降级（缝由 ui-cua 提供，自建组合需挂该行） |
+| vendor cordis `4.2.0-alpha.4` → **`4.2.0`**（转正，源码零 diff） | **不是框架换代**：§5-2 的 `ctx.slots.inject` 管道、§5-3 的 hooks 剥离、§7 的服务读法全部原样。别据「转正」去改任何读法 |
+
+> 证据：`git diff dsh-v0.3.0-alpha.1 dsh-v0.3.0-rc.1 -- packages/extensions/cordis-client-runner/src/client/slot-catalog.ts`（key: +1/−0，另清空两处 rewind occupant）、`git ls-tree -d --name-only dsh-v0.3.0-rc.1 packages/experimental/ | grep rewind` = 空、`git diff --stat … -- docs/persistence-catalog.md` = 空；处方见 peer-adapt `VD-030-030-01` / `-02` / `-03` / `-05`。

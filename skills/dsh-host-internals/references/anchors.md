@@ -11,7 +11,7 @@
 
 **路径约定**：**旧锚列照抄源文档 @0.1.0 的写法**（含 `packages/shell/src/…` 这类当时的顶层形式、以及 `native/landlock-run/README.md`、`examples/jsonrpc-agent/minimal.py`、`docs/release.md` 等已消失路径），它们在 MAIN 不存在属预期而非笔误；**重锚列一律写成可 `Test-Path` 的 MAIN 完整相对路径**（分组目录不可省，如 `packages/shell/shell/src/…`）。
 
-**基准**：MAIN = `deepseek-harness` @ **0.2.0-rc.2**（316 包 / 55 分组；正文表行号基线），行号级漂移另见文末三张「漂移对照」表（0.2.3 / 0.2.3-alpha.4 / **0.3.0-alpha.1**）；AUX = `.harness-017rc2-wt` @ 0.1.7-rc.2。
+**基准**：MAIN = `deepseek-harness` @ **0.2.0-rc.2**（316 包 / 55 分组；正文表行号基线），行号级漂移另见文末四张「漂移对照」表（0.2.3 / 0.2.3-alpha.4 / 0.3.0-alpha.1 / **0.3.0-rc.1**）；AUX = `.harness-017rc2-wt` @ 0.1.7-rc.2。
 **总计**：100 条 · VERIFIED 65 / DRIFTED 29 / N-A@0.2.0 5 / UNVERIFIED 1。（其中 4 条属"0.1.0 无此物、0.2.0 新增"，在 VERIFIED 内单独标为 `N-A@0.1.0 → VERIFIED@0.2.0`）
 
 ---
@@ -253,3 +253,26 @@
 | 插件详情页 DOM 锚 | `PluginManagerPage.tsx:708/758/894/900` | **未漂**（708 / 758 / 894 / 900） | VERIFIED（无变化） |
 
 > 结论纪律：本车断裂面**全在命名空间归属**（exec-host / sessionData state / agents 创建 / sessionPanelActivities），不在装载判据；逐条处方见 peer-adapt `VD-023-030-01` ～ `-15`。⚠ **上界 `<0.3.0-0` 已不覆盖本车**（peer 面唯一实质变化，见 `VD-023-030-15`）。
+
+---
+
+## 附：0.3.0-rc.1 漂移对照（2026-12-13 @0.3.0-rc.1 `bb6cdc3826`，路径级实测）
+
+> 本表只登记 rc.1 会让上文锚点失效/新增的项。**闸门 `plugin-compatibility.ts`（`2e4ca5736a77`，第 13 个连续同 blob tag）、`SESSION_FORMAT_VERSION`（4）、根 `engines.node`（`^24.22.3 || >=26.13.1`）、`vendor/cordis/src/context.ts`（`5cbb27d6c6ed`）、`docs/persistence-catalog.md`（65 event、SHA 全同）、`docs/tool-catalog.md`、`ui-primitives/src/client/index.ts` 本车**全部零 diff**——**这是「零动作车」里唯一需要登记表的一节：只删、只加席、只抬版本串**。行号仍不逐条重验。
+
+| 面 | 旧坐标（上文写法） | 0.3.0-rc.1 实际 | 状态 |
+|---|---|---|---|
+| `ctx.rewind` 能力缝（§09/§10 相关） | alpha.1 新增 `ctx.rewind`（`packages/experimental/client-ui-rewind/src/index.ts:19`）`RewindController`，`rewind.rewind` Remote | **整包删除**（`git ls-tree -d … packages/experimental/ \| grep rewind` = 空）；`ctx.rewind` 缝 **−1**（139→138）；`api-catalog.ts` 删 `SERVICE_API.rewind` + `TYPE_API.{RewindRequest,RewindResponse}`；`docs/subsystems/session.md` 的 `ctx.rewind — RewindController` 整段消失；`config-catalog.md` 该包行消失 | N-A@0.3.0-rc.1 |
+| `SessionOrigin`（§02 会话格式） | alpha.1 三变体 `'subagent' \| 'side' \| 'rewind'` | **不变**（持久化契约不动）——旧 `origin:'rewind'` 会话仍可读；**别把数据面的变体跟着代码一起删** | VERIFIED（无变化） |
+| `conversation.chat.user-actions` occupant | `client-ui-rewind RetractAction id 'rewind-retract'` | occupant 列表**清空**，**槽本身仍在**（加性席位无回归） | DRIFTED（occupant） |
+| toast 席位 occupant | `client-ui-rewind RewindOverlay id 'rewind.overlay'` | occupant **删除**，槽仍在 | DRIFTED（occupant） |
+| 槽目录（本文多处引用） | `packages/extensions/cordis-client-runner/src/client/slot-catalog.ts`（149 key） | **路径不变**；key **+1/−0** → **150**：+`conversation.session.panel.activity.item.actions`（**keyed/session/inline**；catalog 里登记在 activity item 组内）；owner props `SessionPanelActivityItemActionsOwnerProps`（`packages/client/ui-session-panel/src/client/slots.ts:131`），inject 联合 `:355`）。已占 key `subagents`（`client-ui-subagent` 的 `SubagentRowActions`） | DRIFTED（槽增） |
+| 能力缝表（§03 相关） | `docs/capability-seams.md`（alpha.1：139 缝名） | **138 缝名（−1）**：删 `rewind`（**唯一真删的缝**，不是改名）；`docs/module-graph.md` 同步删 4 行 | DRIFTED（缝删） |
+| `computerUse` Remote（§05/§10 CUA） | 无 `animationsAvailable()` | 新增 `@Remote animationsAvailable(): boolean`（`docs/subsystems/computer-use.md` +5 行）；`@deepseek-ai/dsh-cua` Config +`blockAnimations`（默认 `false`，`packages/experimental/cua/src/index.ts:607` 接口 / `:613` schema）；新实验缝 `ctx.cuaAnimationPreference`（`:586`，由 ui-cua 提供） | N-A@0.3.0 → VERIFIED@0.3.0-rc.1 |
+| `docs/config-catalog.md` 源行号 | cua `src/index.ts:591`、cua-animations `src/index.ts:24` | cua `:601`、cua-animations `:25`（各因新增字段/JSDoc 下移） | DRIFTED（行号） |
+| vendor 版本串（§01） | vendored Cordis = `4.2.0-alpha.4` | **`4.2.0`**（转正）；同批 18 个 `vendor/**/package.json` 各改版本串，**源码零 diff**（cosmokit 1.10.0 / element 0.3.1 / fetch-file 1.0.4 / group·hmr·include·loader·logger-console 1.2.0 / http 1.6.1 / schemastery 3.20.0 / timer 1.3.0 / im/* 4.0.1–5.0.1） | DRIFTED（版本串） |
+| 包结构 | alpha.1：445 包 | **444**（−1 无新增 = 删 `experimental/client-ui-rewind`） | DRIFTED（删包） |
+| 指南目录 | alpha.1：277 篇 | **278**（+1 `client-ui-rewind-removed`，挂 `docs/upgrade-guide/v0.3.0-alpha.1/` 而**删包落地在 rc.1**——目录名≠落地版本第五例） | DRIFTED（+1） |
+| 插件详情页 DOM 锚 | `PluginManagerPage.tsx:708/758/894/900` | **未漂** | VERIFIED（无变化） |
+
+> 结论纪律：本车是**零动作车**——除「用过 rewind 的」与「要挂活动行尾操作/联动 CUA 动画的」，其余插件**代码面零改动**；声明面只需为 `next` 通道补 `0.3.0-rc.1` 枚举行（上界若已是 `<0.4.0-0` 则天然覆盖）。逐条处方见 peer-adapt `VD-030-030-01` ～ `-07`。
