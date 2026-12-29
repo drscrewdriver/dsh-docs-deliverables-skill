@@ -1,0 +1,1668 @@
+{
+  "schema": 1,
+  "note": "车次事实单源表：每类事实一个主位 + N 个 feed。`line`（版本线，如 `0.4.0`）用于区分同序号不同 minor 的车（0.3.0-rc.1 与 0.4.0-rc.1 都解成 `rc1`）；无 `line` 的存量 facts 归属 LEGACY_LINE（rc1..rc5→0.3.0、a1→0.4.0）。claim 对应 maintenance/skill-anchor-map.yaml 的 claim id（一个 claim 可拆成多条 fact，例如缝计数与槽计数分开可独立校验）。闸：scripts/check-fact-drift.mjs。 rc1/rc2 回填期：claim 以 `<slug>-030rcN` 形式暂存（skill-anchor-map.yaml 尚未登记对应 claim，登记后替换）。",
+  "facts": [
+    {
+      "id": "rc3-app-cast-overlay-seam",
+      "car": "rc3",
+      "claim": "app-cast-overlay-seam-and-slot-030rc3",
+      "primary": {
+        "repo": "docs",
+        "path": "plugin-framework/compatibility-guide.md",
+        "anchor": "三十三"
+      },
+      "values": {
+        "seam": "ctx.appCastOverlays",
+        "seamCount": "139→140"
+      },
+      "feeds": [
+        {
+          "repo": "docs",
+          "path": "plugin-framework/compatibility-guide.md",
+          "anchor": "三十三",
+          "expect": "139 → 140"
+        },
+        {
+          "repo": "skill",
+          "path": "skills/dsh-plugin-peer-adapt/SKILL.md",
+          "anchor": "症状路由表",
+          "expect": "VD-030-030-15"
+        },
+        {
+          "repo": "skill",
+          "path": "skills/dsh-host-internals/references/anchors.md",
+          "anchor": "附：0.3.0-rc.3 漂移对照",
+          "expect": "ctx.appCastOverlays"
+        },
+        {
+          "repo": "docs",
+          "path": "source-analysis/v0.3.0-rc.3/README.md",
+          "anchor": "1. 🔴 应用投屏叠加层",
+          "expect": "appCastOverlays"
+        }
+      ]
+    },
+    {
+      "id": "rc3-app-cast-overlay-slot",
+      "car": "rc3",
+      "claim": "app-cast-overlay-seam-and-slot-030rc3",
+      "primary": {
+        "repo": "docs",
+        "path": "plugin-framework/compatibility-guide.md",
+        "anchor": "三十三"
+      },
+      "values": {
+        "slot": "app-cast.overlay",
+        "slotCount": "151→152"
+      },
+      "feeds": [
+        {
+          "repo": "docs",
+          "path": "plugin-framework/compatibility-guide.md",
+          "anchor": "三十三",
+          "expect": "151 → 152"
+        },
+        {
+          "repo": "skill",
+          "path": "skills/dsh-host-internals/references/anchors.md",
+          "anchor": "附：0.3.0-rc.3 漂移对照",
+          "expect": "app-cast.overlay"
+        },
+        {
+          "repo": "docs",
+          "path": "source-analysis/v0.3.0-rc.3/README.md",
+          "anchor": "1. 🔴 应用投屏叠加层",
+          "expect": "app-cast.overlay"
+        }
+      ]
+    },
+    {
+      "id": "rc3-question-deadline",
+      "car": "rc3",
+      "claim": "blocking-question-deadline-030rc3",
+      "primary": {
+        "repo": "docs",
+        "path": "source-analysis/v0.3.0-rc.3/README.md",
+        "anchor": "2. 🔴 阻塞式提问与审批的宿主级超时"
+      },
+      "values": {
+        "approvalTimeoutMs": "30000",
+        "questionDeadline": "class QuestionDeadline"
+      },
+      "feeds": [
+        {
+          "repo": "docs",
+          "path": "source-analysis/v0.3.0-rc.3/README.md",
+          "anchor": "2. 🔴 阻塞式提问与审批的宿主级超时",
+          "expect": "approvalTimeoutMs"
+        },
+        {
+          "repo": "skill",
+          "path": "skills/dsh-plugin-peer-adapt/references/version-delta-ledger.md",
+          "anchor": "VD-030-030-16",
+          "expect": "watchTimeout"
+        }
+      ]
+    },
+    {
+      "id": "rc3-cua-default-flip",
+      "car": "rc3",
+      "claim": "cua-default-value-flips-030rc3",
+      "primary": {
+        "repo": "skill",
+        "path": "skills/dsh-plugin-peer-adapt/references/version-delta-ledger.md",
+        "anchor": "VD-030-030-17"
+      },
+      "values": {
+        "uiCuaEnabled": "false → true",
+        "offerSkill": "false → true"
+      },
+      "feeds": [
+        {
+          "repo": "skill",
+          "path": "skills/dsh-plugin-peer-adapt/references/version-delta-ledger.md",
+          "anchor": "VD-030-030-17",
+          "expect": "false → true"
+        },
+        {
+          "repo": "skill",
+          "path": "skills/dsh-plugin-dev/SKILL.md",
+          "anchor": "7. 不要做",
+          "expect": "false→true"
+        },
+        {
+          "repo": "docs",
+          "path": "plugin-framework/compatibility-guide.md",
+          "anchor": "三十三",
+          "expect": "ui-cua.enabled"
+        },
+        {
+          "repo": "docs",
+          "path": "source-analysis/v0.3.0-rc.3/README.md",
+          "anchor": "3. 🔴 两个默认值翻转",
+          "expect": "offerSkill"
+        }
+      ]
+    },
+    {
+      "id": "rc3-chat-preset-tighten",
+      "car": "rc3",
+      "claim": "chat-preset-tool-allowlist-030rc3",
+      "primary": {
+        "repo": "docs",
+        "path": "source-analysis/v0.3.0-rc.3/README.md",
+        "anchor": "4. 🔴 内置 `chat` preset 收紧工具面"
+      },
+      "values": {
+        "chatPresetTools": "web only",
+        "configCatalog": "207→209"
+      },
+      "feeds": [
+        {
+          "repo": "docs",
+          "path": "source-analysis/v0.3.0-rc.3/README.md",
+          "anchor": "4. 🔴 内置 `chat` preset 收紧工具面",
+          "expect": "UNKNOWN_TOOL"
+        },
+        {
+          "repo": "skill",
+          "path": "skills/dsh-plugin-peer-adapt/references/version-delta-ledger.md",
+          "anchor": "VD-030-030-18",
+          "expect": "chat"
+        }
+      ]
+    },
+    {
+      "id": "rc3-guide-dir-landing",
+      "car": "rc3",
+      "claim": "guides-land-in-rc3-not-guide-dir-030rc3",
+      "primary": {
+        "repo": "docs",
+        "path": "plugin-framework/v0.3.0-migration.md",
+        "anchor": "20.5 指南目录名陷阱"
+      },
+      "values": {
+        "guides": "280→283",
+        "guideDir": "v0.3.0-rc.2/"
+      },
+      "feeds": [
+        {
+          "repo": "docs",
+          "path": "plugin-framework/v0.3.0-migration.md",
+          "anchor": "20.5 指南目录名陷阱",
+          "expect": "第七例"
+        },
+        {
+          "repo": "docs",
+          "path": "source-analysis/v0.3.0-rc.3/README.md",
+          "anchor": "时间线",
+          "expect": "181d6850ad"
+        }
+      ]
+    },
+    {
+      "id": "rc2-cua-bundle-retired",
+      "car": "rc2",
+      "claim": "cua-bundle-retired-030rc2",
+      "primary": {
+        "repo": "skill",
+        "path": "skills/dsh-plugin-peer-adapt/references/version-delta-ledger.md",
+        "anchor": "VD-030-030-08"
+      },
+      "values": {
+        "bundle": "@deepseek-ai/dsh-cua-bundle",
+        "replacement": "ui-cua.enabled"
+      },
+      "feeds": [
+        {
+          "repo": "docs",
+          "path": "plugin-framework/compatibility-guide.md",
+          "anchor": "三十二",
+          "expect": "dsh-cua-bundle"
+        },
+        {
+          "repo": "docs",
+          "path": "source-analysis/v0.3.0-rc.2/README.md",
+          "anchor": "1. 🔴 Computer use 收进内置插件设置",
+          "expect": "整包退役"
+        }
+      ]
+    },
+    {
+      "id": "rc2-cua-package-move",
+      "car": "rc2",
+      "claim": "cua-package-move-030rc2",
+      "primary": {
+        "repo": "skill",
+        "path": "skills/dsh-plugin-peer-adapt/references/version-delta-ledger.md",
+        "anchor": "VD-030-030-10"
+      },
+      "values": {
+        "move": "experimental→computer-use",
+        "frameForwarding": "shared-texture"
+      },
+      "feeds": [
+        {
+          "repo": "docs",
+          "path": "source-analysis/v0.3.0-rc.2/README.md",
+          "anchor": "2. 🟡 CUA 包群迁址",
+          "expect": "frame-forwarding"
+        },
+        {
+          "repo": "docs",
+          "path": "plugin-framework/v0.3.0-migration.md",
+          "anchor": "19.3 包迁址",
+          "expect": "包名不变"
+        }
+      ]
+    },
+    {
+      "id": "rc2-item-control-slot",
+      "car": "rc2",
+      "claim": "cua-item-control-slot-030rc2",
+      "primary": {
+        "repo": "skill",
+        "path": "skills/dsh-plugin-peer-adapt/references/version-delta-ledger.md",
+        "anchor": "VD-030-030-09"
+      },
+      "values": {
+        "slot": "plugins.item.control",
+        "occupant": "ui-cua"
+      },
+      "feeds": [
+        {
+          "repo": "docs",
+          "path": "source-analysis/v0.3.0-rc.2/README.md",
+          "anchor": "3. 🟡 槽 +1",
+          "expect": "plugins.item.control"
+        },
+        {
+          "repo": "docs",
+          "path": "plugin-framework/compatibility-guide.md",
+          "anchor": "三十二",
+          "expect": "plugins.item.control"
+        }
+      ]
+    },
+    {
+      "id": "rc2-detail-anchor",
+      "car": "rc2",
+      "claim": "detail-dom-anchor-030rc2",
+      "primary": {
+        "repo": "skill",
+        "path": "skills/dsh-plugin-peer-adapt/references/version-delta-ledger.md",
+        "anchor": "VD-030-030-11"
+      },
+      "values": {
+        "before": "708/758/894/900",
+        "after": "711/761/897/903"
+      },
+      "feeds": [
+        {
+          "repo": "docs",
+          "path": "source-analysis/v0.3.0-rc.2/README.md",
+          "anchor": "4. 🟡 插件详情页 DOM 锚再漂",
+          "expect": "711"
+        }
+      ]
+    },
+    {
+      "id": "rc2-bundle-tiers",
+      "car": "rc2",
+      "claim": "bundle-tiers-030rc2",
+      "primary": {
+        "repo": "skill",
+        "path": "skills/dsh-plugin-peer-adapt/references/version-delta-ledger.md",
+        "anchor": "VD-030-030-14"
+      },
+      "values": {
+        "promoted": "experimental-auto-review",
+        "removed": "cua-bundle"
+      },
+      "feeds": [
+        {
+          "repo": "docs",
+          "path": "source-analysis/v0.3.0-rc.2/README.md",
+          "anchor": "6. ⚪ 官方 bundle 分档表变化",
+          "expect": "experimental-auto-review"
+        }
+      ]
+    },
+    {
+      "id": "rc2-guide-dir",
+      "car": "rc2",
+      "claim": "guides-land-rc2-not-guide-dir-030rc2",
+      "primary": {
+        "repo": "docs",
+        "path": "plugin-framework/v0.3.0-migration.md",
+        "anchor": "19.6 指南目录名陷阱"
+      },
+      "values": {
+        "guides": "+2",
+        "guideDir": "v0.3.0-rc.1/"
+      },
+      "feeds": [
+        {
+          "repo": "skill",
+          "path": "skills/dsh-plugin-peer-adapt/references/version-delta-ledger.md",
+          "anchor": "VD-030-030-13",
+          "expect": "v0.3.0-rc.1/"
+        }
+      ]
+    },
+    {
+      "id": "rc1-client-ui-rewind-removed",
+      "car": "rc1",
+      "claim": "client-ui-rewind-retired-030rc1",
+      "primary": {
+        "repo": "skill",
+        "path": "skills/dsh-plugin-peer-adapt/references/version-delta-ledger.md",
+        "anchor": "VD-030-030-01"
+      },
+      "values": {
+        "pkg": "@deepseek-ai/dsh-client-ui-rewind",
+        "seam": "ctx.rewind"
+      },
+      "feeds": [
+        {
+          "repo": "docs",
+          "path": "source-analysis/v0.3.0-rc.1/README.md",
+          "anchor": "1. 🔴 `@deepseek-ai/dsh-client-ui-rewind` 全量撤场",
+          "expect": "rewind"
+        },
+        {
+          "repo": "docs",
+          "path": "plugin-framework/v0.3.0-migration.md",
+          "anchor": "18.1 三件实质事",
+          "expect": "rewind"
+        },
+        {
+          "repo": "docs",
+          "path": "plugin-framework/compatibility-guide.md",
+          "anchor": "三十一",
+          "expect": "rewind"
+        }
+      ]
+    },
+    {
+      "id": "rc1-activity-item-actions-slot",
+      "car": "rc1",
+      "claim": "activity-item-actions-030rc1",
+      "primary": {
+        "repo": "skill",
+        "path": "skills/dsh-plugin-peer-adapt/references/version-delta-ledger.md",
+        "anchor": "VD-030-030-02"
+      },
+      "values": {
+        "slot": "conversation.session.panel.activity.item.actions"
+      },
+      "feeds": [
+        {
+          "repo": "docs",
+          "path": "source-analysis/v0.3.0-rc.1/README.md",
+          "anchor": "2. 🟡 槽 +1",
+          "expect": "item.actions"
+        },
+        {
+          "repo": "docs",
+          "path": "plugin-framework/v0.3.0-migration.md",
+          "anchor": "18.3 新槽的正确用法",
+          "expect": "item.actions"
+        }
+      ]
+    },
+    {
+      "id": "rc1-cua-animation-preference",
+      "car": "rc1",
+      "claim": "cua-animation-preference-030rc1",
+      "primary": {
+        "repo": "skill",
+        "path": "skills/dsh-plugin-peer-adapt/references/version-delta-ledger.md",
+        "anchor": "VD-030-030-03"
+      },
+      "values": {
+        "config": "blockAnimations",
+        "seam": "ctx.cuaAnimationPreference"
+      },
+      "feeds": [
+        {
+          "repo": "docs",
+          "path": "source-analysis/v0.3.0-rc.1/README.md",
+          "anchor": "3. 🟡 CUA 偏好族补齐",
+          "expect": "blockAnimations"
+        },
+        {
+          "repo": "docs",
+          "path": "plugin-framework/compatibility-guide.md",
+          "anchor": "三十一",
+          "expect": "blockAnimations"
+        }
+      ]
+    },
+    {
+      "id": "rc1-vendor-cordis-420",
+      "car": "rc1",
+      "claim": "vendor-cordis-420-030rc1",
+      "primary": {
+        "repo": "skill",
+        "path": "skills/dsh-plugin-peer-adapt/references/version-delta-ledger.md",
+        "anchor": "VD-030-030-05"
+      },
+      "values": {
+        "cordis": "4.2.0"
+      },
+      "feeds": [
+        {
+          "repo": "docs",
+          "path": "source-analysis/v0.3.0-rc.1/README.md",
+          "anchor": "4. ⚪ vendor 全家版本抬升",
+          "expect": "4.2.0"
+        },
+        {
+          "repo": "docs",
+          "path": "plugin-framework/compatibility-guide.md",
+          "anchor": "三十一",
+          "expect": "vendor/cordis/src"
+        }
+      ]
+    },
+    {
+      "id": "rc1-guide-dir",
+      "car": "rc1",
+      "claim": "guides-land-rc1-not-guide-dir-030rc1",
+      "primary": {
+        "repo": "docs",
+        "path": "plugin-framework/v0.3.0-migration.md",
+        "anchor": "18.6 指南目录名陷阱"
+      },
+      "values": {
+        "guides": "+1",
+        "guideDir": "v0.3.0-alpha.1/"
+      },
+      "feeds": [
+        {
+          "repo": "skill",
+          "path": "skills/dsh-plugin-peer-adapt/references/version-delta-ledger.md",
+          "anchor": "VD-030-030-06",
+          "expect": "第五例"
+        }
+      ]
+    },
+    {
+      "id": "rc1-zero-diff",
+      "car": "rc1",
+      "claim": "zero-fact-diff-030rc1",
+      "primary": {
+        "repo": "skill",
+        "path": "skills/dsh-plugin-peer-adapt/references/version-delta-ledger.md",
+        "anchor": "VD-030-030-04"
+      },
+      "values": {
+        "gateBlob": "2e4ca5736a77",
+        "sessionFormat": "4"
+      },
+      "feeds": [
+        {
+          "repo": "docs",
+          "path": "plugin-framework/v0.3.0-migration.md",
+          "anchor": "18.4 明确",
+          "expect": "零 diff"
+        },
+        {
+          "repo": "docs",
+          "path": "plugin-framework/compatibility-guide.md",
+          "anchor": "三十一",
+          "expect": "零 diff"
+        }
+      ]
+    },
+    {
+      "id": "rc4-bash-description-optional",
+      "car": "rc4",
+      "claim": "bash-description-optional-030rc4",
+      "primary": {
+        "repo": "docs",
+        "path": "source-analysis/v0.3.0-rc.4/README.md",
+        "anchor": "1. 🔴 `bash` 工具：模型 schema 仍必填 `description`，执行期接受省略"
+      },
+      "values": {
+        "descriptionOptional": "description?: string",
+        "modelRequired": "required: ['description', 'command']",
+        "modelRequiredLine": ":656"
+      },
+      "feeds": [
+        {
+          "repo": "docs",
+          "path": "plugin-framework/compatibility-guide.md",
+          "anchor": "三十四",
+          "expect": "`VD-030-030-22`"
+        },
+        {
+          "repo": "skill",
+          "path": "skills/dsh-plugin-peer-adapt/references/version-delta-ledger.md",
+          "anchor": "VD-030-030-22",
+          "expect": "BashToolArgs.description?: string"
+        },
+        {
+          "repo": "skill",
+          "path": "skills/dsh-plugin-peer-adapt/SKILL.md",
+          "anchor": "症状路由表",
+          "expect": "VD-030-030-22"
+        },
+        {
+          "repo": "skill",
+          "path": "skills/dsh-host-internals/references/anchors.md",
+          "anchor": "附：0.3.0-rc.4 漂移对照",
+          "expect": "BashToolArgs.description?: string"
+        }
+      ]
+    },
+    {
+      "id": "rc4-terminal-card-shell-classification",
+      "car": "rc4",
+      "claim": "terminal-card-shell-classification-030rc4",
+      "primary": {
+        "repo": "docs",
+        "path": "source-analysis/v0.3.0-rc.4/README.md",
+        "anchor": "2. 🔴 终端卡模型：省略 `description` 的 bash 调用按「结果里有没有绝对 `cwd`」识别"
+      },
+      "values": {
+        "oneShotGuard": "name === 'bash'",
+        "cwd": "recordedAbsolutePath(block.meta, 'cwd')"
+      },
+      "feeds": [
+        {
+          "repo": "docs",
+          "path": "plugin-framework/compatibility-guide.md",
+          "anchor": "三十四",
+          "expect": "`VD-030-030-23`"
+        },
+        {
+          "repo": "skill",
+          "path": "skills/dsh-plugin-peer-adapt/references/version-delta-ledger.md",
+          "anchor": "VD-030-030-23",
+          "expect": "oneShotBash"
+        },
+        {
+          "repo": "skill",
+          "path": "skills/dsh-plugin-peer-adapt/SKILL.md",
+          "anchor": "症状路由表",
+          "expect": "VD-030-030-23"
+        },
+        {
+          "repo": "skill",
+          "path": "skills/dsh-host-internals/references/anchors.md",
+          "anchor": "附：0.3.0-rc.4 漂移对照",
+          "expect": "meta.cwd"
+        }
+      ]
+    },
+    {
+      "id": "rc4-zero-diff-and-channel",
+      "car": "rc4",
+      "claim": "zero-fact-diff-030rc4",
+      "primary": {
+        "repo": "skill",
+        "path": "skills/dsh-plugin-peer-adapt/references/version-delta-ledger.md",
+        "anchor": "VD-030-030-24"
+      },
+      "values": {
+        "gateBlob": "2e4ca5736a77",
+        "packages": "452 → 452",
+        "guides": "283 → 283",
+        "next": "0.3.0-rc.4"
+      },
+      "feeds": [
+        {
+          "repo": "docs",
+          "path": "plugin-framework/compatibility-guide.md",
+          "anchor": "三十四",
+          "expect": "`VD-030-030-24`"
+        },
+        {
+          "repo": "docs",
+          "path": "plugin-framework/v0.3.0-migration.md",
+          "anchor": "二十一",
+          "expect": "第 **16** 个连续"
+        },
+        {
+          "repo": "docs",
+          "path": "source-analysis/v0.3.0-rc.4/README.md",
+          "anchor": "关键事实",
+          "expect": "第 **16** 个连续同 blob tag"
+        },
+        {
+          "repo": "skill",
+          "path": "skills/dsh-host-internals/references/anchors.md",
+          "anchor": "附：0.3.0-rc.4 漂移对照",
+          "expect": "2e4ca5736a77"
+        },
+        {
+          "repo": "skill",
+          "path": "skills/dsh-plugin-peer-adapt/SKILL.md",
+          "anchor": "核心定论",
+          "expect": "第 **18** 个连续"
+        }
+      ]
+    },
+    {
+      "id": "rc5-pwsh-description-optional",
+      "car": "rc5",
+      "claim": "pwsh-description-optional-030rc5",
+      "primary": {
+        "repo": "docs",
+        "path": "source-analysis/v0.3.0-rc.5/README.md",
+        "anchor": "1. 🔴 `pwsh` 工具：模型 schema 仍必填"
+      },
+      "values": {
+        "descriptionOptional": "PwshToolArgs.description?: string",
+        "modelRequired": "required: ['description', 'command']"
+      },
+      "feeds": [
+        {
+          "repo": "docs",
+          "path": "plugin-framework/compatibility-guide.md",
+          "anchor": "三十五",
+          "expect": "VD-030-030-25"
+        },
+        {
+          "repo": "skill",
+          "path": "skills/dsh-plugin-peer-adapt/references/version-delta-ledger.md",
+          "anchor": "VD-030-030-25",
+          "expect": "PwshToolArgs.description?: string"
+        },
+        {
+          "repo": "skill",
+          "path": "skills/dsh-plugin-peer-adapt/SKILL.md",
+          "anchor": "症状路由表",
+          "expect": "VD-030-030-25"
+        },
+        {
+          "repo": "skill",
+          "path": "skills/dsh-host-internals/references/anchors.md",
+          "anchor": "附：0.3.0-rc.5 漂移对照",
+          "expect": "PwshToolArgs.description?: string"
+        }
+      ]
+    },
+    {
+      "id": "rc5-terminal-card-statusless",
+      "car": "rc5",
+      "claim": "terminal-card-statusless-030rc5",
+      "primary": {
+        "repo": "docs",
+        "path": "source-analysis/v0.3.0-rc.5/README.md",
+        "anchor": "2. 🔴 终端卡模型：一次性命令识别扩到 `pwsh`"
+      },
+      "values": {
+        "statuslessFn": "isStatuslessShellCall",
+        "promotedMarker": "PROMOTED_MARKER"
+      },
+      "feeds": [
+        {
+          "repo": "docs",
+          "path": "plugin-framework/compatibility-guide.md",
+          "anchor": "三十五",
+          "expect": "VD-030-030-26"
+        },
+        {
+          "repo": "skill",
+          "path": "skills/dsh-plugin-peer-adapt/references/version-delta-ledger.md",
+          "anchor": "VD-030-030-26",
+          "expect": "isStatuslessShellCall"
+        },
+        {
+          "repo": "skill",
+          "path": "skills/dsh-plugin-peer-adapt/SKILL.md",
+          "anchor": "症状路由表",
+          "expect": "VD-030-030-26"
+        },
+        {
+          "repo": "skill",
+          "path": "skills/dsh-host-internals/references/anchors.md",
+          "anchor": "附：0.3.0-rc.5 漂移对照",
+          "expect": "PROMOTED_MARKER"
+        }
+      ]
+    },
+    {
+      "id": "rc5-zero-diff",
+      "car": "rc5",
+      "claim": "zero-fact-diff-030rc5",
+      "primary": {
+        "repo": "docs",
+        "path": "source-analysis/v0.3.0-rc.5/README.md",
+        "anchor": "关键事实"
+      },
+      "values": {
+        "gateBlob": "2e4ca5736a77",
+        "gateStreak": "第 **17** 个连续",
+        "packages": "452 → 452",
+        "guides": "283 → 283",
+        "next": "0.3.0-rc.5"
+      },
+      "feeds": [
+        {
+          "repo": "docs",
+          "path": "plugin-framework/v0.3.0-migration.md",
+          "anchor": "二十二",
+          "expect": "第 **17** 个连续"
+        },
+        {
+          "repo": "docs",
+          "path": "plugin-framework/compatibility-guide.md",
+          "anchor": "三十五",
+          "expect": "VD-030-030-27"
+        },
+        {
+          "repo": "skill",
+          "path": "skills/dsh-host-internals/references/anchors.md",
+          "anchor": "附：0.3.0-rc.5 漂移对照",
+          "expect": "2e4ca5736a77"
+        },
+        {
+          "repo": "skill",
+          "path": "skills/dsh-plugin-peer-adapt/SKILL.md",
+          "anchor": "核心定论",
+          "expect": "闸门第 17 连续"
+        }
+      ]
+    },
+    {
+      "id": "a1-cross-minor-peer-upper-bound",
+      "car": "a1",
+      "claim": "cross-minor-peer-upper-bound-040a1",
+      "primary": {
+        "repo": "docs",
+        "path": "plugin-framework/v0.4.0-migration.md",
+        "anchor": "二、⚠ peer 上界"
+      },
+      "values": {
+        "gateBlob": "2e4ca5736a77",
+        "previousUpper": "<0.4.0-0",
+        "newUpper": "<0.5.0-0",
+        "streak": "第 **18** 个连续"
+      },
+      "feeds": [
+        {
+          "repo": "docs",
+          "path": "plugin-framework/compatibility-guide.md",
+          "anchor": "三十六",
+          "expect": "VD-030-040-01"
+        },
+        {
+          "repo": "docs",
+          "path": "source-analysis/v0.4.0-alpha.1/README.md",
+          "anchor": "关键事实",
+          "expect": "<0.5.0-0"
+        },
+        {
+          "repo": "skill",
+          "path": "skills/dsh-plugin-peer-adapt/SKILL.md",
+          "anchor": "核心定论",
+          "expect": "<0.5.0-0"
+        },
+        {
+          "repo": "skill",
+          "path": "skills/dsh-plugin-peer-adapt/references/version-delta-ledger.md",
+          "anchor": "VD-030-040-01",
+          "expect": "<0.5.0-0"
+        }
+      ]
+    },
+    {
+      "id": "a1-contract-facts",
+      "car": "a1",
+      "claim": "contract-facts-040a1",
+      "primary": {
+        "repo": "docs",
+        "path": "source-analysis/v0.4.0-alpha.1/README.md",
+        "anchor": "关键事实"
+      },
+      "values": {
+        "seams": "140 → 141",
+        "slots": "152 → 160",
+        "events": "65 → 66",
+        "guides": "283 → 318",
+        "packages": "452 → 450",
+        "toolPackages": "39 → 37"
+      },
+      "feeds": [
+        {
+          "repo": "docs",
+          "path": "plugin-framework/v0.4.0-migration.md",
+          "anchor": "10.1 能力缝",
+          "expect": "140 → 141"
+        },
+        {
+          "repo": "docs",
+          "path": "plugin-framework/v0.4.0-migration.md",
+          "anchor": "10.2 槽",
+          "expect": "152 → 160"
+        },
+        {
+          "repo": "docs",
+          "path": "plugin-framework/v0.4.0-migration.md",
+          "anchor": "10.3 持久化",
+          "expect": "65 → 66"
+        },
+        {
+          "repo": "docs",
+          "path": "plugin-framework/v0.4.0-migration.md",
+          "anchor": "10.5 包结构",
+          "expect": "452 → 450"
+        },
+        {
+          "repo": "docs",
+          "path": "plugin-framework/compatibility-guide.md",
+          "anchor": "三十六",
+          "expect": "VD-030-040-02"
+        },
+        {
+          "repo": "skill",
+          "path": "skills/dsh-plugin-peer-adapt/SKILL.md",
+          "anchor": "核心定论",
+          "expect": "缝 140→141"
+        }
+      ]
+    },
+    {
+      "id": "a1-cordis-vendor-changes",
+      "car": "a1",
+      "claim": "cordis-vendor-040a1",
+      "primary": {
+        "repo": "docs",
+        "path": "plugin-framework/v0.4.0-migration.md",
+        "anchor": "三、Cordis"
+      },
+      "values": {
+        "cordis": "4.2.1 → 4.2.2-alpha.3",
+        "associateKey": "remote:<namespace>",
+        "eventOptions": "{ prepend: true }"
+      },
+      "feeds": [
+        {
+          "repo": "docs",
+          "path": "plugin-framework/compatibility-guide.md",
+          "anchor": "三十六",
+          "expect": "VD-030-040-05"
+        },
+        {
+          "repo": "skill",
+          "path": "skills/dsh-host-internals/references/anchors.md",
+          "anchor": "0.4.0-alpha.1 漂移对照",
+          "expect": "4.2.2-alpha.3"
+        },
+        {
+          "repo": "skill",
+          "path": "skills/dsh-plugin-peer-adapt/references/version-delta-ledger.md",
+          "anchor": "VD-030-040-05",
+          "expect": "remote:<namespace>"
+        },
+        {
+          "repo": "skill",
+          "path": "skills/dsh-plugin-peer-adapt/references/version-delta-ledger.md",
+          "anchor": "VD-030-040-06",
+          "expect": "scopeTarget(agent, agent)"
+        }
+      ]
+    },
+    {
+      "id": "a1-removed-surfaces",
+      "car": "a1",
+      "claim": "removed-surfaces-040a1",
+      "primary": {
+        "repo": "docs",
+        "path": "plugin-framework/v0.4.0-migration.md",
+        "anchor": "四、移除面"
+      },
+      "values": {
+        "toolsRemoved": [
+          "workflow",
+          "ralph"
+        ],
+        "policyRename": "tool-exec-host → exec-host-policy",
+        "hostError": "HOST_NOT_ALLOWED"
+      },
+      "feeds": [
+        {
+          "repo": "docs",
+          "path": "plugin-framework/compatibility-guide.md",
+          "anchor": "三十六",
+          "expect": "VD-030-040-07"
+        },
+        {
+          "repo": "skill",
+          "path": "skills/dsh-host-internals/references/anchors.md",
+          "anchor": "0.4.0-alpha.1 漂移对照",
+          "expect": "HOST_NOT_ALLOWED"
+        },
+        {
+          "repo": "skill",
+          "path": "skills/dsh-plugin-peer-adapt/references/version-delta-ledger.md",
+          "anchor": "VD-030-040-08",
+          "expect": "HOST_NOT_ALLOWED"
+        },
+        {
+          "repo": "skill",
+          "path": "skills/dsh-plugin-peer-adapt/references/version-delta-ledger.md",
+          "anchor": "VD-030-040-10",
+          "expect": "registerTestAgent"
+        }
+      ]
+    },
+    {
+      "id": "a1-auxiliary-model",
+      "car": "a1",
+      "claim": "auxiliary-model-040a1",
+      "primary": {
+        "repo": "docs",
+        "path": "plugin-framework/v0.4.0-migration.md",
+        "anchor": "八、辅助模型"
+      },
+      "values": {
+        "seam": "ctx.auxiliaryModel",
+        "pkg": "@deepseek-ai/dsh-auxiliary-model",
+        "row": "auxiliary-model-session-title"
+      },
+      "feeds": [
+        {
+          "repo": "docs",
+          "path": "plugin-framework/compatibility-guide.md",
+          "anchor": "三十六",
+          "expect": "VD-030-040-11"
+        },
+        {
+          "repo": "skill",
+          "path": "skills/dsh-plugin-peer-adapt/references/version-delta-ledger.md",
+          "anchor": "VD-030-040-11",
+          "expect": "auxiliary-model-session-title"
+        },
+        {
+          "repo": "skill",
+          "path": "skills/dsh-host-internals/references/anchors.md",
+          "anchor": "0.4.0-alpha.1 漂移对照",
+          "expect": "ctx.auxiliaryModel"
+        }
+      ]
+    },
+    {
+      "id": "a1-client-dom-primitives",
+      "car": "a1",
+      "claim": "client-dom-primitives-040a1",
+      "primary": {
+        "repo": "docs",
+        "path": "plugin-framework/v0.4.0-migration.md",
+        "anchor": "10.6 DOM 锚漂移"
+      },
+      "values": {
+        "domAnchor": "578 / 629 / 861 / 866",
+        "primitives": "+4 / −0",
+        "primitiveExports": [
+          "FailureNotice",
+          "useRetryNotice",
+          "useRetryMenu",
+          "MenuRetry"
+        ]
+      },
+      "feeds": [
+        {
+          "repo": "docs",
+          "path": "plugin-framework/compatibility-guide.md",
+          "anchor": "三十六",
+          "expect": "VD-030-040-14"
+        },
+        {
+          "repo": "skill",
+          "path": "skills/dsh-host-internals/references/anchors.md",
+          "anchor": "0.4.0-alpha.1 漂移对照",
+          "expect": "578 / 629 / 861 / 866"
+        },
+        {
+          "repo": "skill",
+          "path": "skills/dsh-plugin-peer-adapt/references/version-delta-ledger.md",
+          "anchor": "VD-030-040-14",
+          "expect": "578/629/861/866"
+        }
+      ]
+    },
+    {
+      "id": "a2-timer-std-key",
+      "car": "a2",
+      "line": "0.4.0",
+      "claim": "timer-service-key-std-040a2",
+      "primary": {
+        "repo": "skill",
+        "path": "skills/dsh-plugin-peer-adapt/references/version-delta-ledger.md",
+        "anchor": "VD-030-040-15"
+      },
+      "values": {
+        "ctxRead": "ctx.std.timer",
+        "key": "std:timer",
+        "cordis": "4.2.2-alpha.4"
+      },
+      "feeds": [
+        {
+          "repo": "skill",
+          "path": "skills/dsh-plugin-peer-adapt/references/version-delta-ledger.md",
+          "anchor": "VD-030-040-15",
+          "expect": "std:timer"
+        },
+        {
+          "repo": "skill",
+          "path": "skills/dsh-plugin-peer-adapt/SKILL.md",
+          "anchor": "核心定论",
+          "expect": "std:timer"
+        },
+        {
+          "repo": "docs",
+          "path": "source-analysis/v0.4.0-alpha.2/README.md",
+          "anchor": "1. 🔴 Timer 服务改键",
+          "expect": "std:timer"
+        },
+        {
+          "repo": "docs",
+          "path": "plugin-framework/v0.4.0-migration.md",
+          "anchor": "16.2",
+          "expect": "std:timer"
+        },
+        {
+          "repo": "docs",
+          "path": "plugin-framework/compatibility-guide.md",
+          "anchor": "三十七",
+          "expect": "VD-030-040-15"
+        }
+      ]
+    },
+    {
+      "id": "a2-forge-domains",
+      "car": "a2",
+      "line": "0.4.0",
+      "claim": "forge-six-domains-040a2",
+      "primary": {
+        "repo": "skill",
+        "path": "skills/dsh-plugin-peer-adapt/references/version-delta-ledger.md",
+        "anchor": "VD-030-040-16"
+      },
+      "values": {
+        "seams": "+6",
+        "failedResolve": "ForgeFailure",
+        "codes": "FORGE_PROVIDER_UNAVAILABLE, FORGE_INVALID_ARGUMENT"
+      },
+      "feeds": [
+        {
+          "repo": "skill",
+          "path": "skills/dsh-plugin-peer-adapt/references/version-delta-ledger.md",
+          "anchor": "VD-030-040-16",
+          "expect": "ForgeFailure"
+        },
+        {
+          "repo": "skill",
+          "path": "skills/dsh-plugin-peer-adapt/SKILL.md",
+          "anchor": "核心定论",
+          "expect": "ForgeFailure"
+        },
+        {
+          "repo": "docs",
+          "path": "source-analysis/v0.4.0-alpha.2/README.md",
+          "anchor": "2. 🔴 Forge 拆成六个域子服务",
+          "expect": "ForgeFailure"
+        },
+        {
+          "repo": "docs",
+          "path": "plugin-framework/v0.4.0-migration.md",
+          "anchor": "16.3",
+          "expect": "FORGE_PROVIDER_UNAVAILABLE"
+        },
+        {
+          "repo": "docs",
+          "path": "plugin-framework/compatibility-guide.md",
+          "anchor": "三十七",
+          "expect": "VD-030-040-16"
+        }
+      ]
+    },
+    {
+      "id": "a2-session-search",
+      "car": "a2",
+      "line": "0.4.0",
+      "claim": "session-search-service-040a2",
+      "primary": {
+        "repo": "skill",
+        "path": "skills/dsh-plugin-peer-adapt/references/version-delta-ledger.md",
+        "anchor": "VD-030-040-17"
+      },
+      "values": {
+        "seam": "ctx.sessionSearch",
+        "remote": "session/searchStream",
+        "newToolField": "fields"
+      },
+      "feeds": [
+        {
+          "repo": "skill",
+          "path": "skills/dsh-plugin-peer-adapt/references/version-delta-ledger.md",
+          "anchor": "VD-030-040-17",
+          "expect": "searchStream"
+        },
+        {
+          "repo": "skill",
+          "path": "skills/dsh-plugin-peer-adapt/SKILL.md",
+          "anchor": "核心定论",
+          "expect": "ctx.sessionSearch"
+        },
+        {
+          "repo": "docs",
+          "path": "source-analysis/v0.4.0-alpha.2/README.md",
+          "anchor": "3. 🔴 新 Session 搜索服务",
+          "expect": "searchStream"
+        },
+        {
+          "repo": "docs",
+          "path": "plugin-framework/v0.4.0-migration.md",
+          "anchor": "16.4",
+          "expect": "searchStream"
+        },
+        {
+          "repo": "docs",
+          "path": "plugin-framework/compatibility-guide.md",
+          "anchor": "三十七",
+          "expect": "VD-030-040-17"
+        }
+      ]
+    },
+    {
+      "id": "a2-ptc-scoped-repl",
+      "car": "a2",
+      "line": "0.4.0",
+      "claim": "ptc-scoped-repl-only-040a2",
+      "primary": {
+        "repo": "skill",
+        "path": "skills/dsh-plugin-peer-adapt/references/version-delta-ledger.md",
+        "anchor": "VD-030-040-18"
+      },
+      "values": {
+        "mode": "scoped-repl",
+        "removedKeys": "executionMode, scriptPersistence, replScoped",
+        "removedSubpath": "@deepseek-ai/dsh-ptc-runtime-node/configuration"
+      },
+      "feeds": [
+        {
+          "repo": "skill",
+          "path": "skills/dsh-plugin-peer-adapt/references/version-delta-ledger.md",
+          "anchor": "VD-030-040-18",
+          "expect": "scoped-repl"
+        },
+        {
+          "repo": "docs",
+          "path": "source-analysis/v0.4.0-alpha.2/README.md",
+          "anchor": "4. 🔴 Node PTC runtime",
+          "expect": "scoped-repl"
+        },
+        {
+          "repo": "docs",
+          "path": "plugin-framework/v0.4.0-migration.md",
+          "anchor": "16.5",
+          "expect": "scoped-repl"
+        },
+        {
+          "repo": "docs",
+          "path": "plugin-framework/compatibility-guide.md",
+          "anchor": "三十七",
+          "expect": "VD-030-040-18"
+        }
+      ]
+    },
+    {
+      "id": "a2-agents-create",
+      "car": "a2",
+      "line": "0.4.0",
+      "claim": "agent-loop-create-moved-040a2",
+      "primary": {
+        "repo": "skill",
+        "path": "skills/dsh-plugin-peer-adapt/references/version-delta-ledger.md",
+        "anchor": "VD-030-040-19"
+      },
+      "values": {
+        "oldApi": "ctx.agentLoop.create",
+        "newApi": "ctx.agents.create",
+        "handle": "handle.agent"
+      },
+      "feeds": [
+        {
+          "repo": "skill",
+          "path": "skills/dsh-plugin-peer-adapt/references/version-delta-ledger.md",
+          "anchor": "VD-030-040-19",
+          "expect": "ctx.agents.create"
+        },
+        {
+          "repo": "docs",
+          "path": "source-analysis/v0.4.0-alpha.2/README.md",
+          "anchor": "5. 🔴 Agent 创建改经",
+          "expect": "ctx.agents.create"
+        },
+        {
+          "repo": "docs",
+          "path": "plugin-framework/v0.4.0-migration.md",
+          "anchor": "16.6",
+          "expect": "ctx.agents.create"
+        },
+        {
+          "repo": "docs",
+          "path": "plugin-framework/compatibility-guide.md",
+          "anchor": "三十七",
+          "expect": "VD-030-040-19"
+        }
+      ]
+    },
+    {
+      "id": "a2-workspace-location-stop",
+      "car": "a2",
+      "line": "0.4.0",
+      "claim": "workspace-files-location-and-session-stop-040a2",
+      "primary": {
+        "repo": "skill",
+        "path": "skills/dsh-plugin-peer-adapt/references/version-delta-ledger.md",
+        "anchor": "VD-030-040-20"
+      },
+      "values": {
+        "location": "WorkspaceLocation { path, hostId? }",
+        "scopeRoots": "WorkspaceFileScope.roots",
+        "stopPayload": "{ sessionIds }",
+        "killReason": "session stopped"
+      },
+      "feeds": [
+        {
+          "repo": "skill",
+          "path": "skills/dsh-plugin-peer-adapt/references/version-delta-ledger.md",
+          "anchor": "VD-030-040-20",
+          "expect": "SessionStopRequest"
+        },
+        {
+          "repo": "docs",
+          "path": "source-analysis/v0.4.0-alpha.2/README.md",
+          "anchor": "6. 🔴 Workspace Files",
+          "expect": "WorkspaceLocation"
+        },
+        {
+          "repo": "docs",
+          "path": "plugin-framework/v0.4.0-migration.md",
+          "anchor": "16.7",
+          "expect": "WorkspaceLocation"
+        },
+        {
+          "repo": "docs",
+          "path": "plugin-framework/compatibility-guide.md",
+          "anchor": "三十七",
+          "expect": "sessionIds"
+        }
+      ]
+    },
+    {
+      "id": "a2-subagent-team-web-cua-compaction",
+      "car": "a2",
+      "line": "0.4.0",
+      "claim": "subagent-team-web-cua-compaction-040a2",
+      "primary": {
+        "repo": "skill",
+        "path": "skills/dsh-plugin-peer-adapt/references/version-delta-ledger.md",
+        "anchor": "VD-030-040-23"
+      },
+      "values": {
+        "lockError": "agent-preset/locked",
+        "teamDefault": "agent-team.defaultEnabled",
+        "compactionDefaults": "0.9 / 32768",
+        "compactionFormula": "floor(min(W × thresholdRatio, W − headroomTokens))"
+      },
+      "feeds": [
+        {
+          "repo": "skill",
+          "path": "skills/dsh-plugin-peer-adapt/references/version-delta-ledger.md",
+          "anchor": "VD-030-040-21",
+          "expect": "agent-preset/locked"
+        },
+        {
+          "repo": "skill",
+          "path": "skills/dsh-plugin-peer-adapt/references/version-delta-ledger.md",
+          "anchor": "VD-030-040-22",
+          "expect": "data-conversation-composer-overlay"
+        },
+        {
+          "repo": "skill",
+          "path": "skills/dsh-plugin-peer-adapt/references/version-delta-ledger.md",
+          "anchor": "VD-030-040-23",
+          "expect": "cua-helper-build"
+        },
+        {
+          "repo": "docs",
+          "path": "source-analysis/v0.4.0-alpha.2/README.md",
+          "anchor": "12. 🟡 compaction",
+          "expect": "943,718"
+        },
+        {
+          "repo": "docs",
+          "path": "plugin-framework/v0.4.0-migration.md",
+          "anchor": "16.8",
+          "expect": "agent-preset/locked"
+        },
+        {
+          "repo": "docs",
+          "path": "plugin-framework/compatibility-guide.md",
+          "anchor": "三十七",
+          "expect": "agent-preset/locked"
+        }
+      ]
+    },
+    {
+      "id": "a2-contract-facts",
+      "car": "a2",
+      "line": "0.4.0",
+      "claim": "contract-facts-040a2",
+      "primary": {
+        "repo": "docs",
+        "path": "source-analysis/v0.4.0-alpha.2/README.md",
+        "anchor": "关键事实"
+      },
+      "values": {
+        "seams": "141 → 148",
+        "slots": "160 → 161",
+        "events": "11 SHA changed",
+        "packages": "450 → 457",
+        "guides": "318 → 333",
+        "gateStreak": "第 19 个连续"
+      },
+      "feeds": [
+        {
+          "repo": "docs",
+          "path": "source-analysis/v0.4.0-alpha.2/README.md",
+          "anchor": "数据面速查",
+          "expect": "141 → 148"
+        },
+        {
+          "repo": "docs",
+          "path": "plugin-framework/v0.4.0-migration.md",
+          "anchor": "16.9 数据面速查",
+          "expect": "141 → 148"
+        },
+        {
+          "repo": "docs",
+          "path": "plugin-framework/compatibility-guide.md",
+          "anchor": "三十七",
+          "expect": "141 → 148"
+        },
+        {
+          "repo": "skill",
+          "path": "skills/dsh-plugin-peer-adapt/references/version-delta-ledger.md",
+          "anchor": "VD-030-040-24",
+          "expect": "141→148"
+        },
+        {
+          "repo": "skill",
+          "path": "skills/dsh-plugin-peer-adapt/SKILL.md",
+          "anchor": "核心定论",
+          "expect": "141→148"
+        },
+        {
+          "repo": "skill",
+          "path": "skills/dsh-host-internals/references/anchors.md",
+          "anchor": "附：0.4.0-alpha.2 漂移对照",
+          "expect": "141 ⇒ 148"
+        }
+      ]
+    },
+    {
+      "id": "a3-llm-type-map-declarations",
+      "car": "a3",
+      "line": "0.4.0",
+      "claim": "llm-type-map-declarations-040a3",
+      "primary": {
+        "repo": "skill",
+        "path": "skills/dsh-plugin-peer-adapt/references/version-delta-ledger.md",
+        "anchor": "VD-030-040-25"
+      },
+      "values": {
+        "module": "@deepseek-ai/dsh-llm/types",
+        "maps": "MessageSourceMap, ContentBlockMap, FinishReasonMap, ModelModalityMap"
+      },
+      "feeds": [
+        {
+          "repo": "skill",
+          "path": "skills/dsh-plugin-peer-adapt/references/version-delta-ledger.md",
+          "anchor": "VD-030-040-25",
+          "expect": "dsh-llm/types"
+        },
+        {
+          "repo": "skill",
+          "path": "skills/dsh-plugin-peer-adapt/SKILL.md",
+          "anchor": "核心定论",
+          "expect": "dsh-llm/types"
+        },
+        {
+          "repo": "docs",
+          "path": "source-analysis/v0.4.0-alpha.3/README.md",
+          "anchor": "1. 🔴 LLM 类型声明",
+          "expect": "dsh-llm/types"
+        },
+        {
+          "repo": "docs",
+          "path": "plugin-framework/v0.4.0-migration.md",
+          "anchor": "17.1",
+          "expect": "dsh-llm/types"
+        },
+        {
+          "repo": "docs",
+          "path": "plugin-framework/compatibility-guide.md",
+          "anchor": "三十八",
+          "expect": "VD-030-040-25"
+        }
+      ]
+    },
+    {
+      "id": "a3-transcript-width-variables",
+      "car": "a3",
+      "line": "0.4.0",
+      "claim": "transcript-width-variables-040a3",
+      "primary": {
+        "repo": "skill",
+        "path": "skills/dsh-plugin-peer-adapt/references/version-delta-ledger.md",
+        "anchor": "VD-030-040-26"
+      },
+      "values": {
+        "resetVars": "--dsh-chat-content-width, --dsh-composer-card-max-width",
+        "replacement": "100% + --dsh-chat-bubble-max-width"
+      },
+      "feeds": [
+        {
+          "repo": "skill",
+          "path": "skills/dsh-plugin-peer-adapt/references/version-delta-ledger.md",
+          "anchor": "VD-030-040-26",
+          "expect": "dsh-chat-bubble-max-width"
+        },
+        {
+          "repo": "docs",
+          "path": "source-analysis/v0.4.0-alpha.3/README.md",
+          "anchor": "2. 🟡 transcript",
+          "expect": "dsh-chat-bubble-max-width"
+        },
+        {
+          "repo": "docs",
+          "path": "plugin-framework/v0.4.0-migration.md",
+          "anchor": "17.2",
+          "expect": "dsh-chat-bubble-max-width"
+        },
+        {
+          "repo": "docs",
+          "path": "plugin-framework/compatibility-guide.md",
+          "anchor": "三十八",
+          "expect": "VD-030-040-26"
+        }
+      ]
+    },
+    {
+      "id": "a3-contract-facts",
+      "car": "a3",
+      "line": "0.4.0",
+      "claim": "contract-facts-040a3",
+      "primary": {
+        "repo": "docs",
+        "path": "source-analysis/v0.4.0-alpha.3/README.md",
+        "anchor": "关键事实"
+      },
+      "values": {
+        "seams": "148 → 147",
+        "slots": "161 unchanged",
+        "events": "66 SHA unchanged",
+        "packages": "457 → 457",
+        "guides": "333 → 335",
+        "gateStreak": "第 20 个连续",
+        "vendor": "unchanged"
+      },
+      "feeds": [
+        {
+          "repo": "docs",
+          "path": "source-analysis/v0.4.0-alpha.3/README.md",
+          "anchor": "数据面速查",
+          "expect": "148 → 147"
+        },
+        {
+          "repo": "docs",
+          "path": "plugin-framework/v0.4.0-migration.md",
+          "anchor": "十七、0.4.0-alpha.3",
+          "expect": "148"
+        },
+        {
+          "repo": "docs",
+          "path": "plugin-framework/compatibility-guide.md",
+          "anchor": "三十八",
+          "expect": "148→147"
+        },
+        {
+          "repo": "skill",
+          "path": "skills/dsh-plugin-peer-adapt/references/version-delta-ledger.md",
+          "anchor": "VD-030-040-27",
+          "expect": "148→147"
+        },
+        {
+          "repo": "skill",
+          "path": "skills/dsh-plugin-peer-adapt/SKILL.md",
+          "anchor": "核心定论",
+          "expect": "148→147"
+        },
+        {
+          "repo": "skill",
+          "path": "skills/dsh-host-internals/references/anchors.md",
+          "anchor": "附：0.4.0-alpha.3 漂移对照",
+          "expect": "148 ⇒ 147"
+        }
+      ]
+    },
+    {
+      "id": "rc1-zero-diff-040",
+      "car": "rc1",
+      "line": "0.4.0",
+      "claim": "zero-fact-diff-040rc1",
+      "primary": {
+        "repo": "docs",
+        "path": "source-analysis/v0.4.0-rc.1/README.md",
+        "anchor": "关键事实"
+      },
+      "values": {
+        "factsDiff": "zero across 16 surfaces",
+        "files": "477 files = 473 package.json + 4 welcome copy/test",
+        "gateStreak": "第 21 个连续",
+        "sessions": "4",
+        "seams": "147",
+        "slots": "161",
+        "events": "66",
+        "packages": "457",
+        "guides": "335"
+      },
+      "feeds": [
+        {
+          "repo": "docs",
+          "path": "source-analysis/v0.4.0-rc.1/README.md",
+          "anchor": "核心变更",
+          "expect": "没有需要插件作者动手的变更"
+        },
+        {
+          "repo": "docs",
+          "path": "plugin-framework/v0.4.0-migration.md",
+          "anchor": "十八、0.4.0-rc.1",
+          "expect": "零动作车"
+        },
+        {
+          "repo": "docs",
+          "path": "plugin-framework/compatibility-guide.md",
+          "anchor": "三十九",
+          "expect": "零动作车"
+        },
+        {
+          "repo": "skill",
+          "path": "skills/dsh-plugin-peer-adapt/references/version-delta-ledger.md",
+          "anchor": "VD-030-040-28",
+          "expect": "零事实 diff"
+        },
+        {
+          "repo": "skill",
+          "path": "skills/dsh-plugin-peer-adapt/SKILL.md",
+          "anchor": "核心定论",
+          "expect": "零动作车"
+        },
+        {
+          "repo": "skill",
+          "path": "skills/dsh-host-internals/references/anchors.md",
+          "anchor": "附：0.4.0-rc.1 漂移对照",
+          "expect": "零事实 diff"
+        }
+      ]
+    },
+    {
+      "id": "rc1-vendor-graduation-040",
+      "car": "rc1",
+      "line": "0.4.0",
+      "claim": "vendor-graduation-040rc1",
+      "primary": {
+        "repo": "skill",
+        "path": "skills/dsh-plugin-peer-adapt/references/version-delta-ledger.md",
+        "anchor": "VD-030-040-29"
+      },
+      "values": {
+        "vendorPackages": "18",
+        "cordis": "4.3.0",
+        "sourceChanges": "zero",
+        "enumEngines": "add 0.4.0-rc.1"
+      },
+      "feeds": [
+        {
+          "repo": "skill",
+          "path": "skills/dsh-plugin-peer-adapt/references/version-delta-ledger.md",
+          "anchor": "VD-030-040-29",
+          "expect": "4.3.0"
+        },
+        {
+          "repo": "skill",
+          "path": "skills/dsh-plugin-peer-adapt/SKILL.md",
+          "anchor": "核心定论",
+          "expect": "4.3.0"
+        },
+        {
+          "repo": "docs",
+          "path": "source-analysis/v0.4.0-rc.1/README.md",
+          "anchor": "关键事实",
+          "expect": "4.3.0"
+        },
+        {
+          "repo": "docs",
+          "path": "plugin-framework/v0.4.0-migration.md",
+          "anchor": "18.1",
+          "expect": "4.3.0"
+        },
+        {
+          "repo": "docs",
+          "path": "plugin-framework/compatibility-guide.md",
+          "anchor": "三十九",
+          "expect": "4.3.0"
+        }
+      ]
+    }
+  ]
+}

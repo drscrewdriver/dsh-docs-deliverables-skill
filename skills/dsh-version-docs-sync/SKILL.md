@@ -1,9 +1,9 @@
 ---
 name: dsh-version-docs-sync
-contentVersion: "0.1.3"
-contentUpdated: "2026-12-12"
-contentNote: "2026-12-12：修掉一处长期假处方——`settings` 面的 outputs 把 `three-generation-settings-waist.md` 登记在 `dsh-plugin-peer-adapt/references/` 下，但该文件只在 `dsh-plugin-dev/references/`（`git log --all` 追过：从来如此）。同步工具因此每轮给出一条「改一个不存在的文件」。修路径 + 在 `scripts/verify-layout.mjs` 加 D5 闸（sync.mjs 的每个 outputs 路径必须真实存在，已做负向自测）。｜2026-12-11：第三轮 0.2.3-alpha.4→0.3.0-alpha.1 之后补两条纪律——①§6 新增「闸门 blob 没变 ≠ peer 不用动」（`<0.3.0-0` 上界在跨 minor 后失效，是本工具「gate 零 diff」最危险的漏报形态）；②§2 基线示例与 tag 计数刷新到 47 tag / `dsh-v0.3.0-alpha.1`；outputs-registry 的「面变了先看哪」新增「命名空间改名」一行。｜2026-12-08：locale 面的 outputs 补「泛语言适配」子面——SKILL §0 渲染时判据 + i18n 指南 §10 成为 locale 变化时的第二站。｜首版：一条命令对接 cwd 内 harness git 仓 + 三输出面，出「哪些文档/skill 要改」的更新计划；首轮即抓出人工复核漏掉的 ctx.root 符号化、primitives rankByName 移除、slot +17/−2"
-description: DSH 上游发版后「文档/技能同步」的唯一入口——一条命令自动对接当前工作目录里的 deepseek-harness git 仓，识别已登记基线与最新 tag 之间的缺口，逐面比对该区间的宿主变化，产出「哪份文档、哪个 skill 文件的哪一段需要改」的更新计划。凡用户提到「DSH 发新版了要不要更新文档」「对齐一下 0.2.x 的改动」「知识库跟上上游」「skill 该更新吗」「版本落差」「同步知识库」，或刚拉完新的 dsh tag / 刚看到 npm 新版本时用。纯核对「某条说法对不对」→ dsh-plugin-verify；发插件版本 → dsh-plugin-release；跨线装不上 → dsh-plugin-peer-adapt。
+contentVersion: "0.1.5"
+contentUpdated: "2026-12-20"
+contentNote: "2026-12-16：sync.mjs 新增「②b 版本登记面」——把与面无关但每轮必落的七处登记文件（`source-analysis/v<ver>/README.md`、`source-analysis/README.md` 矩阵与速查、`plugin-framework/v<线>-migration.md`、`compatibility-guide.md`、`plugin-framework/README.md`、根 `README.md`、`skill-anchor-map.yaml`）算进计划并并入 ④ 动作清单；模板项用 `pathTemplate` 提交，D5 闸据此区分「现在就该存在」与「本轮要新建」。起因：2026-12-16 复查发现 rc.2 只建了断代目录，版本矩阵与根 README 指针仍指 rc.1｜2026-12-17：§2 表里「本工作区实际值」改判——`<ws>/deepseek-harness` **2026-12-17 实测已是 shallow 浅克隆**（`git rev-parse --is-shallow-repository` = true、`.git/shallow` 1 个边界，但 tag 对象与本轮用到的 blob 齐，tag 间 diff 照常可用），tag 计数 47→**49**（到 `dsh-v0.3.0-rc.2`）；这正是本技能「坑二」记录过的形态，**别把「找不到某 blob」当结论**。｜2026-12-12：修掉一处长期假处方——`settings` 面的 outputs 把 `three-generation-settings-waist.md` 登记在 `dsh-plugin-peer-adapt/references/` 下，但该文件只在 `dsh-plugin-dev/references/`（`git log --all` 追过：从来如此）。同步工具因此每轮给出一条「改一个不存在的文件」。修路径 + 在 `scripts/verify-layout.mjs` 加 D5 闸（sync.mjs 的每个 outputs 路径必须真实存在，已做负向自测）。｜2026-12-11：第三轮 0.2.3-alpha.4→0.3.0-alpha.1 之后补两条纪律——①§6 新增「闸门 blob 没变 ≠ peer 不用动」（`<0.3.0-0` 上界在跨 minor 后失效，是本工具「gate 零 diff」最危险的漏报形态）；②§2 基线示例与 tag 计数刷新到 47 tag / `dsh-v0.3.0-alpha.1`；outputs-registry 的「面变了先看哪」新增「命名空间改名」一行。｜2026-12-08：locale 面的 outputs 补「泛语言适配」子面——SKILL §0 渲染时判据 + i18n 指南 §10 成为 locale 变化时的第二站。｜首版：一条命令对接 cwd 内 harness git 仓 + 三输出面，出「哪些文档/skill 要改」的更新计划；首轮即抓出人工复核漏掉的 ctx.root 符号化、primitives rankByName 移除、slot +17/−2"
+description: DSH 上游发版后「文档/技能同步」的唯一入口——一条命令自动对接工作区或外置根（默认 `<ws>/../rewrite-agently-external/deepseek-harness`）的 deepseek-harness git 仓，识别已登记基线与最新 tag 之间的缺口，逐面比对该区间的宿主变化，产出「哪份文档、哪个 skill 文件的哪一段需要改」的更新计划。凡用户提到「DSH 发新版了要不要更新文档」「对齐一下 0.2.x 的改动」「知识库跟上上游」「skill 该更新吗」「版本落差」「同步知识库」，或刚拉完新的 dsh tag / 刚看到 npm 新版本时用。纯核对「某条说法对不对」→ dsh-plugin-verify；发插件版本 → dsh-plugin-release；跨线装不上 → dsh-plugin-peer-adapt。
 ---
 
 # DSH 版本 → 文档/skill 同步（dsh-version-docs-sync）
@@ -20,6 +20,8 @@ node <本技能目录>/scripts/sync.mjs
 
 全自动：**找仓 → 认基线 → 定目标 → 逐面比对 → 出计划**。零依赖，只用 `node` 内置 + `git`，不改任何文件（只读）。
 
+> **路径变更（2026-12-20）**：上游仓已移出工作区，规范位置是 `<ws>/../rewrite-agently-external/deepseek-harness`（外置根位于工作区的兄弟目录 `rewrite-agently-external/deepseek-harness`）。`sync.mjs` 在工作区内找不到时会自动再看这个相邻外部根，并把外部候选排在前面；也可用 `--repo` 或 `DSH_UPSTREAM_REPO` 覆盖。工作区内旧 `<ws>/deepseek-harness` 只是兼容 junction，不要再把它当数据本体。
+
 常用变体：
 
 | 目的 | 命令 |
@@ -35,7 +37,7 @@ node <本技能目录>/scripts/sync.mjs
 
 | 项 | 判据 | 本工作区的实际值 |
 |---|---|---|
-| harness git 仓 | 有 `.git` 且 `package.json` 的 `name` 含 `dsh-root`（或含 `packages/boot/app-boot/src/plugin-compatibility.ts`）；优先级 **非 shallow > tag 多 > 路径短** | `deepseek-harness`（完整克隆，47 tag）；shallow 仓会被自动排后 |
+| harness git 仓 | 有 `.git` 且 `package.json` 的 `name` 含 `dsh-root`（或含 `packages/boot/app-boot/src/plugin-compatibility.ts`）；优先级 **外部根 > 非 shallow > tag 多 > 路径短** | `<ws>/../rewrite-agently-external/deepseek-harness`（旧 `<ws>/deepseek-harness` 是兼容 junction；**2026-12-17 实测：shallow 浅克隆**，`.git/shallow` 1 个边界；49 个 `dsh-v*` tag、tag 对象与 blob 齐，tag 间 diff 可用）；工具会把它排在非 shallow 仓之后 |
 | 技能侧输出 | 目录名 `dsh-docs-deliverables-skill`，备份/扫描副本（`backup`/`_bak`/`review-scan`/`副本`…）排最后 | `mine-dsh-plugins/dsh-docs-deliverables-skill` |
 | 数据层输出 | 目录名 `dsh-docs-deliverables`（`source-analysis/v*` 即「已登记版本事实」） | `mine-dsh-plugins/dsh-docs-deliverables` |
 | 已部署副本 | `~/.agents/skills`（存在才算） | 存在 |
@@ -73,14 +75,15 @@ node <本技能目录>/scripts/sync.mjs
 
 ## 3. 计划怎么读
 
-计划六段：
+计划七段（**②b 是 2026-12-16 新加的：它补的是「与面无关、但每登记一个版本都会动」的那批落地文件**）：
 
 1. **① 对接结果** —— 仓/输出/基线/目标/缺口一张表。缺口非空就是「有几车轮次没登记」。
-2. **② 变化面** —— 按严重度排序，每条给：变了哪个文件、**抽出来的事实前后值**、**要改哪几个文件 + 改哪段**。
-3. **③ 未变化面** —— 明确列出「零 diff 的面」，直接当卡片的「零 diff 证据」抄。
-4. **④ 按输出仓汇总的动作清单** —— 一行一个文件，附「因哪些面」。
-5. **⑤ 收尾闸** —— 复制即用的 verify 命令。
-6. **⑥ 纪律提醒** —— 每轮都要踩的坑。
+2. **①b 非 git 快照核对** —— 工作区里像源码树但没有 `.git` 的目录，按 hash 认它是哪个 tag 的导出（见 §2b）。
+3. **② 变化面** —— 按严重度排序，每条给：变了哪个文件、**抽出来的事实前后值**、**要改哪几个文件 + 改哪段**。
+4. **②b 版本登记面** —— **缺口非空时必定出现**：`source-analysis/v<目标>/README.md`（新建）、`source-analysis/README.md`（版本矩阵 + Breaking 速查）、`plugin-framework/v<线>-migration.md`、`plugin-framework/compatibility-guide.md`、`plugin-framework/README.md`、根 `README.md`（目录树 + 增量批次 + 「最新版本」指针）、`maintenance/skill-anchor-map.yaml`。**这七处不属于任何单个面**——面是「变了什么」，它是「登记一个版本要落哪儿」。漏掉它的典型后果：断代目录建了，而版本矩阵与根 README 的「最新版本」指针还指着上一车（2026-12-16 实测就发生过）。
+5. **③ 未变化面** —— 明确列出「零 diff 的面」，直接当卡片的「零 diff 证据」抄。
+6. **④ 按输出仓汇总的动作清单** —— 一行一个文件，附「因哪些面」（登记面的行标注为 `版本登记`）。
+7. **⑤ 收尾闸** + **⑥ 纪律提醒** —— 复制即用的 verify 命令 + 每轮都要踩的坑。
 
 严重度三档（决定你要不要动手）：
 
@@ -117,7 +120,7 @@ node <本技能目录>/scripts/sync.mjs
 ## 5. 拿到计划之后（5 步，别跳）
 
 1. **只信 🔴**：先处理 `fact` 档的断裂面，🟡 刷锚点、⚪ 可延后。`blob-only` 直接跳过。
-2. **按「④ 动作清单」逐文件改**；每个文件改哪段见 ② 里每条 surface 的 `要改：` 行，落地细化见 `references/outputs-registry.md`。
+2. **按「④ 动作清单」逐文件改**；每个文件改哪段见 ② 里每条 surface 的 `要改：` 行，落地细化见 `references/outputs-registry.md`。**先扫 ②b 的七处登记面**——它们与「命中了几个面」无关，缺口非空就必须全落（`source-analysis/README.md` 的矩阵行与 Breaking 速查行**最容易漏**，只建目录页不算登记）。
 3. **两处同源必须成对改**：技能卡（`dsh-plugin-peer-adapt` 的 VD 卡）+ 数据层（`dsh-docs-deliverables` 的 `source-analysis/v*/`、`plugin-framework/v*2*migration.md`、`compatibility-guide.md` 接缝速查）。**改一处等于留一处假真源。**
 4. **台账三同步**（内容型包的副作用，漏一个就 red）：`package.json` `version` ↑ / 改过的 `SKILL.md` 的 `contentVersion`+`contentUpdated` ↑ / `CHANGELOG.md` 首节版本号 == 新 version。`verify-layout.mjs` 的 D1–D4 就是钉这四个。
 5. **过闸 + 部署一致性**：仓内跑 `verify-layout.mjs` 与 `check-anchor-map.mjs`；再把仓内 `skills/` 逐文件同步到 `~/.agents/skills/`，用 **EOL 不敏感**比对确认（Windows 侧 CRLF 差异不算内容差异，见 §7）。

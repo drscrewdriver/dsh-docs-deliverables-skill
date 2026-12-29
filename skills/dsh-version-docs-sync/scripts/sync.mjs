@@ -30,6 +30,7 @@ import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { factsForCar, renderFacts } from './facts-render.mjs'
 
 /* ──────────────────────────── 基础设施 ──────────────────────────── */
 
@@ -134,6 +135,8 @@ const discoverRepo = (ws, explicit) => {
   const candidates = []
   if (isHarnessRepo(ws)) candidates.push(ws)
   for (const d of walkDirs(ws, 4)) if (isHarnessRepo(d)) candidates.push(d)
+  const external = process.env.DSH_UPSTREAM_REPO || path.resolve(ws, '..', 'rewrite-agently-external', 'deepseek-harness')
+  if (isHarnessRepo(external)) candidates.push(external)
   if (candidates.length === 0) {
     fail('工作目录内找不到 deepseek-harness 的 git 仓（判据：有 .git 且 package.json name 含 dsh-root，或含 packages/boot/app-boot/src/plugin-compatibility.ts）。用 --repo <path> 指定。')
     return undefined
@@ -146,8 +149,8 @@ const discoverRepo = (ws, explicit) => {
   // **shallow 必须排后**：浅克隆缺 object，会让「这个 blob 在不在历史里」的判断系统性假阴性
   // ——实测 dsh-repo 是 shallow + 缺 0.2.0 线 tag，曾据此误判一个 8/8 命中的快照「不落在任何 tag」。
   const scored = candidates
-    .map((dir) => ({ dir, tags: tagCount(dir), shallow: isShallow(dir), depth: dir.split(path.sep).length }))
-    .sort((a, b) => Number(a.shallow) - Number(b.shallow) || b.tags - a.tags || a.depth - b.depth)
+    .map((dir) => ({ dir, tags: tagCount(dir), shallow: isShallow(dir), external: dir === external, depth: dir.split(path.sep).length }))
+    .sort((a, b) => Number(b.external) - Number(a.external) || Number(a.shallow) - Number(b.shallow) || b.tags - a.tags || a.depth - b.depth)
   return scored[0].dir
 }
 
@@ -581,6 +584,34 @@ const SURFACES = [
   },
 ]
 
+/* ──────────── ④b 版本登记面（与「哪个面变了」无关，每个新 tag 必落）────────────
+ * 为什么单列：SURFACES 回答「这次变了什么」，但一轮同步里**每登记一个版本都要动**
+ * 的台账文件不属于任何单个面——版本断代目录、版本矩阵、迁移总览、接缝速查、
+ * 文档目录登记、根 README 索引、锚点台账。此前它们只写在 references/outputs-registry.md
+ * 里靠人记，于是 2026-12-16 复查就查出漏登（rc.2 只建了 source-analysis 目录，
+ * 版本矩阵与根 README 的「最新版本」指针仍指 rc.1）。现在按目标版本算出来并随计划打印。
+ * 占位符：<ver> = 目标版本号（如 0.3.0-rc.3）、<line> = 版本线（如 0.3.0）。
+ * 注：模板项用 pathTemplate 而不是 path，D5 闸据此区分「现在就该存在」与「本轮要新建」。
+ */
+const LEDGER_OUTPUTS = (ver) => {
+  const line = ver.replace(/-(?:alpha|beta|rc)\.\d+$/, '')
+  const rows = [
+    { repo: 'docs', pathTemplate: 'source-analysis/v<ver>/README.md', why: '本版本断代数据层（八块骨架；目录名 = 登记基线，本轮要新建）' },
+    { repo: 'docs', path: 'source-analysis/README.md', why: '版本矩阵 + Breaking Changes 速查 + footer 轮次' },
+    { repo: 'docs', pathTemplate: 'plugin-framework/v<line>-migration.md', why: '该线迁移总览追加本节（线内断裂面上行）' },
+    { repo: 'docs', path: 'plugin-framework/compatibility-guide.md', why: '接缝速查追加 §N（新缝/新槽/新错误码）' },
+    { repo: 'docs', path: 'plugin-framework/README.md', why: '文档目录登记 + footer 更新轮次' },
+    { repo: 'docs', path: 'README.md', why: '根 README：目录树 + 增量批次记录 + 「最新版本」索引指针' },
+    { repo: 'skill', path: 'maintenance/skill-anchor-map.yaml', why: '锚点台账：新断言落档 + 基准 tag 抬到目标版本' },
+  ]
+  return rows.map((o) => ({
+    repo: o.repo,
+    path: (o.path ?? o.pathTemplate).replace('<ver>', ver).replace('<line>', line),
+    why: o.why,
+    template: o.path === undefined,
+  }))
+}
+
 /* ───────────────────── ⑤ 逐面比对 ───────────────────── */
 
 const diffSet = (a, b) => ({
@@ -782,6 +813,18 @@ const renderText = (plan) => {
     }
   }
 
+  if (plan.ledger !== undefined && plan.ledger.length > 0) {
+    P('### ②b 版本登记面（无关于「哪个面变了」——只要缺口非空，这些就得跟着落）')
+    P()
+    P(`目标版本 \`${tagToVer(plan.target)}\` 未登记 → 下列 ${plan.ledger.length} 处是本轮**必改**，与上面命中的面叠加：`)
+    P()
+    for (const o of plan.ledger) {
+      const target2 = o.repo === 'skill' ? plan.outputs.skillRepo : o.repo === 'docs' ? plan.outputs.docsRepo : plan.outputs.deployed
+      P(`- [${o.repo}] \`${path.join(target2 ?? '<missing>', o.path)}\` — ${o.why}${o.create ? '（**本轮新建**）' : ''}`)
+    }
+    P()
+  }
+
   P('## ③ 未变化面（免改，可作为「零 diff 证据」写进卡片）')
   P()
   if (untouched.length === 0) P('（无）')
@@ -800,6 +843,13 @@ const renderText = (plan) => {
       hit.surfaces.push(s.id)
     }
   }
+  for (const o of plan.ledger ?? []) {
+    const key = `${o.repo}:${o.path}`
+    if (!byRepo.has(key)) byRepo.set(key, { repo: o.repo, path: o.path, whys: [], surfaces: [] })
+    const hit = byRepo.get(key)
+    hit.whys.push(o.why)
+    if (!hit.surfaces.includes('版本登记')) hit.surfaces.push('版本登记')
+  }
   if (byRepo.size === 0) P('无需改动任何输出文件。')
   else {
     P('| 输出仓 | 文件 | 因哪些面 |')
@@ -810,7 +860,9 @@ const renderText = (plan) => {
   }
   P()
 
-  P('## ⑤ 收尾闸（改完必须逐条过）')
+  renderFacts(P, plan.facts, plan.target)
+
+  P('## ⑥ 收尾闸（改完必须逐条过）')
   P()
   P('```bash')
   if (plan.outputs.skillRepo !== undefined) {
@@ -873,6 +925,16 @@ const main = () => {
 
   const surfaces = SURFACES.map((s) => evalSurface(repoDir, s, baseline, target))
 
+  // 版本登记面：只在有缺口时列（已登记的区间不需要再建断代目录）
+  // `create` 只对模板项、且该文件此刻确实不存在时才为真（迁移篇这类可能早已在本线存在）
+  const ledger = gap.length > 0
+    ? LEDGER_OUTPUTS(tagToVer(target)).map((o) => {
+        const base = o.repo === 'skill' ? outputs.skillRepo : o.repo === 'docs' ? outputs.docsRepo : outputs.deployed
+        const exists = base !== undefined && fs.existsSync(path.join(base, o.path))
+        return { ...o, create: o.template === true && !exists }
+      })
+    : []
+
   // 快照核对（不影响 diff，只回答「工作区里那个非 git 的 harness 目录算什么」）
   const snapshots = discoverSnapshots(ws, arg('snapshot', undefined))
     .map((dir) => probeSnapshot(repoDir, dir, versions, plan_claimedBaseline(outputs)))
@@ -887,7 +949,9 @@ const main = () => {
     registered: registeredSorted,
     baseline,
     target,
+    facts: factsForCar(outputs.skillRepo, target),
     gap,
+    ledger,
     surfaces,
     snapshots,
     fails: FAILS.slice(),
@@ -912,6 +976,11 @@ const finish = (plan) => {
     process.exit(1)
   }
   if (flag('check') && plan !== undefined) {
+    if (plan.facts?.status === 'missing') {
+      console.error(`✖ check 未通过：${plan.facts.reason}（目标车 \`${plan.facts.car}\` 缺 facts，先回填 maintenance/facts.json）`)
+      process.exit(2)
+    }
+
     const critical = plan.surfaces.filter((s) => s.changed && s.severity === 'break')
     if (plan.gap.length > 0 || critical.length > 0) {
       console.error(`✖ check 未通过：缺口 ${plan.gap.length} 个版本，作者面向断裂面 ${critical.length} 个（${critical.map((s) => s.id).join(', ')}）`)

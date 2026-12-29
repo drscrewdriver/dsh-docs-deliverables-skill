@@ -121,3 +121,57 @@
 | vendor cordis `4.2.0-alpha.4` → **`4.2.0`**（转正，源码零 diff） | **不是框架换代**：§5-2 的 `ctx.slots.inject` 管道、§5-3 的 hooks 剥离、§7 的服务读法全部原样。别据「转正」去改任何读法 |
 
 > 证据：`git diff dsh-v0.3.0-alpha.1 dsh-v0.3.0-rc.1 -- packages/extensions/cordis-client-runner/src/client/slot-catalog.ts`（key: +1/−0，另清空两处 rewind occupant）、`git ls-tree -d --name-only dsh-v0.3.0-rc.1 packages/experimental/ | grep rewind` = 空、`git diff --stat … -- docs/persistence-catalog.md` = 空；处方见 peer-adapt `VD-030-030-01` / `-02` / `-03` / `-05`。
+
+## §10 0.3.0-rc.2 波及（2026-12-17 @3c8592f541）
+
+本车对**家族节本身仍然零影响**（`dsh-family` / `dsh-family.tab` 的席位、key/注入时机、`settings.section`、`settings.plugin.item` 全未变；`packages/settings/settings/src/index.ts` 与 `packages/skill/skill/src/index.ts` 零 diff）。家族节插件在本车**代码面零动作**；可选项集中在「插件管理器的展示面」：
+
+| 变化 | 对本契约的含义 |
+|---|---|
+| 槽 +1：`plugins.item.control`（**keyed/root**，已占 key `ui-cua`，`slot-contract.ts:168`） | 语义是「**内置项卡片与详情页头共享的一个可选控件**」，按该项注册 id 派发 key。家族节若被列进 Plugins 页 Official 组（`plugins.item` 一个 entry，`label`/`order` 控卡片），想在卡片**头部**再挂一个小控件（开关/状态点/快捷入口）现在有正式席位，且**一个 entry 同时出现在卡片头与详情页头**——别再塞 `plugins.detail.actions`（那是操作区列表槽）。⚠ keyed 槽：owner 不 dispatch 你的 key 就**静默不渲染**；`plugins.item` 仍是 `list`，顺序仍由 `order` 决定 |
+| `plugins.item` occupant +`cua ComputerUseSettings id 'ui-cua'`；`plugins.bundle.activation` / `plugins.bundle.config` 清掉 `cua … key '@deepseek-ai/dsh-cua-bundle'` | 内置项列表多了一行（Computer use）；**在 bundle 槽上钉 `dsh-cua-bundle` 这个 key 的旧卡永不 dispatch**（包已退役）——若你的卡用它做激活/配置入口，改挂 `plugins.item.control` 或自己的 key |
+| 官方 bundle 分档表（`packages/util/official-bundles/src/plugin-manager.ts`） | `EXTENSION_BUNDLES` −`cua-bundle` +`experimental-auto-review`（从 MORE 升档）；`EXPERIMENTAL_BUNDLES` −`cua-bundle` −`cua-mcp`。家族节若按「Experimental 徽标」做推荐/分组，口径要改；**别断言这三张清单的内容**（宿主内部表） |
+| 详情页 DOM 锚 `data-plugin-config`：708/758/894/900 → **711/761/897/903**；CSS 未漂（`.detailSections` 仍 `display:flex`，`PluginManagerPage.module.css:1604`） | §9 的「行号未变」在本车**不成立**：行号是消耗品，选 `section[data-plugin-config]` / `div.detailSections[data-plugin-config]`，别写行号 |
+
+> 证据：`git diff dsh-v0.3.0-rc.1 dsh-v0.3.0-rc.2 -- packages/extensions/cordis-client-runner/src/client/slot-catalog.ts`（key: +1/−0；`plugins.item` occupants +1；两 bundle 槽各删一条 cua occupant 与其 keyDomain 里的 key）、`git show dsh-v0.3.0-rc.2:packages/client/ui-plugin-manager/src/client/slot-contract.ts | grep -n 'plugins.item'`（`:166`/`:168`）、`git diff … -- packages/util/official-bundles/src/plugin-manager.ts`；处方见 peer-adapt `VD-030-030-09` / `-11` / `-14`。
+
+## §11 0.3.0-rc.3 波及（2026-12-16 @181d6850ad）
+
+本车对**家族节本身仍然零影响**（`dsh-family` / `dsh-family.tab` 席位、key、注入时机、`settings.section`、`settings.plugin.item` 全未变；`packages/settings/settings/src/index.ts` 与 `packages/skill/skill/src/index.ts` 零 diff，`data-plugin-config` 行号**未漂**仍 711/761/897/903）。家族节插件**代码面零动作**；与家族节相关的只有一类场景——**想在窗口预览上画东西**：
+
+| 变化 | 对本契约的含义 |
+|---|---|
+| 槽 +1：`app-cast.overlay`（**keyed / scope root**，`declaredBy` = `shell.overlay` 的 children，已占 key `cua-pointer`，`replaceRisk: shadows-shipped-ui`） | 语义是「provider 在应用预览里渲染自己的最新快照，**位于视频之上、面板控件之下**」；owner props `{ data, width, height, frameRate }`（尺寸是**原生窗口单位**，不是 CSS px）。它是**别人的 children 槽**（app-cast 挂载期间才存在），**不是** `shell.overlay` 的平级席位——家族节自带的独立面板仍用 `shell.overlay`，两者不要混 |
+| 新缝 `ctx.appCastOverlays`（seam，owner `app-cast`，消费方 `cua-animations`） | **Host 供数据、Client 渲染**成对：Host `register({ key, watch(target, changed) })`、Client 注册同 key 的槽。**只做一半 = 静默失效**（只注册槽永久空白 / 只注册 source 无人消费），两种都不报错；每 key 单 owner，注册已占 key 是**替换**不是叠加 |
+| 阻塞提问/审批的宿主级期限（`QuestionCardSnapshot.autoReject{remainingMs,hold}`、`ApprovalCardInput.rejectCountdown{remainingMs,onClear}`） | 家族节的设置卡片不涉及；但**家族节里若嵌了审批/提问预览或代理转发**（IM 桥接、审批中转），要区分宿主强制的 `autoReject` 与本地可编辑的 `countdown`，且**不要自行判到期并拒绝** |
+| `ui-cua.enabled` / `offerSkill` **默认值翻转** | 与家族节无关；但家族节若在插件详情页展示「Computer use 是否开启」这类状态，升级后默认是**开**——值与影响见 peer-adapt `VD-030-030-17` |
+
+> 证据：`git diff dsh-v0.3.0-rc.2 dsh-v0.3.0-rc.3 -- packages/extensions/cordis-client-runner/src/client/slot-catalog.ts`（key: +1/−0，`app-cast.overlay` 位于 `CLIENT_SLOT_API` 首位）、`git show dsh-v0.3.0-rc.3:packages/computer-use/app-cast/src/client/mount.ts | grep -n 'app-cast.overlay'`（`:32` 声明 + children 接线）、`git diff … -- docs/capability-seams.md | grep appCastOverlays`；处方见 peer-adapt `VD-030-030-15` / `-16` / `-17`。
+
+## §12 0.3.0-rc.4 / rc.5 与 0.4.0-alpha.1 波及（2026-12-24 @22a53e17f6 / @42235f1263 / @e018ed8b99）
+
+**rc.4 与 rc.5 对家族节零影响**：两车对 `dsh-family` / `dsh-family.tab` 的席位、key、注入时机、`settings.section`、`settings.plugin.item` 全未动；槽目录均零 diff（仍 152），`data-plugin-config` 行号均未漂（711/761/897/903）。rc.4 = `bash` 的 `description` 执行期放宽；rc.5 = 同一放宽镜像到 `pwsh`、终端卡模型一次性命令识别扩到 `pwsh`、`isStatuslessShellCall` 新增超时转后台尾标。
+
+**0.4.0-alpha.1（0.4.0 线开线车）对家族节的影响**：
+
+| 变化 | 对本契约的含义 |
+|---|---|
+| 槽 **152 → 160**（+9/−1）：+`conversation.hero.headline`（hoc/root）、+`conversation.hero.workspace.mark`（list/session）、+`conversation.input.model.teamIcon`（single/session）、+`plugins.bundle.settings`（list/root）、+`plugins.item.preview`（keyed/root）、+`plugins.section.detail`（keyed/root）、+`sidebar.right.tab.document.office.pdf.action`（keyed/session）、+`sidebar.workspaces.header.action`（list/root）、+`workspace.dialogs.directoryFlow`（single/root）；**删除 `connectors.actions`**（list/root） | 家族节自身席位（`dsh-family` / `dsh-family.tab`）未动；新增的 `plugins.section.detail`（keyed/root）与 `plugins.bundle.settings`（list/root）是插件详情/内置 bundle 设置的新扩展点，家族节若想在详情页多一节可评估（加性）；挂在 `connectors.actions` 的按钮静默失效 |
+| 详情页 DOM 锚 `data-plugin-config`：**711 / 761 / 897 / 903 → 578 / 629 / 861 / 866**；`PluginManagerPage.tsx` 1816 行规模改动、`.module.css` 599 行改动；CSS Module 类名换代（`unified.section` ×2、`css.detailSections`、`css.detailSection`）；`.detailSections` 仍在且仍 flex（CSS `:1604` → `:1739`） | 继续只用属性锚 `[data-plugin-config]` + CSS `order`，**不写类名与行号**（`VD-030-040-14`） |
+| Cordis `4.2.2-alpha.3`：关联服务键 `.`→`:`（`remote:<ns>`/`connection:authentication`/`uiSession:<name>`）、`ctx.on/once` 第三参须 `EventOptions` 对象、删 `agentCarrier`/`parentAgentOptionsForDelegation` | 家族节若在 `inject`/`ctx.get` 里点号取关联服务、或 `ctx.on(ev, fn, true)` 做前置注册、或用 `agentCarrier`——照 `VD-030-040-05`/`-06` 改（`.` 的静默兼容是临时的） |
+| `tool-exec-host`→`exec-host-policy`、`ctx.toolExecHosts`→`ctx.execHostPolicy`、`HOST_NOT_ALLOWED`、允许主机列表默认仅本机；`workflow`/`ralph` 整族移除；`agent-tool-presentation` 退役；`agent/request-error`→`agent/request-finish`；Workspace/Schedule 存储域 v3；`auxiliary-model` | 与本契约（家族节 tab 席位）无直接关系，但同一宿主上运行的家族节插件若碰到这些面，照 peer-adapt `VD-030-040-07` ～ `-13` 改 |
+| 包（全量）452 → 450（+6/−8）；primitives +4（纯加性）；工具目录工具包行 39→37 | 家族节若 import 被删的内部包路径或 `workflowEngine` 会断；新 primitives 可用 |
+
+> 处方与检测点：peer-adapt `VD-030-030-22` ～ `-27`（rc.4/rc.5）、`VD-030-040-01` ～ `-14`（alpha.1）；锚点台账见 host-internals `references/anchors.md` 的 **0.3.0-rc.5 / 0.4.0-alpha.1 漂移段**；作者面向叙事见 `dsh-docs-deliverables/plugin-framework/v0.4.0-migration.md`。
+
+## §13 0.4.0-alpha.2 / alpha.3 / rc.1 波及（2026-12-27 @22f5e5ba5f / @aea4633933 / @a27af8b272）
+
+**三车对家族节契约（`dsh-family` / `dsh-family.tab` 席位、key、注入时机、`settings.section`、`settings.plugin.item`、`sidebar.workspaces` 的 `collapsed` ownerProp）零断裂**：
+
+| 车 | 槽位 / DOM / 家族节相关 | 对本契约的含义 |
+|---|---|---|
+| **0.4.0-alpha.2**（功能面大车，2447 files） | 槽 **160 → 161（+1 / −0）**：+`conversation.input.reference.icon`（**keyed / session**，草稿引用 chip 的装饰性图标，key = source 名；ownerProps `reference`/`size`/`className`；由 `conversation.composer.bar` 的入口挂载时声明；open key 域无占用、replaceRisk none）。非计数：`shell.overlay` 的 occupant 增 `client-ui-plugin-recommendations FailureToast id 'plugin-recommendations.failure'`；**`sidebar.workspaces` ownerProps 增 `collapsed: boolean`**（侧栏关闭时也为 true，含保留宽布局的抽屉）。`PluginManagerPage.tsx/.module.css` 零 diff、DOM 锚仍 `578/629/861/866`、primitives 导出 224 不变 | 家族节若要给引用 chip 提供图标 → 注册 `conversation.input.reference.icon` 并先抬最低宿主到 `0.4.0-alpha.2`；消费 `sidebar.workspaces` ownerProps 的组件可用 `collapsed` 判断侧栏是否收起（旧宿主拿不到该 prop）；`plugins.*` / `settings.plugin.item` 席位零变化。**Cordis 4.2.2-alpha.4：Timer 键 `timer` → `std:timer`**、`ctx.timer` 消失 → 家族节若用 `ctx.timer`/`inject:['timer']` 照 `VD-030-040-15` 改；`ctx.agentLoop.create`→`ctx.agents.create`（`-19`）；Forge 六子服务（`-16`）；`ctx.sessionSearch`（`-17`）；PTC 收敛（`-18`）；Workspace Files/`session-stop`（`-20`）；Chat transcript 消息列内 `--dsh-chat-content-width`/`--dsh-composer-card-max-width` 被重置（`-26`，alpha.3 落地）；自绘 tab 若只用家族节样式不受影响 |
+| **0.4.0-alpha.3**（类型面收口，805 files） | **槽目录零 diff（仍 161）**、DOM 锚未漂（`578/629/861/866`）、primitives 导出 224 不变（新增 `input-modality.ts` 未进 index）；`ctx.config` 从 `docs/capability-seams.md` 缝表移除（148→147）**只是声明从 `client/config/src/types.ts` 挪到 `src/client/index.ts`，`ctx.config` 仍由 `client-modules` 提供** | 家族节读 `ctx.config` 照常；LLM 类型 map 声明改 `@deepseek-ai/dsh-llm/types`（`VD-030-040-25`，仅 TS）；消息列渲染器宽度变量换 `100%` + `--dsh-chat-bubble-max-width`（`-26`）；无家族节 API 变更 |
+| **0.4.0-rc.1**（零动作车，477 files = 473 清单版本串 + 4 欢迎语文件） | **全部受监视面零事实 diff**：槽 161、DOM 锚、primitives、settings、locale、缝 147、持久化 66（SHA 全不变）、工具目录 37、指南 335、包 457→457；vendor 18 包转正 cordis `4.3.0` 等仅版本串、src 零改动 | 家族节零动作；枚举式 `engines.dsh` 补 `0.4.0-rc.1` 一行（`VD-030-040-28`/`-29`） |
+
+> 处方与检测点：peer-adapt `VD-030-040-15` ～ `-29`；锚点台账见 host-internals `references/anchors.md` 的 **0.4.0-alpha.2 / 0.4.0-alpha.3 / 0.4.0-rc.1 漂移段**；作者面向叙事见 `dsh-docs-deliverables/plugin-framework/v0.4.0-migration.md` §十六～§十八、`compatibility-guide.md` §三十七～§三十九。闸门 blob `2e4ca5736a77` 已连续 **21** tag；`SESSION_FORMAT_VERSION` 4；`engines.node` 值不变；上界保持 `<0.5.0-0`；npm（2026-12-27 实测）`latest`=0.3.0-rc.5、`alpha`=0.4.0-alpha.3、`next`=0.4.0-rc.1。

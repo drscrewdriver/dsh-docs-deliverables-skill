@@ -11,6 +11,134 @@
 
 ---
 
+## [0.4.1] - 2026-12-27（0.4.0 线三车同步：0.4.0-alpha.2 功能面大车 / 0.4.0-alpha.3 类型面收口 / 0.4.0-rc.1 零动作车；VD-030-040-15 ~ -29）
+
+- **`package.json`**：`version` 0.4.0 → **0.4.1**；`engines.dsh` 保持 `>=0.1.0-rc.8 <0.5.0-0`（0.4.0 线各 tag 均覆盖）。
+- **新增 15 卡（`version-delta-ledger.md` §18 = alpha.1→alpha.2 10 卡、§19 = alpha.2→alpha.3 3 卡、§20 = alpha.3→rc.1 2 卡；总 155 卡 / VERIFIED 149）**：
+  - **`VD-030-040-15`**（alpha.2）Cordis `4.2.2-alpha.4`：Timer 服务键 `timer` → **`std:timer`**（读 `ctx.std.timer`，`ctx.timer` 消失；`inject: ['timer']` 不激活；`ctx.timeout/interval/throttle/debounce/setTimeout/setInterval` 仍挂 `ctx` 但须 inject `std:timer`）；加性 `ctx.std` / `ctx.reflect.namespace()` / `ctx.fiber.signal|task`。
+  - **`VD-030-040-16`**（alpha.2）Forge 拆六子服务 `ctx.forge.{status,actions,code,review,discussion,viewer}`（+6 缝），六处改名（`readReview→review.read` 等），`findByHead` 改 resolve `ForgeFailure`（`FORGE_PROVIDER_UNAVAILABLE` / `FORGE_INVALID_ARGUMENT`）。
+  - **`VD-030-040-17`**（alpha.2）新缝 `ctx.sessionSearch` + 新包 `dsh-session-search`/`-sqlite`；删一元 `session/search` → 流式 `session/searchStream`；`session_search`/`session_event_search` 删 `availability`/`event_types`/`event_surfaces`/`surfaces` 加 `fields`。
+  - **`VD-030-040-18`**（alpha.2）Node PTC 只留 `scoped-repl`：删 `executionMode`/`scriptPersistence`/`replScoped` 与 `./configuration`；`CuaAccess.ptcConfiguration()` 去 `writable`。
+  - **`VD-030-040-19`**（alpha.2）`ctx.agentLoop.create()` 删 → `ctx.agents.create({ sessionId, agentOptions, meta })` 返回 `AgentHandle`（`handle.agent`）。
+  - **`VD-030-040-20`**（alpha.2）Workspace Files 六 RPC 改 `(sessionId, { path, hostId? }, ...)`、`WorkspaceFileScope.workspaceRoot` 删改 `roots`；`workspace/session-stop` 改 `{ sessionIds }`、job kill 理由 `session stopped`。
+  - **`VD-030-040-21`**（alpha.2）Subagent 本地 fork 继承扩大到 `startActivation()` 前全部事件（`agent-preset/locked`）；Team 模式默认写 `agent-team.defaultEnabled`、`TeamService.Config()` 返回活引用。
+  - **`VD-030-040-22`**（alpha.2）Web 组合：`client-commands` 行须在 `ui-commands` 之前、`input-trigger` 服务独立包；`conversation.view` 滚动标记只认 scrollport、`data-conversation-composer-overlay` 删除。
+  - **`VD-030-040-23`**（alpha.2）CUA 预构建 helper（`buildTimeoutMs`/`sourceSigning` 被忽略、删 `buildNativeExecutable`）；compaction 触发公式不扣输出上限、默认 `thresholdRatio` 0.9 / `headroomTokens` 32768。
+  - **`VD-030-040-24`**（alpha.2 数据面）缝 141→**148**（+7 / −0）、槽 160→**161**（+`conversation.input.reference.icon`，`shell.overlay` occupant +1，`sidebar.workspaces` ownerProps +`collapsed`）、event 66→66 但 **11 个 SHA 换值**、包 450→**457**（+7）、指南 318→**333**（+15）、工具目录仅 `tool-session-query` 行变；闸门 blob 第 19 连续。
+  - **`VD-030-040-25`**（alpha.3）LLM 四张 map 的 `declare module` 改到 **`@deepseek-ai/dsh-llm/types`**（仅 TS，别混用两名）；**`VD-030-040-26`** transcript 宽度变量在 Chat 消息列被重置（指南挂 alpha.2 目录、本车落地）；**`VD-030-040-27`** 缝表 −`ctx.config`（148→147，声明搬家 API 仍在）+ 内部性能/CSS；闸门第 20 连续、包 457→457、指南 335（+2）。
+  - **`VD-030-040-28`**（rc.1 零事实 diff）全部 16 面零 diff、477 files = 473 清单版本串 + 4 欢迎语文案/测试；**`VD-030-040-29`** vendor 18 包转正 cordis `4.3.0` 仅版本串 + 枚举补 `0.4.0-rc.1`；闸门第 21 连续、指南 335、包 457；npm（2026-12-27）`latest`=0.3.0-rc.5、`alpha`=0.4.0-alpha.3、`next`=0.4.0-rc.1。
+- **勘误**：`ctx.root` 自 0.4.0-alpha.1 起已是 symbol-only `ctx[Context.root]`（旧卡/旧锚写「仍 property」有误），alpha.2/alpha.3/rc.1 实测相同。
+- **数据层（`dsh-docs-deliverables`）**：新增 `source-analysis/v0.4.0-alpha.2/README.md`、`v0.4.0-alpha.3/README.md`、`v0.4.0-rc.1/README.md`；`source-analysis/README.md` 版本矩阵 + Breaking 速查各 +3 行 + 轮次注；`plugin-framework/v0.4.0-migration.md` 追加 §十六～§十九；`compatibility-guide.md` 追加 §三十七～§三十九；`plugin-framework/README.md` 与根 `README.md`（目录树、板块、推荐路径、版本说明、增量批次、footer）同步。
+- **技能侧**：`dsh-plugin-peer-adapt` SKILL（contentVersion 0.2.15 → **0.2.16**；症状路由 +15 行；核心定论第 8 条补 alpha.2/alpha.3/rc.1 与勘误、新 npm 通道；155 卡）；`host-matrix.yaml` 新增 `dsh-0.4.0-alpha.2` / `dsh-0.4.0-alpha.3` / `dsh-0.4.0-rc.1` 三条目与顶部注；`dsh-host-internals/references/anchors.md` 追加三段漂移对照 + `routing.md` 追加 6 行跨代适配；`dsh-plugin-dev` SKILL（contentVersion 0.2.14 → **0.2.15**；§2 新锚、§7 新增 5 条禁则、枚举清单补三行）与 `references/family-tab-contract.md` §13。
+- **台账**：`maintenance/skill-anchor-map.yaml` 新增 13 claims（a2 8：`timer-service-key-std-040a2`、`forge-six-domains-040a2`、`session-search-service-040a2`、`ptc-scoped-repl-only-040a2`、`agent-loop-create-moved-040a2`、`workspace-files-location-and-session-stop-040a2`、`subagent-team-web-cua-compaction-040a2`、`contract-facts-040a2`；a3 3：`llm-type-map-declarations-040a3`、`transcript-width-variables-040a3`、`contract-facts-040a3`；rc1 2：`zero-fact-diff-040rc1`、`vendor-graduation-040rc1`），总 80 claims；基准仓 tag 计数 53 → **56**。`maintenance/facts.json` 新增 13 facts（共 43 facts / 152 feeds），并引入 `line` 字段区分 0.3.0-rc.1 与 0.4.0-rc.1 的 `rc1` 车号；`facts-render.mjs` 的 `factsForCar` 按 `line` 过滤（`LEGACY_LINE` 兼容存量）。
+- **部署对齐**：`node scripts/deploy-skills.mjs --apply` 后 `--check` 通过（5 skills 逐字一致，EOL 不敏感）。
+
+## [0.4.0] - 2026-12-24（0.4.0-alpha.1 开线车 + 0.3.0-rc.5 收尾车：Cordis 4.2.2-alpha.3 / workflow·ralph 移除 / exec-host-policy / Workspace v3 / auxiliary-model；VD-030-030-25 ~ -27、VD-030-040-01 ~ -14）
+
+- **`package.json`**：`version` 0.3.9 → **0.4.0**；`engines.dsh` `>=0.1.0-rc.8 <0.4.0-0` → **`>=0.1.0-rc.8 <0.5.0-0`**（⚠ `0.4.0-alpha.1` > `0.4.0-0`，旧上界在 0.4.0 线宿主同样拒载）。
+- **新增 17 卡（`version-delta-ledger.md` §16 = rc.4→rc.5 3 卡，§17 = rc.5→0.4.0-alpha.1 14 卡）**：
+  - **`VD-030-030-25`**（rc.5）`pwsh` 的 `description`：模型 schema 仍必填（`required: ['description','command']`），执行期/回放接受省略（`PwshToolArgs.description?: string` `:85`；传入空白串/`null`/数字仍拒；内联 `presentCall` 省略时前景卡无 `description` 键 `:617`、后台卡无 `content` 键 `:611`；`:640` 把模型 `required` 补回）——rc.4 `bash` 的镜像。
+  - **`VD-030-030-26`**（rc.5）终端卡模型：省略 description 的一次性命令识别**不再限定 `bash`**（`oneShot` 只看 `'kind' in block` 且结果绝对 `meta.cwd`，`:214`）；新增 `PROMOTED_MARKER`（`:255`，尾标 `[still running after …ms; moved to background job …]` 须在输出末尾）；`isSpilledShellCall` 改名扩义为 **`isStatuslessShellCall`**（`:264`/`:352`）——前景 `bash`/`pwsh` 转后台的结果留在通用行、不推断退出码；`bash-sample.tsx` 只跟改导入名；`ui-tool` 的 `./client` 入口与 `exports` 未改（内部模块符号）。
+  - **`VD-030-030-27`**（rc.5）零 diff 清单：闸门 blob 第 **17** 连续、会话格式 4、`engines.node` 值、缝 140/槽 152/持久化/工具目录/config-catalog/primitives/错误码/设置核心/`ctx.root`/DOM 行号/指南 283/包 452→452；450 个 `package.json` 仅 `version` 行；npm 2026-12-24：`latest`=0.3.0-rc.4、`next`=0.3.0-rc.5、`alpha`=0.4.0-alpha.1。
+  - **`VD-030-040-01`** ⚠ 跨 minor：`<0.4.0-0` 对 `0.4.0-alpha.1` 同样拒载 → **`<0.5.0-0`**；闸门 blob `2e4ca5736a77` 第 **18** 连续但版本串换线；`SESSION_FORMAT_VERSION` 4（`:93`）、`engines.node` 值不变、`error.ts`/`settings` 零 diff。
+  - **`VD-030-040-02`** 能力缝 **140→141**（+`ctx.auxiliaryModel`/`ctx.execHostPolicy`/`ctx.worktreeUi`，−`ctx.toolExecHosts`/`ctx.workflowEngine`）。
+  - **`VD-030-040-03`** 槽 **152→160**（+9/−1，删 `connectors.actions`）。
+  - **`VD-030-040-04`** 持久化 **65→66 event**（+`environment/change`，5 SHA 换值）。
+  - **`VD-030-040-05`** Cordis `4.2.2-alpha.3`：关联服务键 `.`→`:`（`remote:<ns>`/`connection:authentication`/`uiSession:<name>`；`.` 静默归一**是临时的**）。
+  - **`VD-030-040-06`** `ctx.on/once` 第三参须 `EventOptions` 对象（boolean `true` 不再 prepend）；删 `agentCarrier` → `scopeTarget(agent, agent)`、删 `parentAgentOptionsForDelegation`。
+  - **`VD-030-040-07`** `workflow`/`ralph` 整族移除（6 包删、`ctx.workflowEngine` 消失、ralph bundle 打开 profile 自动移除）。
+  - **`VD-030-040-08`** `tool-exec-host`→`exec-host-policy`、`ctx.toolExecHosts`→`ctx.execHostPolicy`，会话级允许主机列表默认仅本机、越界 `HOST_NOT_ALLOWED`、`allowHostSwitch` 删。
+  - **`VD-030-040-09`** Workspace/Schedule 存储域 v3（`Workspace.path`/`status()` 删、旧版拒读、`workspaceId`；worktree 拆 `ctx.worktreeUi`/`dsh-client-ui-worktree`）。
+  - **`VD-030-040-10`** Agent 工厂 `AgentFactory.start()`、`ctx.agents.register` 删→`registerTestAgent`、`agent/request-error`→`agent/request-finish`（`reason: FinishReason`/`config: LlmCallConfig`）、子代理去 `outputSchema`。
+  - **`VD-030-040-11`** 新包 `@deepseek-ai/dsh-auxiliary-model` + `ctx.auxiliaryModel`：标题/Timeline/翻译默认改走 DeepSeek Flash、翻译 provider→`llm`、退役字段令插件校验失败不启动。
+  - **`VD-030-040-12`** `@deepseek-ai/dsh-agent-tool-presentation` 退役 → 直写 `tool-registry-native`/`tool-registry-ptc`。
+  - **`VD-030-040-13`** 其余 17 篇指南批（session/fork/persistence、compaction、credentials、CUA `normalized`/系统输入默认开、`JobRegistry.detach()`、`newFilePreview` 失效、pi-ai 1.10/1.11）。
+  - **`VD-030-040-14`** primitives **+4**（`FailureNotice`/`useRetryNotice`/`useRetryMenu`/`MenuRetry`）；DOM 锚 `711/761/897/903` → **`578/629/861/866`**（`.detailSections` 仍在、CSS `:1739` 仍 flex）；工具包行 39→37；包 **452→450**（+6/−8）。
+- **数据层（`dsh-docs-deliverables`）**：新增 `source-analysis/v0.3.0-rc.5/README.md` 与 `source-analysis/v0.4.0-alpha.1/README.md`；`source-analysis/README.md` 版本矩阵 + Breaking 速查各两行 + 轮次注；`plugin-framework/v0.3.0-migration.md` 增 §二十二（rc.5；原可复核命令节顺延 §二十三并加 rc.5 命令块）；**新增 `plugin-framework/v0.4.0-migration.md`**（0.4.0 线迁移总览，15 节）；`plugin-framework/compatibility-guide.md` 增 §三十五（rc.5）与 §三十六（0.4.0-alpha.1）；`plugin-framework/README.md` 与根 `README.md`（目录树 + 「最新版本」指针 + 更新注）。
+- **技能侧**：`dsh-plugin-peer-adapt` SKILL（contentVersion 0.2.15；症状路由 +19 行；核心定论第 8 条补 rc.5 与 0.4.0-alpha.1；140 卡/VERIFIED 134）；`host-matrix.yaml` 新增 `dsh-0.3.0-rc.5` / `dsh-0.4.0-alpha.1` 两条目并刷新 `dsh-future`；`dsh-plugin-dev` SKILL（contentVersion 0.2.14；§2 补 rc.5 与 0.4.0-alpha.1 锚、§7 新增 4 条禁则并改枚举/上界条）；`dsh-plugin-dev/references/{family-tab-contract.md,settings-surface-wiring.md}` 各追加 §12/§13；`dsh-host-internals` SKILL（contentVersion 0.2.7；公告两车）+ `references/anchors.md` 追加两段漂移对照。
+- **台账**：`maintenance/skill-anchor-map.yaml` 新增 9 claims（rc.5 3 张：`pwsh-description-optional-030rc5`、`terminal-card-statusless-030rc5`、`zero-fact-diff-030rc5`；alpha.1 6 张：`cross-minor-peer-upper-bound-040a1`、`contract-facts-040a1`、`cordis-vendor-040a1`、`removed-surfaces-040a1`、`auxiliary-model-040a1`、`client-dom-primitives-040a1`）→ 67 claims，基线 tag 53 个（shallow 5 边界）；`maintenance/facts.json` 新增 rc5 3 facts（`rc5-pwsh-description-optional`、`rc5-terminal-card-statusless`、`rc5-zero-diff`）与 a1 6 facts（`a1-cross-minor-peer-upper-bound`、`a1-contract-facts`、`a1-cordis-vendor-changes`、`a1-removed-surfaces`、`a1-auxiliary-model`、`a1-client-dom-primitives`）并把 `rc4-zero-diff-and-channel` 的 SKILL feed expect 更新为 `第 **18** 个连续` → 30 facts / 87 feeds；`scripts/check-fact-drift.mjs` 的 fact id 正则从 `rcN-…` 放宽到 `(?:rcN|aN|bN)-…`（与 `facts-render.mjs` 的 car 口径对齐，a1 车才能入表）；`sync.mjs --check` 对本车通过。
+- **部署对齐**：已部署副本 `~/.agents/skills/dsh-version-docs-sync/{SKILL.md,scripts/sync.mjs}`（2026-12-20 外置根发现修正）回灌仓内 `skills/dsh-version-docs-sync/`，其余 8 个本次改动技能文件经 `scripts/deploy-skills.mjs --apply` 覆盖到 `~/.agents/skills/`，`--check` 5 个 skill / 50 个文件逐字一致。
+
+
+---
+
+## [0.3.9] - 2026-12-18（0.3.0-rc.4 bash `description` 执行期放宽车：VD-030-030-22 ~ -24 + facts 回填）
+
+- **新增 3 卡（`version-delta-ledger.md` §15，线内断代 rc.3→rc.4，tag `22a53e17f6`，PR #10727）**：
+  - **`VD-030-030-22`** `bash` 的 `description`：模型 schema 仍必填（`required: ['description','command']`、描述文本不变），**执行期/回放接受省略**（`BashToolArgs.description?: string`；传入空白串仍拒、`null`/数字仍被 schema 拒）；`presentCall` 省略时前景卡无 `description` 键、后台卡无 `content` 键；`:656` 把模型 `required` 补回是**有意分开**。
+  - **`-23`** 终端卡模型 `shellCall(block, parsed)`：省略 `description` 不再一律当持久 shell——仅当 `name==='bash'` 且结果块 `meta.cwd` 是绝对路径才当一次性命令（显示 cwd/输出/退出码），否则 `persistent:true` 通用行；传入 `null`/空白一律退回通用行。
+  - **`-24`** 零 diff 清单：闸门 blob `2e4ca5736a77`（第 **16** 个连续同 blob tag）、`SESSION_FORMAT_VERSION` 4、`engines.node` **值** `^24.22.3 || >=26.13.1`、缝 140、槽 152、持久化、工具目录、config-catalog、primitives、错误码、设置核心、`ctx.root`、详情页行号（711/761/897/903）、指南 283→283（+0 篇）、包结构 452→452（450 个 `package.json` 仅 `version` 行）；npm `latest`=0.3.0-rc.3、`next`=0.3.0-rc.4、`alpha`=0.3.0-alpha.1（本车起 `latest` 与 `next` 分开）。
+- **数据层（`dsh-docs-deliverables`）**：新增 `source-analysis/v0.3.0-rc.4/README.md`；`source-analysis/README.md` 版本矩阵 + Breaking 速查各一行 + 轮次注；`plugin-framework/v0.3.0-migration.md` 增 §二十一（原可复核命令节顺延为 §二十二，并加 rc.4 命令块）；`plugin-framework/compatibility-guide.md` 增 §三十四；`plugin-framework/README.md` 与根 `README.md`（目录树 + 最新指针 + 更新注）。
+- **技能侧**：`dsh-plugin-peer-adapt` SKILL（contentVersion 0.2.14；症状路由 +3 行；核心定论第 8 条补 rc.4；123 卡/VERIFIED 117）、`host-matrix.yaml` 新增 `dsh-0.3.0-rc.4` 条目、`dsh-host-internals` anchors 新增 0.3.0-rc.4 漂移段 + SKILL 公告（contentVersion 0.2.6）、`dsh-plugin-dev` SKILL §7 补 rc.4 一条禁则 + 枚举清单（contentVersion 0.2.13）。
+- **台账**：`maintenance/skill-anchor-map.yaml` 新增 3 claims（58 claims）、基线 tag 记 51 个（shallow 2 边界）；`maintenance/facts.json` 新增 rc4 3 facts（21 facts / 51 feeds）。
+- 闸：`verify-layout` / `check-anchor-map` / `check-fact-drift` 全绿；`sync.mjs --check` 缺口 0；部署副本 `deploy-skills --apply` 后 `--check` 全绿。
+
+---
+
+## [0.3.8] - 2026-12-17（车次事实单源化：facts.json + check-fact-drift 闸 + 部署一致性闸）
+
+- **新增机器层事实表 `maintenance/facts.json`**：rc.1 / rc.2 / rc.3 三车共 **18 条事实 / 38 条 feed**，每条 = `car` + `claim` + `primary{repo,path,anchor}` + `values{}` + `feeds[{repo,path,anchor,expect}]`。主位（唯一详述处）与指针分离，`id` 规则 `<car>-<slug>`，与既有 `VD-030-030-*` 命名零交集。
+- **新增内容一致性闸 `scripts/check-fact-drift.mjs`**（151 行）：同一事实在其全部 feed 位置的取值必须一致（path 存在 → anchor 标题命中 → 该节含 `expect`），并校验 `见 \`<path>\` §<anchor>` 指针语法。当前 `check-fact-drift OK: 18 facts / 38 feeds 一致`；破坏自证：把 rc.3 缝计数期望改成 `139 → 141` → exit 1，还原 → exit 0。
+- **`verify-layout.mjs` 增 D6/D7**：D6 = `maintenance/facts.json` 存在且结构合法；D7 = 每个 feed 的文件存在（沿用 D5「兄弟仓缺失则 skip 并打印原因」语义）。删掉 facts.json → 必红；单仓 checkout → skip 不误报。
+- **叙事收敛（canary = rc.3）**：`compatibility-guide.md` §三十三 表收敛为「接缝 → 一句判据 → VD id」三列（计数 `139 → 140` / `151 → 152` 仍是主位）；`v0.3.0-migration.md` 只在车次综述保留全部计数，其余补丁句改一句 `见 §二十 20.1`；`source-analysis/v0.3.0-rc.3/README.md` 的 §复核命令整块换成指针（命令体唯一真源 = `maintenance/skill-anchor-map.yaml` 的 `evidence`）；peer-adapt 症状路由表 rc.3 行只写「症状 → VD id」；`plugin-dev` 内「false→true + 影响」全目录只剩 §7 一处；`host-internals/anchors.md` rc.3 漂移表只留 3 列路径映射；数据仓两处 rc.3 行不再复述 commits/files 数值。
+- **`sync.mjs` 计划增「⑤ 本车事实清单」**（渲染拆到新模块 `scripts/facts-render.mjs`，sync.mjs 983→992 行不破 1000 行硬规）：输出 fact id / 主位 / feeds，使每轮要改的位置可数；历史车无 facts 登记时**降级为提示**；`--check` 在目标车缺 facts 时 exit 2。
+- **新增部署一致性闸 `scripts/deploy-skills.mjs`**（92 行）：以仓内 `skills/*` 的 5 个目录名为主键，与 `~/.agents/skills/<name>/` 逐文件 EOL 不敏感比对，`--check` / `--apply`；**不反向清点部署目录**（那里还有别的来源的 skill）；部署根缺失 → skip 并打印原因。`--check` 已接进 `npm run verify`，**不进 `prepack`**（部署路径机器特定）。
+- 闸：`verify-layout` / `check-anchor-map` / `check-fact-drift` / `deploy-skills --check` 全绿；`sync.mjs --check` 的 `--check` 语义与退出码见 §验证。
+
+---
+## [0.3.7] - 2026-12-16（补 rc.3 在 plugin-dev 设置面分片的缺口：「默认 false」已作废）
+
+- **修一处双源不一致**：`skills/dsh-plugin-dev/SKILL.md` §2/§7 已按 0.3.0-rc.3 写明「`ui-cua.enabled` 与 `offerSkill` 自 rc.3 起默认 **true**」，但 §3 指向的分片 `references/settings-surface-wiring.md` 仍停在 rc.2 的「默认 false」并只引到迁移总览 §十九 ——照分片动手会写出「升级后 CUA 自己开了」的回归。本轮在该分片新增 **§12 0.3.0-rc.3 锚点刷新**（DOM 锚未漂 711/761/897/903、CSS 零 diff；默认值翻转、`appCastOverlays`+`app-cast.overlay` 成对、宿主级提问/审批超时、`chat` preset 收紧工具面），并把 §11 那行的「默认 false」标注为 rc.2 口径 + 指向 §12；处方指针补 `VD-030-030-16`。
+- 闸：`verify-layout` OK（5 skills, v0.3.7, no drift）、`check-anchor-map` OK（55 claims，VERIFIED:47）。
+
+---
+
+## [0.3.6] - 2026-12-16（0.3.0-rc.3 Computer Use 收口车：VD-030-030-15 ~ -21；并补齐 sync 工具的「版本登记面」）
+
+- **sync 工具补全落地地点（本轮第一件事）**：`skills/dsh-version-docs-sync/scripts/sync.mjs` 新增 `LEDGER_OUTPUTS()` 与计划 **②b 版本登记面**——把「与面无关但每轮必落」的七处登记文件算进计划并并入 ④ 动作清单：`source-analysis/v<ver>/README.md`（新建）、`source-analysis/README.md`（矩阵 + Breaking 速查）、`plugin-framework/v<线>-migration.md`、`plugin-framework/compatibility-guide.md`、`plugin-framework/README.md`、根 `README.md`（目录树 + 批次 + 「最新版本」指针）、`maintenance/skill-anchor-map.yaml`；模板项用 `pathTemplate` 提交（D5 闸据此区分「现在就该存在」与「本轮要新建」），`create` 标记按文件是否真实存在计算。`outputs-registry.md` 同步改成分层表述（面驱动 / 版本登记面，后者标 🅑）。
+- 新增 7 卡（`version-delta-ledger.md` §14，线内断代 rc.2→rc.3）：
+  - **`VD-030-030-15`** 新缝 `ctx.appCastOverlays`（139→140）+ 新 keyed 槽 `app-cast.overlay`（151→152，scope root、已占 `cua-pointer`、`replaceRisk: shadows-shipped-ui`）：Host `register({key,watch})` 与 Client 槽**必须成对**，只做一半静默失效且不报错。
+  - **`-16`** 阻塞提问/审批的宿主级期限：`AskUserQuestionRequest` 变 `wait`/`timeoutMs` 互斥联合，新 `QuestionTimeoutId`/`QuestionTimeoutEvent`、新 Remote `watchTimeout`/`holdTimeout`，到期 `ASK_TIMED_OUT` 且 **Turn 保持活跃**、不写权限决定；Client `autoReject`/`rejectCountdown`；CUA `approvalTimeoutMs` 默认 30000（仅挂 `ui-cua` 的 profile 生效）。
+  - **`-17`** ⚠ 两个默认值翻转：`ui-cua.enabled` **false→true**、CUA `offerSkill` **false→true**（编译期完全无感，只在升级那一刻改行为）。
+  - **`-18`** 内置 `chat` preset 收紧工具面：只留 `web_search`/`web_fetch`（其余 `UNKNOWN_TOOL`）、不发 CWD 行；新配置 `tool-registry-native.allow` / `working-directory-context.required`。
+  - **`-19`** 零 diff 清单：闸门 `2e4ca5736a77`（第 15 连续）、会话格式 4、`engines.node` **值**、工具目录、primitives、设置核心、`ctx.root`、persistence、详情页行号（仍 711/761/897/903）、**包结构 452→452**。
+  - **`-20`** 指南目录名陷阱**第七例（三连）**：`chat-tools`/`computer-use-skill`/`cua-default-enabled` 全挂 `v0.3.0-rc.2/` 目录、全落地在 rc.3。
+  - **`-21`** CUA 首次使用提示 / `cua-animations` 双 compile 工程 / 原生层大改——对外契约零动作。
+- `dsh-plugin-peer-adapt`：路由表 +7 行、核心定论第 8 条补 rc.3 段（闸门第 15 连续 / 上界须 `<0.4.0-0` / 通道 `latest=next=0.3.0-rc.3` / 指南第七例）、`host-matrix.yaml` 新增 `dsh-0.3.0-rc.3` 条目、卡片统计 120 / VERIFIED 114。
+- `dsh-plugin-dev`：§2 补 rc.3 实测锚（行号未漂 → §3 order 手法零动作）；§7 新增三条禁则（把旧默认 false 当契约 / 只注册槽不做 Host source / 在 Chat 里指望非 Web 工具）；`family-tab-contract.md` 新增 §11（`app-cast.overlay` 是别人的 children 槽，别与 `shell.overlay` 混）。
+- `dsh-host-internals`：SKILL 新增 rc.2/rc.3 联合公告；`anchors.md` 新增 rc.3 漂移对照表（缝 +1、槽 +1、提问面互斥联合、CUA 默认值与 `approvalTimeoutMs`、`working-directory-context.Config`、config-catalog 207→209、指南 280→283）。
+- `skill-anchor-map.yaml`：新增 5 条 rc.3 claim（叠加层缝+槽 / 阻塞审批期限 / 两个默认值翻转 / chat preset 白名单 / 指南第七例），基线 tag 计数 49→50 并登记 `2026-12-16 fetch 0.3.0-rc.3`。
+- **数据层成对补（`dsh-docs-deliverables`）**：新建 `source-analysis/v0.3.0-rc.3/`；`source-analysis/README.md` 补 **rc.2 漏登的矩阵行与 Breaking 速查行** + rc.3 两行；`plugin-framework/v0.3.0-migration.md` 新增 §二十（+rc.3 命令块，原命令节改 §二十一）；`compatibility-guide.md` 新增 §三十三（12 行）；`plugin-framework/README.md` 与根 `README.md`（三处指针）同步。
+
+## [0.3.5] - 2026-12-17（0.3.0-rc.2 CUA 转内置设置车：VD-030-030-08 ~ -14）
+
+- 新增 7 卡（`version-delta-ledger.md` §13，线内断代 rc.1→rc.2）：
+  - **`VD-030-030-08`** `@deepseek-ai/dsh-cua-bundle` 整包退役：Computer use 收进内置插件设置 `ui-cua` 行的 **`enabled`（默认 false）**，替代 patch = `@deepseek-ai/dsh-web-app/cua.patch.yml`；profile 由 `packages/boot/app-boot/src/migrate-cua.ts` 自动迁移（选中过 → 插行 + 打开；仅依赖残留 → 只删依赖不开）。
+  - **`-09`** 槽 +1 `plugins.item.control`（keyed/root，已占 key `ui-cua`，卡片头与详情页头共用一个控件）；`plugins.item` +occupant `ui-cua`；`plugins.bundle.activation`/`plugins.bundle.config` 清掉 `dsh-cua-bundle` key。
+  - **`-10`** CUA 包群迁址：`experimental/{cua,cua-macos,cua-windows,cua-mcp,cua-animations,app-cast}` → `computer-use/`，`frame-forwarding` → `shared-texture/`，`cua-bundle` 删除；**包名不变，只断路径级引用**。
+  - **`-11`** 插件详情页 DOM 锚再漂：`data-plugin-config` 708/758/894/900 → **711/761/897/903**；CSS 零 diff（`.detailSections` 在 `:1604`，纠正旧文 `:1528`）。
+  - **`-12`** 零事实 diff 清单：闸门 `2e4ca5736a77`（第 14 连续）、会话格式 4、Node 地板、工具目录、primitives、`error.ts`、`cordis/context.ts`、settings/skill 包；缝表 138 不变（仅 4 行路径改写）；persistence 与 config-catalog **只把 `Sources:` 的 `file:line` 收成 `file`**。
+  - **`-13`** 指南 +2 且**两篇都挂已过去版本目录**（`v0.3.0-rc.1/cua-bundle-retired` 落地 rc.2——**第六例**目录名陷阱；`v0.3.0-rc.2/cua-native-cleanup` 讲 `make clean` 报 `unknown entries remain` 的清理四步）。
+  - **`-14`** 官方 bundle 分档表变：`EXTENSION_BUNDLES` −`cua-bundle` +`experimental-auto-review`；`EXPERIMENTAL_BUNDLES` −`cua-bundle` −`cua-mcp`；`HIDDEN_BUNDLES` 成员未变。
+- **npm 通道结论翻新（2026-12-17 实测，钉 registry）**：`latest` = **0.3.0-rc.2**、`next` = **0.3.0-rc.2**、`alpha` = `0.3.0-alpha.1`——**稳定通道首次换到 0.3.0 预发布线**；`SKILL.md` 核心定论第 8 条与 host-matrix、数据层 `compatibility-guide.md` §三十二同步改判，此前「latest 仍 0.2.2-rc.5」的写法作废。
+- 成对改面：数据层新增 `source-analysis/v0.3.0-rc.2/README.md`（含逐条复核命令）、`plugin-framework/v0.3.0-migration.md` §十九、`compatibility-guide.md` §三十二；技能侧 `host-matrix.yaml` 新增 `dsh-0.3.0-rc.2` 条目、`dsh-host-internals/anchors.md` 新增 rc.2 漂移段、`dsh-plugin-dev` 的 §2/§7 与 `family-tab-contract.md` §10、`settings-surface-wiring.md` §11。
+- 台账三同步：`package.json` 0.3.4 → 0.3.5；`dsh-plugin-peer-adapt/SKILL.md` `contentVersion` 0.2.10 → 0.2.11 / `contentUpdated` → 2026-12-17；`dsh-plugin-dev` 0.2.9 → 0.2.10；`dsh-host-internals` 0.2.2 → 0.2.3；`dsh-version-docs-sync` 0.1.3 → 0.1.4；卡数 106 → **113**（VERIFIED 100 → 107）。基线推至 **0.3.0-rc.2**（探针仓 49 个 tag）。
+- 顺手修一处会误导下一轮的旧事实：`<ws>/deepseek-harness` **当前是 shallow 浅克隆**（`--is-shallow-repository` = true、`.git/shallow` 1 个边界），前几版锚点台账/技能正文写的「完整克隆、非 shallow」已改判——tag 对象与 blob 在本轮范围内是齐的，但「某内容是否存在于更早历史」不能据此下结论。
+- ⚠ 未复跑项照实记 PENDING（14 键探针串、rc.2 真机装机验证、`make clean` 残留复现）——不编数。
+
+---
+
+## [0.3.4] - 2026-12-16（0.2.3-alpha.1 侧栏行尾内容槽副作用补遗：VD-022-023-31）
+
+- 新增卡 `VD-022-023-31`（§9 末尾）：`0.2.3-alpha.1` 起 `PanelRow` **无条件**渲染 `span._panelTrailing`（`margin-left:auto`；wide 设备 `min-width:31px`；hover 块把 `_panelEntryWide .panelRow` 右内边距 38px→7px；有 unpin 时 trailing 淡出让位；rail 下变绝对定位角标），行按钮同时加 `aria-describedby`。给 `button._panelRow` 写 `justify-content` 的 client 插件只对没有该 span 的「更多」行生效，`end` 档内容落进 28px unpin 控件下方——**静默失效**（tsc / 控制台均不报）。
+- 同卡收录 `0.2.3-alpha.3` 的空槽语义变化：`ui-renderer` 空 list 分支改 `return outlet(...)`、工厂外壳落 `data-slot-factory` → `:empty` / `:not(:has(*))` 判空**永不命中**（alpha.1/alpha.2 命中），以空判据补零宽样式的插件整体空转。
+- 处方：trailing 线上无条件清 `margin-left`/`min-width`，规则按 `_panelEntryWide` 收口，`end` 档 `padding-right` 钉回 38px；判线结构优先（`querySelector('button[class*="_panelRow"] [class*="_panelTrailing"]')`）、版本 `window.__DSH_BOOT__.release.version` ≥ `0.2.3-alpha.1` 兜底。
+- 成对改面：数据层 `source-analysis/v0.2.3-alpha.1/README.md`（新增 §6 行内副作用段 + 行为对照行 + 即时含义 #12）、`v0.2.3-alpha.3/README.md`（新增 §6 空槽/outlet 锚 + 即时含义 #7）、`plugin-framework/client-ui-extension-seams.md`（新增「侧栏面板行——行内 trailing 槽」附节速查表）。
+- 台账三同步：`package.json` 0.3.3 → 0.3.4；`dsh-plugin-peer-adapt/SKILL.md` `contentVersion` 0.2.9 → 0.2.10 / `contentUpdated` → 2026-12-16；卡数 105 → 106（VERIFIED 99 → 100）。基线不变（0.3.0-rc.1）。
+- 先例仓：`dsh-sidebar-fold` 0.1.34 切片（`src/client/host-line.ts` + `data-dshsf-host` 三档补偿规则）。
+
+---
+
 ## [0.3.3] - 2026-12-13（CI 修复：跨仓 drift D5 在单仓 checkout 下误报）
 
 - `scripts/verify-layout.mjs` 的 D5（sync.mjs outputs 指向真实文件）在 CI 里必然误报：它要读兄弟仓 `../dsh-docs-deliverables`，而 Actions 只 checkout 本仓，于是 `plugin-framework/*` 与 `official-repo/docs/*` 共 8 条全部被判定为「文件不存在」。本版把该段改为**兄弟仓存在才核验**，单仓环境下跳过而不制造假漂移。

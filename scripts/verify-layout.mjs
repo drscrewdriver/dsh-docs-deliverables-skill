@@ -103,6 +103,43 @@ if (fs.existsSync(syncScript) && fs.existsSync(path.join(root, '..', 'dsh-docs-d
   }
 }
 
+// D6/D7: 车次事实单源表维护性——facts.json 必须存在、结构合法，且每个 feed 的 path 真实存在
+//
+// 为什么加这段：0.3.0-rc.3 的事实被手写 5–10 遍，facts.json 是「值 + feeds」的唯一登记处。
+// D6 守「表还在、结构没塌」；D7 守「feed 指向的空气文件」——路径级失败信息必须独立于内容一致性
+// （内容一致性由 check-fact-drift.mjs 负责），否则两类失败会互相淹没。
+// 跨仓沿用 D5 约定：单仓 checkout（CI）无兄弟仓时 skip 并打印原因，不误报。
+const factsPath = path.join(root, 'maintenance', 'facts.json')
+const docsRootForFacts = path.join(root, '..', 'dsh-docs-deliverables')
+if (!fs.existsSync(factsPath)) {
+  fail.push('drift D6: 缺 maintenance/facts.json（车次事实单源表）')
+} else {
+  let factsDoc
+  try {
+    factsDoc = JSON.parse(fs.readFileSync(factsPath, 'utf8'))
+  } catch (error) {
+    fail.push(`drift D6: facts.json 不是合法 JSON → ${error.message}`)
+  }
+  const facts = Array.isArray(factsDoc?.facts) ? factsDoc.facts : undefined
+  if (facts === undefined) fail.push('drift D6: facts.json 缺 facts[]')
+  else {
+    for (const fact of facts) {
+      for (const key of ['id', 'car', 'claim']) {
+        if (typeof fact?.[key] !== 'string' || fact[key].length === 0) fail.push(`drift D6: fact 缺 ${key} → ${JSON.stringify(fact?.id ?? fact)}`)
+      }
+      if (fact?.primary === undefined || Array.isArray(fact?.feeds) === false) { fail.push(`drift D6: fact 缺 primary/feeds → ${fact?.id}`); continue }
+      for (const feed of [fact.primary, ...fact.feeds]) {
+        if (typeof feed?.path !== 'string' || typeof feed?.anchor !== 'string') { fail.push(`drift D6: feed 缺 path/anchor → ${fact.id}`); continue }
+        if (feed.repo !== 'skill' && feed.repo !== 'docs') { fail.push(`drift D6: feed.repo 非法（skill|docs）→ ${fact.id} · ${feed.repo}`); continue }
+        if (feed.repo === 'docs' && !fs.existsSync(docsRootForFacts)) continue
+        const base = feed.repo === 'skill' ? root : docsRootForFacts
+        if (!fs.existsSync(path.join(base, feed.path))) fail.push(`drift D7: feed 文件不存在 → ${fact.id} · [${feed.repo}] ${feed.path}`)
+      }
+    }
+    if (!fs.existsSync(docsRootForFacts)) console.log('verify-layout: skip D7 的 docs 侧（单仓 checkout，无兄弟仓 dsh-docs-deliverables）')
+  }
+}
+
 if (fail.length) {
   console.error('verify-layout FAILED:\n  ' + fail.join('\n  '))
   process.exit(1)

@@ -2,7 +2,7 @@
 # 结构: claim_id → source(原文档§位置) → evidence(file:line@宿主版本 | 复现命令) → status
 # status: VERIFIED(源码命中) / FARM(farm 实测,静态源码不可复核) / PENDING(待核) / CONFLICT-ADJUDICATED(已裁决) / UNVERIFIED(保留不收录正文)
 # 复核纪律: 宿主每升 rc 后逐条重跑 evidence;未命中→对应 skill 段落加「⚠ 待重新核实 <date>」
-# 基准: MAIN=<ws>/deepseek-harness（**完整克隆，48 个 dsh-v* tag，非 shallow**，2026-11-27 ghfast 拉取 + 2026-11-30 fetch alpha.3 + 2026-12-07 fetch alpha.4 + 2026-12-11 fetch 0.3.0-alpha.1 + 2026-12-13 fetch 0.3.0-rc.1；探针 git show|rev-parse|ls-tree <tag>）/ AUX=.harness-017rc2-wt(0.1.7-rc.2) / OLD=<ws>/deepseek-harness@dsh-v0.1.5-rc.2（同仓 tag；旧独立仓 dsh-repo 已于 2026-11-27 删除，本地分支存为 bundle）
+# 基准: MAIN=<ws>/deepseek-harness（56 个 dsh-v* tag；⚠ 2026-12-27 实测 **当前仍是 shallow 浅克隆（逐 tag --depth=1）**（`--is-shallow-repository`=true，.git/shallow 2 个边界）——tag 对象与 blob 齐、tag 间 diff 可用，但「历史里有没有」不下结论；2026-11-27 ghfast 拉取 + 2026-11-30 fetch alpha.3 + 2026-12-07 fetch alpha.4 + 2026-12-11 fetch 0.3.0-alpha.1 + 2026-12-13 fetch 0.3.0-rc.1 + 2026-12-17 fetch 0.3.0-rc.2 + 2026-12-16 fetch 0.3.0-rc.3 + 2026-12-18 fetch 0.3.0-rc.4 + 2026-12-24 fetch 0.3.0-rc.5 与 0.4.0-alpha.1（均直连 github.com）；探针 git show|rev-parse|ls-tree <tag>）/ AUX=.harness-017rc2-wt(0.1.7-rc.2) / OLD=<ws>/deepseek-harness@dsh-v0.1.5-rc.2（同仓 tag；旧独立仓 dsh-repo 已于 2026-11-27 删除，本地分支存为 bundle）
 # 建档: 2026-10-11 ｜ 0.2.1 线追加: 2026-10-17
 
 meta:
@@ -16,7 +16,7 @@ meta:
     #     → 「找不到该 tag / 找不到该 blob」全是浅克隆的假阴性。
     #   ③现状：已把 <ws>/deepseek-harness 换成 ghfast 拉取的**完整克隆**（44 tag、非 shallow），
     #     它同时充当「线下代码坐标」与「tag 间 diff 基线」；旧浅克隆 dsh-repo 已删除。
-    main: { path: "<ws>/deepseek-harness", version: 0.2.0-rc.2, git: true, role: "**完整克隆（48 个 dsh-v* tag，非 shallow）**，2026-11-27 ghfast 拉取 + 2026-11-30 fetch alpha.3 + 2026-12-07 fetch alpha.4 + 2026-12-11 fetch 0.3.0-alpha.1 + 2026-12-13 fetch 0.3.0-rc.1；工作树 = 最新 tag 0.3.0-rc.1。tag 间 diff、包清单、符号级探针一律用它（git show|rev-parse|ls-tree <tag>）。⚠ **0.2.3-alpha.3 断裂：`packages/client/ui-primitives/src/index.ts` 已不存在**（包根降为 stub `src/index.js`，真实导出迁 `src/client/index.ts`）；⚠ **0.3.0-alpha.1 断裂：`ctx.environments`/`toolEnvironments`/`environmentOption` 与 `ctx.sessionActivities` 全树零命中**（改 `ctx.execHosts`/`toolExecHosts`/`execHostOption` 与 `ctx.sessionPanelActivities`），本文件下列旧缝名引用仅对 ≤0.2.3-alpha.4 成立" }
+    main: { path: "<ws>/deepseek-harness", version: 0.2.0-rc.2, git: true, role: "**56 个 dsh-v* tag**（⚠ 2026-12-18 实测 **shallow 浅克隆**：`git rev-parse --is-shallow-repository` = true、`.git/shallow` 5 个边界；tag 对象与 blob 齐、tag 间 diff 可用，但「某内容是否存在于更早历史」不可判——浅克隆假阴性来源），2026-11-27 ghfast 拉取 + 2026-11-30 fetch alpha.3 + 2026-12-07 fetch alpha.4 + 2026-12-11 fetch 0.3.0-alpha.1 + 2026-12-13 fetch 0.3.0-rc.1 + 2026-12-17 fetch 0.3.0-rc.2 + 2026-12-16 fetch 0.3.0-rc.3 + 2026-12-18 fetch 0.3.0-rc.4；**工作树落后 origin（停在 0.2.3-alpha.2 附近）——探针一律 `git show|rev-parse|ls-tree <tag>`，不要读工作树文件**。tag 间 diff、包清单、符号级探针一律用它（git show|rev-parse|ls-tree <tag>）。⚠ **0.2.3-alpha.3 断裂：`packages/client/ui-primitives/src/index.ts` 已不存在**（包根降为 stub `src/index.js`，真实导出迁 `src/client/index.ts`）；⚠ **0.3.0-alpha.1 断裂：`ctx.environments`/`toolEnvironments`/`environmentOption` 与 `ctx.sessionActivities` 全树零命中**（改 `ctx.execHosts`/`toolExecHosts`/`execHostOption` 与 `ctx.sessionPanelActivities`），本文件下列旧缝名引用仅对 ≤0.2.3-alpha.4 成立" }
     aux:  { path: "<ws>/.harness-017rc2-wt", version: 0.1.7-rc.2, git: true }
     old:  { path: "<ws>/deepseek-harness", tag: dsh-v0.1.5-rc.2, git: true, role: "同 MAIN 仓的 tag（原独立旧仓 dsh-repo 已删除，其本地分支归档为 dsh-docs-deliverables/_archive-dsh-repo-local/*.bundle）" }
     snapshot-study-docs: { path: "<ws>/dsh-study-docs/deepseek-harness", version: 0.1.0-rc.5, git: false, role: 引用坐标不作判据 }
@@ -508,3 +508,356 @@ claims:
       - "MAIN: git diff --diff-filter=D --name-only dsh-v0.2.3-alpha.4 dsh-v0.3.0-alpha.1 -- docs/upgrade-guide  # 空（无删除）"
     status: VERIFIED   # 2026-12-11 实测；本线第四例（前三例：0.2.2-alpha.2 / 0.2.3-alpha.1 / 0.2.3-alpha.3）
     feeds: [source-analysis/v0.3.0-alpha.1 §13.1, plugin-framework/v0.3.0-migration 末段, peer-adapt host-matrix dsh-0.3.0-alpha.1 note]
+
+  # ───────── 0.3.0-rc.3「Computer Use 收口车」核对（2026-12-16 fetch + 实测）─────────
+
+  app-cast-overlay-seam-and-slot-030rc3:
+    source: 0.3.0-rc.3 新缝 `ctx.appCastOverlays` + 新 keyed 槽 `app-cast.overlay`；.agents/notes/implemented/architecture/2026-12-14-app-cast-post-effects.md；source-analysis/v0.3.0-rc.3 §1
+    evidence:
+      - "MAIN: git diff dsh-v0.3.0-rc.2 dsh-v0.3.0-rc.3 -- docs/capability-seams.md | grep -c 'ctx.appCastOverlays'  # 3（图节点 + 边 + 表格行各 1）"
+      - "MAIN: git show dsh-v0.3.0-rc.3:docs/capability-seams.md | grep -c '^| .ctx'  # 140（rc.2 为 139）"
+      - "MAIN: git show dsh-v0.3.0-rc.3:packages/extensions/cordis-client-runner/src/client/slot-catalog.ts | grep -c \"^    key: '\"  # 152（rc.2 为 151）"
+      - "MAIN: git show dsh-v0.3.0-rc.3:packages/extensions/cordis-client-runner/src/client/slot-catalog.ts | grep -A4 \"key: 'app-cast.overlay'\"  # kind: 'keyed' / scope: 'root'"
+      - "MAIN: git show dsh-v0.3.0-rc.3:packages/computer-use/app-cast/src/client/mount.ts | grep -n 'app-cast.overlay'  # :32 声明 SlotMap + children 接线"
+      - "MAIN: git show dsh-v0.3.0-rc.3:packages/computer-use/app-cast/src/index.ts | grep -n 'appCastOverlays'  # Context 声明 + register 实现"
+    status: VERIFIED   # 源码级四处一致（seams 表 / slot-catalog / mount.ts children / index.ts 服务声明）
+    feeds: [peer-adapt VD-030-030-15, host-internals anchors 0.3.0-rc.3 段, source-analysis/v0.3.0-rc.3 §1, compatibility-guide §三十三]
+
+  blocking-question-deadline-030rc3:
+    source: 0.3.0-rc.3 阻塞提问/审批的宿主级期限；.agents/notes/implemented/feature/2026-12-15-blocking-question-deadlines.md；docs/subsystems/user-questions.md
+    evidence:
+      - "MAIN: git show dsh-v0.3.0-rc.3:packages/interaction/user-questions/src/types.ts | grep -n 'QuestionTimeoutId\\|timeout?: never\\|timeout: { readonly id'  # 三处"
+      - "MAIN: git show dsh-v0.3.0-rc.3:packages/interaction/user-questions/src/question-deadline.ts | grep -c 'class QuestionDeadline'  # 1（新文件）"
+      - "MAIN: git show dsh-v0.3.0-rc.3:docs/subsystems/user-questions.md | grep -n 'watchTimeout\\|holdTimeout'  # 两个 @Remote 声明"
+      - "MAIN: git show dsh-v0.3.0-rc.3:packages/computer-use/cua/src/config.ts | grep -A4 approvalTimeoutMs  # union schema，默认 30000（README 明写）"
+      - "MAIN: git show dsh-v0.3.0-rc.3:packages/llm/llm/src/error.ts | grep -c 'ASK_TIMED_OUT'  # 0（错误码不在 llm 表面）"
+    status: VERIFIED (源码级：类型/新文件/Remote/配置四处) / PENDING (真机「30s 到期后 Turn 继续」行为未实测)
+    feeds: [peer-adapt VD-030-030-16, host-internals anchors 0.3.0-rc.3 段, source-analysis/v0.3.0-rc.3 §2, compatibility-guide §三十三]
+
+  cua-default-value-flips-030rc3:
+    source: 0.3.0-rc.3 `ui-cua.enabled` 与 CUA `offerSkill` 默认值 false→true；官方指南 v0.3.0-rc.2/{cua-default-enabled,computer-use-skill}
+    evidence:
+      - "MAIN: git show dsh-v0.3.0-rc.2:packages/computer-use/cua/src/index.ts | grep -n 'enabled: Schema'  # :615 default(false)"
+      - "MAIN: git show dsh-v0.3.0-rc.3:packages/computer-use/cua/src/index.ts | grep -n 'enabled: Schema'  # :637 default(true)"
+      - "MAIN: git show dsh-v0.3.0-rc.2:packages/computer-use/cua/src/config.ts | grep -n offerSkill  # default(false)"
+      - "MAIN: git show dsh-v0.3.0-rc.3:packages/computer-use/cua/src/config.ts | grep -n offerSkill  # default(true)"
+      - "MAIN: git show dsh-v0.3.0-rc.3:docs/upgrade-guide/v0.3.0-rc.2/cua-default-enabled/guide.md | grep -c 'on by default'  # ≥1"
+    status: VERIFIED   # 源码级四组对照 + 两篇官方指南落地
+    feeds: [peer-adapt VD-030-030-17, dsh-plugin-dev SKILL §2/§7, source-analysis/v0.3.0-rc.3 §3, compatibility-guide §三十三]
+
+  chat-preset-tool-allowlist-030rc3:
+    source: 0.3.0-rc.3 内置 `chat` preset 只留 web 工具 + 两个新配置面；官方指南 v0.3.0-rc.2/chat-tools
+    evidence:
+      - "MAIN: git diff dsh-v0.3.0-rc.2 dsh-v0.3.0-rc.3 -- packages/bundle/web-app/presets/chat.patch.yml  # +8 行（tool-registry-native.allow + optional-working-directory-context）"
+      - "MAIN: git diff dsh-v0.3.0-rc.2 dsh-v0.3.0-rc.3 -- packages/bundle/sdk-preset/presets/chat.patch.yml  # +8 行（同上）"
+      - "MAIN: git show dsh-v0.3.0-rc.3:packages/context/working-directory-context/src/index.ts | grep -n 'required?: boolean'  # Config + z.boolean().default(true)"
+      - "MAIN: git show dsh-v0.3.0-rc.3:docs/config-catalog.md | grep -c 'BEGIN GENERATED config-catalog:'  # 209（rc.2 为 207）"
+      - "MAIN: git show dsh-v0.3.0-rc.3:docs/upgrade-guide/v0.3.0-rc.2/chat-tools/guide.md | grep -c 'UNKNOWN_TOOL'  # ≥1"
+    status: VERIFIED   # 五处源码/文档一致；「Chat 里 cua 报 UNKNOWN_TOOL」为指南明写的行为，未真机复跑
+    feeds: [peer-adapt VD-030-030-18, dsh-plugin-dev SKILL §7, source-analysis/v0.3.0-rc.3 §4, compatibility-guide §三十三]
+
+  guides-land-in-rc3-not-guide-dir-030rc3:
+    source: 官方指南目录 vs tag 落地（第七例，三连）；source-analysis/v0.3.0-rc.3
+    evidence:
+      - "MAIN: git ls-tree -r --name-only dsh-v0.3.0-rc.3 -- docs/upgrade-guide | grep -c '/guide\\.md$'  # 283（rc.2 为 280）"
+      - "MAIN: git diff --diff-filter=A --name-only dsh-v0.3.0-rc.2 dsh-v0.3.0-rc.3 -- docs/upgrade-guide | grep 'guide\\.md$'  # 3 篇，全在 v0.3.0-rc.2/ 目录下"
+      - "MAIN: git ls-tree -d --name-only dsh-v0.3.0-rc.2 docs/upgrade-guide/v0.3.0-rc.2/  # 无 chat-tools/computer-use-skill/cua-default-enabled（该版本目录里没有它们）"
+    status: VERIFIED   # rc.2 与 rc.3 的 ls-tree 对照
+    feeds: [peer-adapt VD-030-030-20 + host-matrix dsh-0.3.0-rc.3 note, source-analysis/v0.3.0-rc.3 时间线, compatibility-guide §三十三]
+
+  # ───────── 0.3.0-rc.4「bash description 执行期放宽车」核对（2026-12-18 fetch + 实测）─────────
+
+  bash-description-optional-030rc4:
+    source: 0.3.0-rc.4 `bash` 工具 description 执行期改可选（模型 schema 仍必填）；packages/shell/tool-bash/src/index.ts + tools.spec.ts + integration.spec.ts + snapshots/session/bash-tool-turn/session.v4.jsonl；source-analysis/v0.3.0-rc.4 §1
+    evidence:
+      - "MAIN: git diff dsh-v0.3.0-rc.3 dsh-v0.3.0-rc.4 -- packages/shell/tool-bash/src/index.ts | grep -c '^+.*description?: string'  # 1（BashToolArgs.description?）"
+      - "MAIN: git show dsh-v0.3.0-rc.4:packages/shell/tool-bash/src/index.ts | grep -n 'description?: string'  # :73"
+      - "MAIN: git show dsh-v0.3.0-rc.4:packages/shell/tool-bash/src/index.ts | grep -n 'args.description?.trim'  # :115（只在传入时拒空白）"
+      - "MAIN: git show dsh-v0.3.0-rc.4:packages/shell/tool-bash/src/index.ts | grep -n \"required: \\['description', 'command'\\]\"  # :656（模型 schema 的必填补回）"
+      - "MAIN: git show dsh-v0.3.0-rc.4:packages/shell/tool-bash/tests/tools.spec.ts | grep -c 'runs without it'  # 1（schema 仍要求但无 description 也能跑）"
+      - "MAIN: git show dsh-v0.3.0-rc.4:snapshots/session/bash-tool-turn/session.v4.jsonl | grep -o '\"description\"' | wc -l  # 0（rc.3 为 1）"
+    status: VERIFIED   # 源码级：index.ts diff + tools.spec.ts 断言 + 快照；真机/模型端到端未复跑
+    feeds: [peer-adapt VD-030-030-22, host-internals anchors 0.3.0-rc.4 段, source-analysis/v0.3.0-rc.4 §1, compatibility-guide §三十四]
+
+  terminal-card-shell-classification-030rc4:
+    source: 0.3.0-rc.4 终端卡模型对省略 description 的 bash 调用识别；packages/client/ui-tool/src/client/tool/models/terminal-card-model.ts + terminal-card.client.spec.tsx + README{,.zh}.md；source-analysis/v0.3.0-rc.4 §2
+    evidence:
+      - "MAIN: git show dsh-v0.3.0-rc.4:packages/client/ui-tool/src/client/tool/models/terminal-card-model.ts | grep -n 'oneShotBash'  # :214 定义 / :215 if (!oneShotBash) persistent"
+      - "MAIN: git show dsh-v0.3.0-rc.4:packages/client/ui-tool/src/client/tool/models/terminal-card-model.ts | grep -n 'typeof description'  # :210 传入非法 description → null"
+      - "MAIN: git diff dsh-v0.3.0-rc.3 dsh-v0.3.0-rc.4 -- packages/client/ui-tool/src/client/tool/models/terminal-card-model.ts | grep -c '^+.*oneShotBash'  # 2"
+      - "MAIN: git show dsh-v0.3.0-rc.4:packages/client/ui-tool/tests/terminal-card.client.spec.tsx | grep -c 'without a description'  # 2（一次性 / 后台）"
+      - "MAIN: git show dsh-v0.3.0-rc.4:packages/client/ui-tool/README.md | grep -c 'omits'  # 3"
+    status: VERIFIED   # 源码级：terminal-card-model.ts diff + 测试断言 + README 三处一致；真机渲染未复跑
+    feeds: [peer-adapt VD-030-030-23, host-internals anchors 0.3.0-rc.4 段, source-analysis/v0.3.0-rc.4 §2, compatibility-guide §三十四]
+
+  zero-fact-diff-030rc4:
+    source: 0.3.0-rc.4 零 diff 面 + 版本通道；source-analysis/v0.3.0-rc.4 关键事实表 + 时间线；plugin-framework/v0.3.0-migration.md §二十一 21.3
+    evidence:
+      - "MAIN: git rev-parse dsh-v0.3.0-rc.3:packages/boot/app-boot/src/plugin-compatibility.ts dsh-v0.3.0-rc.4:packages/boot/app-boot/src/plugin-compatibility.ts  # 均 2e4ca5736a77（第 16 连续）"
+      - "MAIN: git diff --stat dsh-v0.3.0-rc.3 dsh-v0.3.0-rc.4 -- docs/capability-seams.md packages/extensions/cordis-client-runner/src/client/slot-catalog.ts docs/tool-catalog.md docs/persistence-catalog.md docs/config-catalog.md packages/client/ui-primitives/src/client/index.ts packages/llm/llm/src/error.ts packages/settings/settings/src/index.ts packages/skill/skill/src/index.ts vendor/cordis/src/  # 空"
+      - "MAIN: git show dsh-v0.3.0-rc.4:package.json | grep -A2 engines  # ^24.22.3 || >=26.13.1（值不变，只改 version 行）"
+      - "MAIN: git show dsh-v0.3.0-rc.4:packages/core/session/src/types.ts | grep -n 'SESSION_FORMAT_VERSION ='  # :92 = 4"
+      - "MAIN: git ls-tree -r --name-only dsh-v0.3.0-rc.4 -- packages | grep -cE '^packages/[^/]+/[^/]+/package\\.json$'  # 452（= rc.3）"
+      - "MAIN: git ls-tree -r --name-only dsh-v0.3.0-rc.4 -- docs/upgrade-guide | grep -c '/guide\\.md$'  # 283（= rc.3，+0 篇）"
+      - "MAIN: git diff --shortstat dsh-v0.3.0-rc.3 dsh-v0.3.0-rc.4  # 462 files / +526 / −488（450 个 package.json 仅 version 行，非 package.json 文件 12 个）"
+      - "MAIN: npm view @deepseek-ai/dsh dist-tags --registry=https://registry.npmjs.org --json  # 2026-12-18 实测 latest=0.3.0-rc.3 / next=0.3.0-rc.4 / alpha=0.3.0-alpha.1"
+    status: VERIFIED   # 逐面 git diff / rev-parse / ls-tree + npm 实测
+    feeds: [peer-adapt VD-030-030-24 + host-matrix dsh-0.3.0-rc.4 条目, source-analysis/v0.3.0-rc.4 关键事实, compatibility-guide §三十四]
+
+  # ───────── 0.3.0-rc.5「pwsh description 执行期放宽 + 终端卡识别收尾车」核对（2026-12-24 fetch + 实测）─────────
+
+  pwsh-description-optional-030rc5:
+    source: 0.3.0-rc.5 `pwsh` 工具 description 执行期改可选（rc.4 bash 的镜像）；packages/shell/tool-pwsh/src/index.ts + tools.spec.ts + integration.spec.ts + snapshots/session/pwsh-omitted-description/；source-analysis/v0.3.0-rc.5 §1
+    evidence:
+      - "MAIN: git diff dsh-v0.3.0-rc.4 dsh-v0.3.0-rc.5 -- packages/shell/tool-pwsh/src/index.ts | grep -c '^+.*description?: string'  # 1（PwshToolArgs.description?）"
+      - "MAIN: git show dsh-v0.3.0-rc.5:packages/shell/tool-pwsh/src/index.ts | grep -n 'description?: string'  # :85"
+      - "MAIN: git show dsh-v0.3.0-rc.5:packages/shell/tool-pwsh/src/index.ts | grep -n 'args.description?.trim'  # :142（只在传入时拒空白）"
+      - "MAIN: git show dsh-v0.3.0-rc.5:packages/shell/tool-pwsh/src/index.ts | grep -n \"required: \\['description', 'command'\\]\"  # :640（模型 schema 的必填补回）"
+      - "MAIN: git show dsh-v0.3.0-rc.5:packages/shell/tool-pwsh/tests/tools.spec.ts | grep -c 'runs without it'  # 1（schema 仍要求但无 description 也能跑）"
+      - "MAIN: git ls-tree -r --name-only dsh-v0.3.0-rc.5 -- snapshots/session/pwsh-omitted-description  # 2 文件（snapshot.yml + session.v4.jsonl，rc.4 无此目录）"
+    status: VERIFIED   # 源码级：index.ts diff + tools.spec.ts 断言 + 新增快照；真机/真实 pwsh 未复跑
+    feeds: [peer-adapt VD-030-030-25, host-internals anchors 0.3.0-rc.5 段, source-analysis/v0.3.0-rc.5 §1, compatibility-guide §三十五]
+
+  terminal-card-statusless-030rc5:
+    source: 0.3.0-rc.5 终端卡模型：一次性命令识别扩到 pwsh + PROMOTED_MARKER + isSpilledShellCall→isStatuslessShellCall；packages/client/ui-tool/src/client/tool/models/terminal-card-model.ts + bash-sample.tsx + terminal-card.client.spec.tsx；source-analysis/v0.3.0-rc.5 §2
+    evidence:
+      - "MAIN: git show dsh-v0.3.0-rc.5:packages/client/ui-tool/src/client/tool/models/terminal-card-model.ts | grep -n 'const oneShot'  # :214（不再含 name === 'bash' 判定）"
+      - "MAIN: git show dsh-v0.3.0-rc.5:packages/client/ui-tool/src/client/tool/models/terminal-card-model.ts | grep -n 'PROMOTED_MARKER'  # :255 定义 / :271 判据"
+      - "MAIN: git show dsh-v0.3.0-rc.5:packages/client/ui-tool/src/client/tool/models/terminal-card-model.ts | grep -n 'isStatuslessShellCall'  # :264 定义 / :352 terminalCardModel 短路"
+      - "MAIN: git show dsh-v0.3.0-rc.5:packages/client/ui-tool/src/client/tool/models/terminal-card-model.ts | grep -c 'isSpilledShellCall'  # 0（rc.4 为 3）"
+      - "MAIN: git show dsh-v0.3.0-rc.5:packages/client/ui-tool/tests/terminal-card.client.spec.tsx | grep -c 'moved to a background job'  # ≥1（新增反例断言组）"
+      - "MAIN: git diff --stat dsh-v0.3.0-rc.4 dsh-v0.3.0-rc.5 -- packages/client/ui-tool/src/client/index.ts packages/client/ui-tool/package.json  # 空（公开入口未改）"
+    status: VERIFIED   # 源码级：terminal-card-model.ts diff + spec 断言 + README 改句；真机渲染未复跑
+    feeds: [peer-adapt VD-030-030-26, host-internals anchors 0.3.0-rc.5 段, source-analysis/v0.3.0-rc.5 §2, compatibility-guide §三十五]
+
+  zero-fact-diff-030rc5:
+    source: 0.3.0-rc.5 零 diff 面 + 版本通道；source-analysis/v0.3.0-rc.5 关键事实表 + 时间线；plugin-framework/v0.3.0-migration.md §二十二 22.3
+    evidence:
+      - "MAIN: git rev-parse dsh-v0.3.0-rc.4:packages/boot/app-boot/src/plugin-compatibility.ts dsh-v0.3.0-rc.5:packages/boot/app-boot/src/plugin-compatibility.ts  # 均 2e4ca5736a77（第 17 连续）"
+      - "MAIN: git diff --stat dsh-v0.3.0-rc.4 dsh-v0.3.0-rc.5 -- docs/capability-seams.md packages/extensions/cordis-client-runner/src/client/slot-catalog.ts docs/tool-catalog.md docs/persistence-catalog.md docs/config-catalog.md packages/client/ui-primitives/src/client/index.ts packages/llm/llm/src/error.ts packages/settings/settings/src/index.ts packages/skill/skill/src/index.ts vendor/cordis/src/ packages/client/ui-plugin-manager/src/client/PluginManagerPage.tsx docs/upgrade-guide  # 空"
+      - "MAIN: git show dsh-v0.3.0-rc.5:package.json | grep -A2 engines  # ^24.22.3 || >=26.13.1（值不变，只改 version 行）"
+      - "MAIN: git show dsh-v0.3.0-rc.5:packages/core/session/src/types.ts | grep -n 'SESSION_FORMAT_VERSION ='  # :92 = 4"
+      - "MAIN: git ls-tree -r --name-only dsh-v0.3.0-rc.5 -- packages | grep -c '/package\\.json$'  # 452（全量口径 = rc.4；其中 450 个仅 version 行）"
+      - "MAIN: git ls-tree -r --name-only dsh-v0.3.0-rc.5 -- docs/upgrade-guide | grep -c '/guide\\.md$'  # 283（= rc.4，+0 篇）"
+      - "MAIN: git diff --shortstat dsh-v0.3.0-rc.4 dsh-v0.3.0-rc.5  # 472 files changed, 749 insertions(+), 530 deletions(-)"
+      - "npm: npm view @deepseek-ai/dsh dist-tags --registry=https://registry.npmjs.org --json  # 2026-12-24 实测 latest=0.3.0-rc.4 / next=0.3.0-rc.5 / alpha=0.4.0-alpha.1"
+    status: VERIFIED   # 逐面 git diff / rev-parse / ls-tree + npm 实测
+    feeds: [peer-adapt VD-030-030-27 + host-matrix dsh-0.3.0-rc.5 条目, source-analysis/v0.3.0-rc.5 关键事实, compatibility-guide §三十五]
+
+  # ───────── 0.4.0-alpha.1「0.4.0 线开线车」核对（2026-12-24 fetch + 实测）─────────
+
+  cross-minor-peer-upper-bound-040a1:
+    source: 0.4.0-alpha.1 跨 minor：<0.4.0-0 对 0.4.0-alpha.1 拒载 → <0.5.0-0；闸门 blob 第 18 连续；plugin-framework/v0.4.0-migration.md §二；source-analysis/v0.4.0-alpha.1 关键事实
+    evidence:
+      - "MAIN: git rev-parse dsh-v0.3.0-rc.5:packages/boot/app-boot/src/plugin-compatibility.ts dsh-v0.4.0-alpha.1:packages/boot/app-boot/src/plugin-compatibility.ts  # 均 2e4ca5736a77（第 18 连续）"
+      - "MAIN: git show dsh-v0.4.0-alpha.1:package.json | grep -m1 '\"version\"'  # 0.4.0-alpha.1（rc.5 为 0.3.0-rc.5）"
+      - "MAIN: git show dsh-v0.4.0-alpha.1:package.json | grep -A2 engines  # ^24.22.3 || >=26.13.1（值不变）"
+      - "MAIN: git show dsh-v0.4.0-alpha.1:packages/core/session/src/types.ts | grep -n 'SESSION_FORMAT_VERSION ='  # :93 = 4（rc.5 为 :92）"
+      - "SKILL: grep -n '\"dsh\":' package.json  # >=0.1.0-rc.8 <0.5.0-0（本轮抬起）"
+      - "npm: npm view @deepseek-ai/dsh dist-tags --registry=https://registry.npmjs.org --json  # 2026-12-24 实测 alpha=0.4.0-alpha.1 / next=0.3.0-rc.5 / latest=0.3.0-rc.4"
+    status: VERIFIED   # 源码级 blob/值 + semver 规则（0.4.0-alpha.1 > 0.4.0-0）+ npm 实测；真机拒载未复跑
+    feeds: [peer-adapt VD-030-040-01 + host-matrix dsh-0.4.0-alpha.1 gate_peer_range_semantics, source-analysis/v0.4.0-alpha.1 关键事实, compatibility-guide §三十六]
+
+  contract-facts-040a1:
+    source: 0.4.0-alpha.1 数据面：缝 140→141、槽 152→160、持久化 65→66（5 SHA 换值）、指南 283→318、包 452→450、工具包行 39→37；source-analysis/v0.4.0-alpha.1 关键事实 + §10；plugin-framework/v0.4.0-migration.md §十
+    evidence:
+      - "MAIN: git show dsh-v0.4.0-alpha.1:docs/capability-seams.md | grep -c '^| .ctx'  # 141（rc.5 为 140；+auxiliaryModel/execHostPolicy/worktreeUi，−toolExecHosts/workflowEngine）"
+      - "MAIN: git show dsh-v0.4.0-alpha.1:packages/extensions/cordis-client-runner/src/client/slot-catalog.ts | grep -c \"^    key: '\"  # 160（rc.5 为 152；key 集 +9/−1，删 connectors.actions）"
+      - "MAIN: git diff dsh-v0.3.0-rc.5 dsh-v0.4.0-alpha.1 -- docs/persistence-catalog.md | grep -c '^+.*environment/change'  # ≥1（新 event environment/change，event 65→66；5 个既有 SHA 换值）"
+      - "MAIN: git ls-tree -r --name-only dsh-v0.4.0-alpha.1 -- docs/upgrade-guide | grep -c '/guide\\.md$'  # 318（rc.5 为 283；+36/−1）"
+      - "MAIN: git ls-tree -r --name-only dsh-v0.4.0-alpha.1 -- packages | grep -c '/package\\.json$'  # 450（全量口径；rc.5 为 452，+6/−8）"
+      - "MAIN: git show dsh-v0.4.0-alpha.1:docs/tool-catalog.md | grep -c '^| `@deepseek-ai/dsh-'  # 37（rc.5 为 39；−tool-ralph/−tool-workflow，tool-exec-host 行更名 exec-host-policy）"
+      - "MAIN: git diff --shortstat dsh-v0.3.0-rc.5 dsh-v0.4.0-alpha.1  # 5486 files changed, 159633 insertions(+), 100495 deletions(-)"
+    status: VERIFIED   # 逐面 git show/grep/ls-tree 计数实测
+    feeds: [peer-adapt VD-030-040-02 + VD-030-040-03 + VD-030-040-04 + VD-030-040-14, host-internals anchors 0.4.0-alpha.1 段, source-analysis/v0.4.0-alpha.1 关键事实, compatibility-guide §三十六]
+
+  cordis-vendor-040a1:
+    source: 0.4.0-alpha.1 Cordis 4.2.2-alpha.3 家族三变更（关联服务键 .→:、EventOptions、删 agentCarrier/parentAgentOptionsForDelegation）；docs/upgrade-guide/v0.4.0-alpha.1/{cordis-associate-colon,cordis-event-options,agent-carrier,subagent-parent-options}/guide.md；vendor/cordis/src/；plugin-framework/v0.4.0-migration.md §三
+    evidence:
+      - "MAIN: git show dsh-v0.4.0-alpha.1:vendor/cordis/package.json | grep -m1 '\"version\"'  # 4.2.2-alpha.3（rc.5 为 4.2.1）"
+      - "MAIN: git diff --stat dsh-v0.3.0-rc.5 dsh-v0.4.0-alpha.1 -- vendor/cordis/src  # 6 files changed, 58 insertions(+), 36 deletions(-)"
+      - "MAIN: git show dsh-v0.4.0-alpha.1:docs/upgrade-guide/v0.4.0-alpha.1/cordis-associate-colon/guide.md | grep -c 'remote:<namespace>'  # ≥1"
+      - "MAIN: git show dsh-v0.4.0-alpha.1:docs/upgrade-guide/v0.4.0-alpha.1/cordis-event-options/guide.md | grep -c 'prepend: true'  # ≥1"
+      - "MAIN: git grep -l parentAgentOptionsForDelegation dsh-v0.3.0-rc.5 -- packages | wc -l  # 4 → alpha.1 为 0"
+      - "MAIN: git grep -l agentCarrier dsh-v0.4.0-alpha.1 -- packages | wc -l  # 2（rc.5 为 5；仅剩说明/历史）"
+    status: VERIFIED   # 指南文本 + vendor diffstat + 跨 tag grep；Cordis 运行时行为未真机复跑
+    feeds: [peer-adapt VD-030-040-05 + VD-030-040-06, host-internals anchors 0.4.0-alpha.1 段, source-analysis/v0.4.0-alpha.1 §1/§2, compatibility-guide §三十六]
+
+  removed-surfaces-040a1:
+    source: 0.4.0-alpha.1 被删/改名面：workflow/ralph 整族移除、tool-exec-host→exec-host-policy、agent-tool-presentation 退役、agentTool presentation/request-error→request-finish、Workspace/Schedule v3；plugin-framework/v0.4.0-migration.md §四～§七
+    evidence:
+      - "MAIN: git grep -l toolExecHosts dsh-v0.3.0-rc.5 -- packages | wc -l  # 43 → alpha.1 为 0（改名 ctx.execHostPolicy）"
+      - "MAIN: git grep -l workflowEngine dsh-v0.3.0-rc.5 -- packages | wc -l  # 34 → alpha.1 为 0"
+      - "MAIN: git grep -l HOST_NOT_ALLOWED dsh-v0.4.0-alpha.1 -- packages | wc -l  # 7"
+      - "MAIN: git grep -l registerTestAgent dsh-v0.4.0-alpha.1 -- packages | wc -l  # 77（rc.5 为 0）"
+      - "MAIN: git grep -l request-finish dsh-v0.4.0-alpha.1 -- packages | wc -l  # 38（rc.5 为 2）"
+      - "MAIN: git diff --no-renames --diff-filter=D --name-only dsh-v0.3.0-rc.5 dsh-v0.4.0-alpha.1 -- packages | grep 'package\\.json$' | wc -l  # 8 个删除（workflow×2、tool-workflow、tool-ralph、ralph-bundle、client-ui-workflow-run、agent-tool-presentation、tool-exec-host）；--diff-filter=A 同口径 6 个新增"
+      - "MAIN: git grep -l environment/change dsh-v0.4.0-alpha.1 -- packages | wc -l  # 6（新持久化事件）"
+    status: VERIFIED   # 跨 tag grep 计数 + 包清单差集 + 官方指南；真机行为未复跑
+    feeds: [peer-adapt VD-030-040-07 + VD-030-040-08 + VD-030-040-09 + VD-030-040-10 + VD-030-040-12 + VD-030-040-13, host-internals anchors 0.4.0-alpha.1 段, source-analysis/v0.4.0-alpha.1 §3～§9, compatibility-guide §三十六]
+
+  auxiliary-model-040a1:
+    source: 0.4.0-alpha.1 新包 @deepseek-ai/dsh-auxiliary-model + core 缝 ctx.auxiliaryModel；docs/upgrade-guide/v0.4.0-alpha.1/auxiliary-models/guide.md；packages/llm/auxiliary-model；plugin-framework/v0.4.0-migration.md §八
+    evidence:
+      - "MAIN: git ls-tree -d --name-only dsh-v0.4.0-alpha.1 packages/llm/auxiliary-model  # 存在（rc.5 无）"
+      - "MAIN: git grep -l auxiliaryModel dsh-v0.4.0-alpha.1 -- packages | wc -l  # 12（rc.5 为 0）"
+      - "MAIN: git show dsh-v0.4.0-alpha.1:docs/capability-seams.md | grep -c 'ctx.auxiliaryModel'  # ≥1（core 缝，owner auxiliary-model）"
+      - "MAIN: git show dsh-v0.4.0-alpha.1:docs/upgrade-guide/v0.4.0-alpha.1/auxiliary-models/guide.md | grep -c 'auxiliary-model-session-title'  # ≥1"
+    status: VERIFIED   # 源码/grep + seams 表 + 官方指南；默认路由行为未真机复跑
+    feeds: [peer-adapt VD-030-040-11 + VD-030-040-02, host-internals anchors 0.4.0-alpha.1 段, source-analysis/v0.4.0-alpha.1 §7, compatibility-guide §三十六]
+
+  client-dom-primitives-040a1:
+    source: 0.4.0-alpha.1 客户端面：primitives 导出 +4、data-plugin-config 行号 711/761/897/903 → 578/629/861/866、.detailSections CSS :1604→:1739；plugin-framework/v0.4.0-migration.md §十 10.4/10.6；source-analysis/v0.4.0-alpha.1 关键事实
+    evidence:
+      - "MAIN: git diff dsh-v0.3.0-rc.5 dsh-v0.4.0-alpha.1 -- packages/client/ui-primitives/src/client/index.ts | grep -c '^+export'  # 2 行（FailureNotice/useRetryNotice、useRetryMenu/MenuRetry 共 4 个名）"
+      - "MAIN: git show dsh-v0.4.0-alpha.1:packages/client/ui-plugin-manager/src/client/PluginManagerPage.tsx | grep -n 'data-plugin-config'  # 578 / 629 / 861 / 866"
+      - "MAIN: git show dsh-v0.4.0-alpha.1:packages/client/ui-plugin-manager/src/client/PluginManagerPage.module.css | grep -n '^\\.detailSections'  # :1739（仍 flex 列布局）"
+      - "MAIN: git diff --stat dsh-v0.3.0-rc.5 dsh-v0.4.0-alpha.1 -- packages/client/ui-plugin-manager/src/client/PluginManagerPage.tsx packages/client/ui-plugin-manager/src/client/PluginManagerPage.module.css  # 1816 行规模 / 599 行改动"
+      - "MAIN: git show dsh-v0.4.0-alpha.1:packages/client/ui-plugin-manager/src/client/PluginManagerPage.tsx | grep -c 'unified.section'  # ≥2（类名换代）"
+    status: VERIFIED   # 源码级 diff/grep；真机渲染未复跑
+    feeds: [peer-adapt VD-030-040-14, dsh-plugin-dev SKILL §2/§3/§7 + settings-surface-wiring §13, host-internals anchors 0.4.0-alpha.1 段, compatibility-guide §三十六]
+
+  timer-service-key-std-040a2:
+    source: "0.4.0-alpha.2 Cordis 4.2.2-alpha.4：Timer 服务键 timer→std:timer、ctx.timer 消失改 ctx.std.timer；新 ctx.std / ctx.reflect.namespace() / ctx.fiber.signal|task；官方指南 v0.4.0-alpha.2/cordis-std-timer；plugin-framework/v0.4.0-migration.md §十六 16.2；source-analysis/v0.4.0-alpha.2 §1"
+    evidence:
+      - "MAIN: git diff dsh-v0.4.0-alpha.1 dsh-v0.4.0-alpha.2 -- vendor/timer/src/index.ts  # 服务键 timer→std:timer（super/mixin）+ Context 声明"
+      - "MAIN: git show dsh-v0.4.0-alpha.2:vendor/cordis/package.json | grep -m1 version  # 4.2.2-alpha.4（alpha.1 为 4.2.2-alpha.3）"
+      - "MAIN: git diff --stat dsh-v0.4.0-alpha.1 dsh-v0.4.0-alpha.2 -- vendor/cordis/src/context.ts vendor/cordis/src/reflect.ts vendor/cordis/src/fiber.ts  # +11 / +35 / +46：std Namespace、reflect.namespace、fiber.signal|task"
+      - "MAIN: git show dsh-v0.4.0-alpha.2:docs/upgrade-guide/v0.4.0-alpha.2/cordis-std-timer/guide.md | grep -c 'std:timer'  # ≥1（ctx.std.timer / inject 迁移处方）"
+      - "npm: npm view @deepseek-ai/dsh dist-tags --registry=https://registry.npmjs.org --json  # 2026-12-27 实测 latest=0.3.0-rc.5 / alpha=0.4.0-alpha.3 / next=0.4.0-rc.1"
+    status: VERIFIED   # vendor 源码 diff + 官方指南；运行时未真机复跑（PENDING）
+    feeds: "peer-adapt VD-030-040-15, host-matrix dsh-0.4.0-alpha.2 settings_registration_api, host-internals anchors 0.4.0-alpha.2 段, source-analysis/v0.4.0-alpha.2 §1, compatibility-guide §三十七, dsh-plugin-dev SKILL §7"
+
+  forge-six-domains-040a2:
+    source: "0.4.0-alpha.2 Forge 拆六子服务 ctx.forge.{status,actions,code,review,discussion,viewer}（缝 +6）、六方法改名、findByHead resolve ForgeFailure（FORGE_PROVIDER_UNAVAILABLE / FORGE_INVALID_ARGUMENT）；官方指南 v0.4.0-alpha.2/forge-service-domains；migration §十六 16.3；source-analysis/v0.4.0-alpha.2 §2"
+    evidence:
+      - "MAIN: git show dsh-v0.4.0-alpha.2:docs/capability-seams.md | grep -E \"^\\| .ctx\\.forge\" | cut -d\"|\" -f2  # ctx.forge + status/actions/code/review/discussion/viewer 七行"
+      - "MAIN: git show dsh-v0.4.0-alpha.2:docs/upgrade-guide/v0.4.0-alpha.2/forge-service-domains/guide.md | grep -c 'FORGE_PROVIDER_UNAVAILABLE'  # ≥1"
+      - "MAIN: git show dsh-v0.4.0-alpha.2:docs/upgrade-guide/v0.4.0-alpha.2/forge-service-domains/guide.md | grep -c 'readReview'  # ≥1（read←readReview 等六处改名）"
+      - "MAIN: git grep -n \"readReview\\|viewerSources\\|listForViewer\\|countForViewer\" dsh-v0.4.0-alpha.2 -- packages/experimental/forge/src | wc -l  # 0（旧名已清）"
+    status: VERIFIED   # seams 表 + 官方指南 + grep；运行时未复跑（PENDING）
+    feeds: "peer-adapt VD-030-040-16, host-matrix dsh-0.4.0-alpha.2 key_package_names, host-internals anchors 0.4.0-alpha.2 段, source-analysis/v0.4.0-alpha.2 §2, compatibility-guide §三十七, dsh-plugin-dev SKILL §7"
+
+  session-search-service-040a2:
+    source: "0.4.0-alpha.2 新缝 ctx.sessionSearch + 新包 dsh-session-search / dsh-session-search-sqlite；删一元 session/search → 流式 session/searchStream；模型工具 session_search/session_event_search 删 availability/event_types/event_surfaces/surfaces 加 fields；官方指南 session-search-service + session-search-remote-stream；migration §十六 16.4"
+    evidence:
+      - "MAIN: git show dsh-v0.4.0-alpha.2:docs/capability-seams.md | grep -c \"ctx.sessionSearch\"  # ≥1（seam，owner session-search；提供者 session-search-sqlite）"
+      - "MAIN: git ls-tree -r --name-only dsh-v0.4.0-alpha.2 -- packages/session-search  # session-search/ 与 session-search-sqlite/ 两包（alpha.1 无）"
+      - "MAIN: git show dsh-v0.4.0-alpha.2:docs/upgrade-guide/v0.4.0-alpha.2/session-search-remote-stream/guide.md | grep -c 'searchStream'  # ≥1（session/search 已删）"
+      - "MAIN: git show dsh-v0.4.0-alpha.2:docs/upgrade-guide/v0.4.0-alpha.2/session-search-service/guide.md | grep -c 'fields'  # ≥1（加 fields、删 availability/event_types/event_surfaces/surfaces）"
+      - "MAIN: git diff dsh-v0.4.0-alpha.1 dsh-v0.4.0-alpha.2 -- docs/tool-catalog.md | grep \"tool-session-query\"  # Requires 增 ctx.sessionSearch"
+    status: VERIFIED   # seams + 包清单 + 官方指南 + tool-catalog diff；流式行为未复跑（PENDING）
+    feeds: "peer-adapt VD-030-040-17, host-matrix dsh-0.4.0-alpha.2 key_package_names, host-internals anchors 0.4.0-alpha.2 段 + routing J, source-analysis/v0.4.0-alpha.2 §3, compatibility-guide §三十七"
+
+  ptc-scoped-repl-only-040a2:
+    source: "0.4.0-alpha.2 Node PTC runtime 只留 scoped-repl：删 executionMode/scriptPersistence/replScoped 与 ./configuration、resolvePersistentExecution；状态保持看 PtcRunRequest.stateOwner；CuaAccess.ptcConfiguration() 去 writable；官方指南 v0.4.0-alpha.2/ptc-remove-execution-mode；migration §十六 16.5"
+    evidence:
+      - "MAIN: git show dsh-v0.4.0-alpha.2:docs/upgrade-guide/v0.4.0-alpha.2/ptc-remove-execution-mode/guide.md | grep -c 'scoped-repl'  # ≥1"
+      - "MAIN: git show dsh-v0.4.0-alpha.2:docs/upgrade-guide/v0.4.0-alpha.2/ptc-remove-execution-mode/guide.md | grep -c 'resolvePersistentExecution'  # ≥1（exports 删除）"
+      - "MAIN: git diff --shortstat dsh-v0.4.0-alpha.1 dsh-v0.4.0-alpha.2 -- packages/ptc-runtime  # 57 files / +387 / -1754（模式收敛）"
+      - "MAIN: git show dsh-v0.4.0-alpha.2:docs/upgrade-guide/v0.4.0-alpha.2/ptc-remove-execution-mode/guide.md | grep -c 'stateOwner'  # ≥1"
+    status: VERIFIED   # 官方指南 + 包 diff 统计；运行时未复跑（PENDING）
+    feeds: "peer-adapt VD-030-040-18, host-matrix dsh-0.4.0-alpha.2 settings_registration_api, host-internals anchors 0.4.0-alpha.2 段, source-analysis/v0.4.0-alpha.2 §4, compatibility-guide §三十七"
+
+  agent-loop-create-moved-040a2:
+    source: "0.4.0-alpha.2 ctx.agentLoop.create() 删除 → ctx.agents.create({ sessionId, agentOptions, meta }) 返回 AgentHandle（handle.agent）；官方指南 v0.4.0-alpha.2/agent-loop-create；migration §十六 16.6"
+    evidence:
+      - "MAIN: git show dsh-v0.4.0-alpha.2:docs/upgrade-guide/v0.4.0-alpha.2/agent-loop-create/guide.md | grep -c 'ctx.agents.create'  # ≥1（迁移处方）"
+      - "MAIN: git show dsh-v0.4.0-alpha.2:docs/upgrade-guide/v0.4.0-alpha.2/agent-loop-create/guide.md | grep -c 'AgentHandle'  # ≥1（返回 handle，取 handle.agent）"
+      - "MAIN: git diff dsh-v0.4.0-alpha.1 dsh-v0.4.0-alpha.2 -- packages/core/agent-loop/src  # 删除 agentLoop.create 暴露面（以指南与源码 diff 为准）"
+    status: VERIFIED   # 官方指南 + 源码 diff；运行时未复跑（PENDING）
+    feeds: "peer-adapt VD-030-040-19, host-matrix dsh-0.4.0-alpha.2 settings_registration_api, host-internals anchors 0.4.0-alpha.2 段, source-analysis/v0.4.0-alpha.2 §5, compatibility-guide §三十七"
+
+  workspace-files-location-and-session-stop-040a2:
+    source: "0.4.0-alpha.2 Workspace Files 六 RPC 改 (sessionId, WorkspaceLocation { path, hostId? }, ...)、WorkspaceFileScope.workspaceRoot 删改 roots、绝对路径；workspace/session-stop 负载改 { sessionIds }（SessionStopRequest）、job kill 理由 session stopped；官方指南 explicit-hostid-workspace-files + workspace-session-stop-session-ids；migration §十六 16.7"
+    evidence:
+      - "MAIN: git show dsh-v0.4.0-alpha.2:docs/upgrade-guide/v0.4.0-alpha.2/explicit-hostid-workspace-files/guide.md | grep -c 'WorkspaceLocation'  # ≥1"
+      - "MAIN: git show dsh-v0.4.0-alpha.2:docs/upgrade-guide/v0.4.0-alpha.2/explicit-hostid-workspace-files/guide.md | grep -c 'scope.roots'  # ≥1（workspaceRoot 删）"
+      - "MAIN: git show dsh-v0.4.0-alpha.2:docs/upgrade-guide/v0.4.0-alpha.2/workspace-session-stop-session-ids/guide.md | grep -c 'SessionStopRequest'  # ≥1"
+      - "MAIN: git show dsh-v0.4.0-alpha.2:docs/upgrade-guide/v0.4.0-alpha.2/workspace-session-stop-session-ids/guide.md | grep -c 'session stopped'  # ≥1（job kill 理由）"
+    status: VERIFIED   # 官方指南 ×2；运行时未复跑（PENDING）
+    feeds: "peer-adapt VD-030-040-20, host-matrix dsh-0.4.0-alpha.2 note, host-internals anchors 0.4.0-alpha.2 段, source-analysis/v0.4.0-alpha.2 §6/§7, compatibility-guide §三十七"
+
+  subagent-team-web-cua-compaction-040a2:
+    source: "0.4.0-alpha.2 subagent fork 继承扩大（agent-preset/locked）、Team 默认值 agent-team.defaultEnabled 与 TeamService.Config 活引用、client-commands/input-trigger 拆包与滚动标记、CUA 预构建 helper、compaction 触发公式 0.9/32768；官方指南 9 篇（subagent-fork-step、team-menu-default、agent-loop-create 之外）；migration §十六 16.8"
+    evidence:
+      - "MAIN: git show dsh-v0.4.0-alpha.2:docs/upgrade-guide/v0.4.0-alpha.2/subagent-fork-step/guide.md | grep -c 'agent-preset/locked'  # ≥1（inheritedEventCount）"
+      - "MAIN: git show dsh-v0.4.0-alpha.2:docs/upgrade-guide/v0.4.0-alpha.2/team-menu-default/guide.md | grep -c 'agent-team.defaultEnabled'  # ≥1（resolved.defaultEnabled.get()）"
+      - "MAIN: git show dsh-v0.4.0-alpha.2:docs/upgrade-guide/v0.4.0-alpha.2/client-commands/guide.md | grep -c 'dsh-client-commands/client'  # ≥1；input-trigger 指南同型；conversation-scroll-marks：只认 scrollport、composer-overlay 删除"
+      - "MAIN: git show dsh-v0.4.0-alpha.2:docs/upgrade-guide/v0.4.0-alpha.2/cua-helper-build/guide.md | grep -c 'buildNativeExecutable'  # ≥1（DSH_CUA_SIGNING_IDENTITY / build:native-cua）"
+      - "MAIN: git diff --name-only dsh-v0.4.0-alpha.1 dsh-v0.4.0-alpha.2 -- docs/upgrade-guide | grep '/guide.md$' | wc -l  # 15（1 篇挂 v0.4.0-alpha.1 目录）"
+      - "MAIN: git show dsh-v0.4.0-alpha.2:docs/upgrade-guide/v0.4.0-alpha.1/compaction-pressure-trigger/guide.md | grep -c '32768'  # ≥1；thresholdRatio 默认 0.9、headroomTokens 32768、不扣输出上限"
+    status: VERIFIED   # 官方指南文本 + 指南清单计数；运行时未复跑（PENDING）
+    feeds: "peer-adapt VD-030-040-21 + VD-030-040-22 + VD-030-040-23, host-matrix dsh-0.4.0-alpha.2 note, host-internals anchors 0.4.0-alpha.2 段, source-analysis/v0.4.0-alpha.2 §8, compatibility-guide §三十七"
+
+  contract-facts-040a2:
+    source: "0.4.0-alpha.2 数据面：缝 141→148（+7）、槽 160→161（+conversation.input.reference.icon）、持久化 event 66→66 但 11 个 SHA 换值、包 450→457（+7）、指南 318→333（+15）、工具包行 37→37；闸门 blob 第 19 连续、会话格式 4；source-analysis/v0.4.0-alpha.2 关键事实"
+    evidence:
+      - "MAIN: git show dsh-v0.4.0-alpha.1:docs/capability-seams.md | grep -cE '^\\| .ctx'  # 141"
+      - "MAIN: git show dsh-v0.4.0-alpha.2:docs/capability-seams.md | grep -cE '^\\| .ctx'  # 148（+forge.actions/code/discussion/review/status/viewer、+sessionSearch）"
+      - "MAIN: git show dsh-v0.4.0-alpha.1:packages/extensions/cordis-client-runner/src/client/slot-catalog.ts | grep -c \"^    key: '\"  # 160"
+      - "MAIN: git show dsh-v0.4.0-alpha.2:packages/extensions/cordis-client-runner/src/client/slot-catalog.ts | grep -c \"^    key: '\"  # 161（+conversation.input.reference.icon keyed/session；shell.overlay occupant +1；sidebar.workspaces ownerProps +collapsed）"
+      - "MAIN: git diff dsh-v0.4.0-alpha.1 dsh-v0.4.0-alpha.2 -- docs/persistence-catalog.md | grep -E '^[+-]\\| `event:' | grep -c ''  # 22 行 = 11 个 event SHA 换值（event 名集合 66 不变）"
+      - "MAIN: git ls-tree -r --name-only dsh-v0.4.0-alpha.2 -- packages | grep -c '/package\\.json$'  # 457（全量；alpha.1 为 450，+7/−0）"
+      - "MAIN: git ls-tree -r --name-only dsh-v0.4.0-alpha.2 -- docs/upgrade-guide | grep -c '/guide\\.md$'  # 333（alpha.1 为 318）"
+      - "MAIN: git rev-parse dsh-v0.4.0-alpha.2:packages/boot/app-boot/src/plugin-compatibility.ts  # 2e4ca5736a77…（第 19 连续）"
+      - "MAIN: git diff --shortstat dsh-v0.4.0-alpha.1 dsh-v0.4.0-alpha.2  # 2447 files changed, 54553 insertions(+), 39509 deletions(-)"
+    status: VERIFIED   # 逐面 git show/grep/ls-tree 计数实测
+    feeds: "peer-adapt VD-030-040-24 + VD-030-040-16/-17, dsh-plugin-dev SKILL §2/§7, host-internals anchors 0.4.0-alpha.2 段, source-analysis/v0.4.0-alpha.2 关键事实 + 数据面速查, compatibility-guide §三十七"
+
+  llm-type-map-declarations-040a3:
+    source: "0.4.0-alpha.3 LLM 四张 map（MessageSourceMap/ContentBlockMap/FinishReasonMap/ModelModalityMap）的 declare module 从 @deepseek-ai/dsh-llm 改到 @deepseek-ai/dsh-llm/types（仅 TS）；官方指南 v0.4.0-alpha.3/llm-type-map-declarations；migration §十七 17.1；source-analysis/v0.4.0-alpha.3 §1"
+    evidence:
+      - "MAIN: git show dsh-v0.4.0-alpha.3:docs/upgrade-guide/v0.4.0-alpha.3/llm-type-map-declarations/guide.md | grep -c 'dsh-llm/types'  # ≥1"
+      - "MAIN: git diff dsh-v0.4.0-alpha.2 dsh-v0.4.0-alpha.3 -- packages/llm/llm/src/types.ts packages/core/tools/src/types.ts packages/skill/skill/src/index.ts  # declare module '@deepseek-ai/dsh-llm' → '/types'（仅类型 import）"
+      - "MAIN: git grep -l \"declare module '@deepseek-ai/dsh-llm'\" dsh-v0.4.0-alpha.3 -- packages | wc -l  # 0（全部改 '/types'）"
+      - "MAIN: git show dsh-v0.4.0-alpha.3:packages/core/tools/src/types.ts | grep -c \"declare module '@deepseek-ai/dsh-llm/types'\"  # ≥1"
+    status: VERIFIED   # 官方指南 + 源码 diff + grep；浏览器编译/运行时未复跑（PENDING）
+    feeds: "peer-adapt VD-030-040-25, host-matrix dsh-0.4.0-alpha.3 settings_registration_api, host-internals anchors 0.4.0-alpha.3 段, source-analysis/v0.4.0-alpha.3 §1, compatibility-guide §三十八, dsh-plugin-dev SKILL §2/§7"
+
+  transcript-width-variables-040a3:
+    source: "0.4.0-alpha.3 落地 v0.4.0-alpha.2/transcript-width-variables：Chat 消息列重置 --dsh-chat-content-width 与 --dsh-composer-card-max-width，列内渲染器改 100% + --dsh-chat-bubble-max-width；migration §十七 17.2；source-analysis/v0.4.0-alpha.3 §2"
+    evidence:
+      - "MAIN: git show dsh-v0.4.0-alpha.3:docs/upgrade-guide/v0.4.0-alpha.2/transcript-width-variables/guide.md | grep -c 'dsh-chat-bubble-max-width'  # ≥1（挂 v0.4.0-alpha.2 目录、alpha.3 落地）"
+      - "MAIN: git diff --name-only dsh-v0.4.0-alpha.2 dsh-v0.4.0-alpha.3 -- docs/upgrade-guide | grep transcript-width-variables  # A docs/upgrade-guide/v0.4.0-alpha.2/transcript-width-variables/guide.md"
+      - "MAIN: git grep -n 'dsh-chat-bubble-max-width' dsh-v0.4.0-alpha.3 -- packages/client | head  # ≥1（消费处）"
+      - "MAIN: git show dsh-v0.4.0-alpha.3:docs/upgrade-guide/v0.4.0-alpha.2/transcript-width-variables/guide.md | grep -c '100%'  # ≥1（宽度改 100%）"
+    status: VERIFIED   # 官方指南 + 客户端源码 grep；真实渲染未复跑（PENDING）
+    feeds: "peer-adapt VD-030-040-26, host-matrix dsh-0.4.0-alpha.3 client_card_seat, host-internals anchors 0.4.0-alpha.3 段, source-analysis/v0.4.0-alpha.3 §2, compatibility-guide §三十八"
+
+  contract-facts-040a3:
+    source: "0.4.0-alpha.3 数据面：缝 148→147（仅移除 ctx.config 表行，声明搬家 API 仍在）、槽 161 不变、持久化 66 SHA 全不变、primitives 224、errors 54、settings/locale/工具目录/DOM 锚/vendor 零 diff、包 457→457、指南 333→335（+2）；闸门 blob 第 20 连续、会话格式 4；source-analysis/v0.4.0-alpha.3 关键事实"
+    evidence:
+      - "MAIN: git show dsh-v0.4.0-alpha.2:docs/capability-seams.md | grep -cE '^\\| .ctx'  # 148"
+      - "MAIN: git show dsh-v0.4.0-alpha.3:docs/capability-seams.md | grep -cE '^\\| .ctx'  # 147（−ctx.config 表行）"
+      - "MAIN: git show dsh-v0.4.0-alpha.3:docs/capability-seams.md | grep -c 'ctx.config'  # 0"
+      - "MAIN: git diff dsh-v0.4.0-alpha.2 dsh-v0.4.0-alpha.3 -- packages/client/config/src  # declare module 从 types.ts 挪到 client/index.ts（Context.config 仍在）"
+      - "MAIN: git ls-tree -r --name-only dsh-v0.4.0-alpha.3 -- docs/upgrade-guide | grep -c '/guide\\.md$'  # 335（alpha.2 为 333，+2：transcript-width-variables 挂 alpha.2 目录 + llm-type-map-declarations）"
+      - "MAIN: git ls-tree -r --name-only dsh-v0.4.0-alpha.3 -- packages | grep -c '/package\\.json$'  # 457（0 增 0 删）"
+      - "MAIN: git rev-parse dsh-v0.4.0-alpha.3:packages/boot/app-boot/src/plugin-compatibility.ts  # 2e4ca5736a77…（第 20 连续）"
+      - "MAIN: git diff --shortstat dsh-v0.4.0-alpha.2 dsh-v0.4.0-alpha.3  # 805 files changed, 5259 insertions(+), 1902 deletions(-)"
+    status: VERIFIED   # 逐面 git show/grep/ls-tree 计数实测
+    feeds: "peer-adapt VD-030-040-27 + VD-030-040-25/-26, dsh-plugin-dev SKILL §2/§7, host-internals anchors 0.4.0-alpha.3 段, source-analysis/v0.4.0-alpha.3 关键事实 + 数据面速查, compatibility-guide §三十八"
+
+  zero-fact-diff-040rc1:
+    source: "0.4.0-rc.1 零动作车：477 files = 473 个 package.json 只改 version 行 + 4 个 ui-settings-models 8 语欢迎语文案/测试文件；全部 16 个受监视面零事实 diff（闸门 blob 第 21 连续、会话格式 4、缝 147、槽 161、event 66、包 457、指南 335、工具目录 37、primitives/errors/settings/locale/DOM 锚/skill 缝/ctx.root 不动）；source-analysis/v0.4.0-rc.1 关键事实；migration §十八"
+    evidence:
+      - "MAIN: git diff --shortstat dsh-v0.4.0-alpha.3 dsh-v0.4.0-rc.1  # 477 files changed, 494 insertions(+), 486 deletions(-)"
+      - "MAIN: git diff --name-only dsh-v0.4.0-alpha.3 dsh-v0.4.0-rc.1 | grep -v '/package\\.json$'  # 4 文件：ui-settings-models locales.ts + 3 个测试/快照/scaffold"
+      - "MAIN: git diff --name-only dsh-v0.4.0-alpha.3 dsh-v0.4.0-rc.1 | grep -c \"/package\\.json$\"  # 473（只改 version 行）"
+      - "MAIN: git rev-parse dsh-v0.4.0-rc.1:packages/boot/app-boot/src/plugin-compatibility.ts  # 2e4ca5736a77…（第 21 连续）"
+      - "MAIN: git show dsh-v0.4.0-rc.1:docs/capability-seams.md | grep -cE '^\\| .ctx'  # 147；slot-catalog.ts key 161；package.json 457；guide.md 335"
+      - "MAIN: git diff --name-only dsh-v0.4.0-alpha.3 dsh-v0.4.0-rc.1 -- docs/upgrade-guide | wc -l  # 0（指南零 diff，+0）"
+      - "npm: npm view @deepseek-ai/dsh dist-tags --registry=https://registry.npmjs.org --json  # 2026-12-27 实测 latest=0.3.0-rc.5 / alpha=0.4.0-alpha.3 / next=0.4.0-rc.1"
+    status: VERIFIED   # 477 文件清单逐类过 + 逐面零 diff；运行时未复跑（PENDING）
+    feeds: "peer-adapt VD-030-040-28, host-matrix dsh-0.4.0-rc.1, host-internals anchors 0.4.0-rc.1 段, source-analysis/v0.4.0-rc.1 关键事实, compatibility-guide §三十九, dsh-plugin-dev SKILL §2/§7"
+
+  vendor-graduation-040rc1:
+    source: "0.4.0-rc.1 vendor 18 包从 *-alpha.4 转正稳定线（cordis 4.2.2-alpha.4→4.3.0、cosmokit 1.11.0、schemastery 3.21.0、timer 1.4.0、http 1.7.0、loader 等 1.3.0、element 0.4.0、fetch-file 1.1.0、im 六包 4.1.0/5.1.0），仅 package.json 的 version 行、vendor/**/src 零文件改动；枚举式 engines.dsh 补 0.4.0-rc.1；migration §十八 18.1；source-analysis/v0.4.0-rc.1 关键事实"
+    evidence:
+      - "MAIN: git diff --shortstat dsh-v0.4.0-alpha.3 dsh-v0.4.0-rc.1 -- vendor/  # 18 files changed, 18 insertions(+), 18 deletions(-)"
+      - "MAIN: git diff --name-only dsh-v0.4.0-alpha.3 dsh-v0.4.0-rc.1 -- vendor/ | grep -v '/package\\.json$' | wc -l  # 0（vendor 源码零改动）"
+      - "MAIN: git show dsh-v0.4.0-rc.1:vendor/cordis/package.json | grep -m1 version  # 4.3.0（alpha.3 为 4.2.2-alpha.4）"
+      - "MAIN: git show dsh-v0.4.0-rc.1:vendor/timer/package.json | grep -m1 version  # 1.4.0；schemastery 3.21.0；http 1.7.0；loader 1.3.0"
+    status: VERIFIED   # vendor diffstat + 版本串读取；运行时未复跑（PENDING）
+    feeds: "peer-adapt VD-030-040-29, host-matrix dsh-0.4.0-rc.1 key_package_names, host-internals anchors 0.4.0-rc.1 段, source-analysis/v0.4.0-rc.1 关键事实, compatibility-guide §三十九"

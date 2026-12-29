@@ -556,3 +556,48 @@ try { localStorage.removeItem(`dsh.star.${NS}.dismissed`) } catch { /* 隐私模
 | `agent-loop` 的 `agents` 配置删除 | 卡片若靠配置声明 Agent 再展示它 → 配置校验直接失败；改 `ctx.agents.create/resume` |
 
 > 处方与检测点：peer-adapt `VD-023-030-01` / `-02` / `-05` / `-07` / `-08`；锚点台账见 host-internals `references/anchors.md` 的 **0.3.0-alpha.1 漂移段**；作者面向叙事见 `dsh-docs-deliverables/plugin-framework/v0.3.0-migration.md`。
+
+## §11 0.3.0-rc.1 / rc.2 锚点刷新（2026-12-13 @bb6cdc3826 / 2026-12-17 @3c8592f541）
+
+**rc.1 对设置面零影响**（`data-plugin-config` 行号未漂 708/758/894/900、`settings` 包 blob 未变、七槽未动），本车只加了一个**设置卡之外**的席位 `conversation.session.panel.activity.item.actions`（行尾操作位）——写入卡片时若把「打开于别处/重跑/取消」塞进 activity 行尾，用该槽，别复用 `activity.item.content`。
+
+**rc.2 对设置面的影响有三处**，都只碰「卡片怎么落到插件管理器里」，不碰注册 API（`settings.section` / `settings.plugin.item` / `plugins.row.config` / `plugins.detail.*` 全未动，`SettingsForms` 未变）：
+
+| 变化 | 对设置卡片/面板的含义 |
+|---|---|
+| 插件详情页 DOM 锚**再漂 +3**：`data-plugin-config` → `PluginManagerPage.tsx` 的 **711 / 761 / 897 / 903**（rc.1 = 708/758/894/900）；CSS `PluginManagerPage.module.css` **零 diff**，`.detailSections` 仍 `display:flex; flex-direction:column; gap:32px; margin-top:32px`（**`:1604`**，旧文 `:1528` 早过期） | §3 的 `order` 压卡片手法**原样成立**；但**别把行号写进断言/文档坐标**——该手法已连漂三轮（696/745/863/869 → 708/758/894/900 → 711/761/897/903）。选择器按属性锚，动手前仍 `getComputedStyle(cont).display === 'flex'` |
+| **Computer use 收进内置设置**：`@deepseek-ai/dsh-cua-bundle` 退役；内置 `ui-cua` 行加 **`enabled: Volatile<boolean>`（rc.2 默认 false，⚠ **rc.3 起默认 true**，见 §12）**，入口 = Plugins → Built-in plugin settings → Computer use；profile 由 `migrate-cua.ts` 自动迁移 | 设置卡若画过「Computer use 开关/权限入口」，本车起要**读宿主内置行**而不是 bundle：patch 里写 `id: ui-cua` + `config: { enabled: true }`（patch 替换整段，其它字段要重述）；`enabled` 是 `Volatile` → 改值**热生效**，无需重启（宿主按 `ctx.reflect.provide('cuaEnabled', …)` 通知下游 native 行）。⚠ 自建组合不挂 ui-cua 行 → `inject: [cuaEnabled]` 等不到 |
+| 槽 +1：`plugins.item.control`（**keyed/root**，已占 key `ui-cua`）；`plugins.item` occupant +`cua ComputerUseSettings id 'ui-cua'`；`plugins.bundle.activation` / `plugins.bundle.config` 清掉 `dsh-cua-bundle` key | 想在**内置项卡片头 + 详情页头**同时挂一个小控件（开关/状态点），这是唯一正式席位（一个 entry 两处共用，按注册 id dispatch）；写在 `plugins.detail.actions` 只会出现在操作区。⚠ 在 bundle 槽上仍钉 `dsh-cua-bundle` key 的旧卡**永不渲染** |
+
+> 处方与检测点：peer-adapt `VD-030-030-08` / `-09` / `-11` / `-14`；锚点台账见 host-internals `references/anchors.md` 的 **0.3.0-rc.2 漂移段**；作者面向叙事见 `dsh-docs-deliverables/plugin-framework/v0.3.0-migration.md` §十九。
+
+## §12 0.3.0-rc.3 锚点刷新（2026-12-16 @181d6850ad）
+
+**对设置面注册 API 仍是零动作**：`data-plugin-config` 行号**未漂**（仍 **711 / 761 / 897 / 903**），`PluginManagerPage.module.css` **零 diff**，`.detailSections` 仍 `display:flex; flex-direction:column`（`:1604`）——§3 的 `order` 压卡片手法原样成立。
+
+本车对「设置卡里读什么值」有一处**静默翻转型**改动（编译期完全无感：typecheck / 单测 / build 全绿，用户升级后行为才变）：
+
+| 变化 | 对设置卡片/面板的含义 |
+|---|---|
+| **`ui-cua.enabled` / `offerSkill` 默认值翻转**（≥0.3.0-rc.3） | 依赖「默认关、用户自己开」的流程**必须在自己的 patch 里显式写 `enabled: false`**，不要依赖默认值；值与影响的主位在 peer-adapt `VD-030-030-17`。§11 行已就地标注 rc.3 翻转，旧「默认 false」不再构成契约 |
+| 新缝 `ctx.appCastOverlays` + 新 keyed 槽 `app-cast.overlay` | 想往**窗口预览**里挂内容：必须 **Host 端 `ctx.appCastOverlays.register({ key, watch })` 与 Client 端 `app-cast.overlay` 槽成对注册**——只注册一侧**永久空白且不报错**；`ctx.inject(['appCastOverlays'])` 在没有 app-cast 的宿主上永远等不到；已占 key `cua-pointer` 是**替换**官方指针而非叠加 |
+| 阻塞提问/审批的宿主级超时：`AskUserQuestionRequest` 的 `wait` 与 `timeoutMs` 互斥、`QuestionCardSnapshot.autoReject`、`ApprovalCardInput.rejectCountdown` | 卡片/面板若自绘「等待用户回答」的 UI，必须按宿主超时语义展示倒计时与自动处置结果，不要自己造一套超时（会与宿主裁决分叉） |
+| 内置 `chat` preset 收紧工具面：新增 `tool-registry-native.allow`、`working-directory-context.required` | 覆盖过 `preset-chat.config.plugins` 的 profile 要自己搬这两行才复刻官方行为；`required: false` 只省略**显示**，`ensure` 校验照做 |
+
+> 处方与检测点：peer-adapt `VD-030-030-15`（overlay 成对）/ `-16`（宿主级超时）/ `-17`（默认值翻转）/ `-18`（chat preset 收紧）；锚点台账见 host-internals `references/anchors.md` 的 **0.3.0-rc.3 漂移段**；作者面向叙事见 `dsh-docs-deliverables/plugin-framework/v0.3.0-migration.md` **§二十**。
+
+## §13 0.3.0-rc.4 / rc.5 与 0.4.0-alpha.1 锚点刷新（2026-12-24 @22a53e17f6 / @42235f1263 / @e018ed8b99）
+
+**rc.4 与 rc.5 对设置面零动作**：`data-plugin-config` 行号未漂（711/761/897/903），`PluginManagerPage` 零 diff，`docs/config-catalog.md` 零 diff，`settings/settings/src/index.ts` 零 diff；两车只动 `bash`/`pwsh` 的 `description` 执行期校验与终端卡模型（`isStatuslessShellCall`）。
+
+**0.4.0-alpha.1 是 0.3.0 线以来对设置面最重的一车之一**：
+
+| 变化 | 对设置卡片/面板的含义 |
+|---|---|
+| **插件详情页 DOM 锚再漂**：`data-plugin-config` → **578 / 629 / 861 / 866**（`unified.section` ×2、`css.detailSections`、`css.detailSection`）；`PluginManagerPage.tsx` 1816 行规模改动、`.module.css` 599 行改动；`.detailSections` 仍 `display:flex; flex-direction:column; gap:32px; margin-top:32px`（CSS `:1604` → **`:1739`**） | §3 的 `order` 压卡片手法**仍成立**（`section[data-plugin-config]` + CSS `order`），但**只按属性选择器**，别写类名或行号；动手前 `getComputedStyle` 确认 flex（`VD-030-040-14`） |
+| 新 core 缝 `ctx.auxiliaryModel` + 新包 `@deepseek-ai/dsh-auxiliary-model`：标题/Timeline/翻译默认改走 DeepSeek Flash（账号→API key→主模型，**改变内容去向与计费**）；设置迁移到 `auxiliary-model-session-title`（`config.model`）、`auxiliary-model-timeline-report`（`config.model`/`config.reasoningEffort`）、`auxiliary-model-translation`（`config.model`、`reasoningEffort`）；翻译 provider → **`llm`**、`llmTimeoutMs`/`llmMaxOutputTokens`；类型 `PaidTranslation*` → `LlmTranslationSpec` | **已退役的 Timeline effort 或非默认旧翻译限额会让设置加载器校验失败、整个插件不启动**；设置卡若展示/编辑标题模型、Timeline 推理档、翻译模型与限额，字段名与枚举值都换（`VD-030-040-11`）；`dsh web --dump-config` 核对显式覆盖（不含 schema 默认值） |
+| 设置卡里嵌的模型参数面：`compaction-basic` 拒 `compactionRetries`、`retainRatio`/`retainTokens` → `retainTail`、新 `minSummaryTokens`；CUA `relative` → `normalized`、系统输入默认开放（`useSystemInput`、`blockSystemInput` 省略时默认开）；`newFilePreview` 失效；`allowHostSwitch` 删 | 任何渲染这些配置字段的设置卡要更新可选字段与默认值说明（`VD-030-040-13` / `-08`） |
+| `settings/settings/src/index.ts` blob `0e6d232335c9` 零 diff；`schema` 注册 API（`settings.section` / `settings.plugin.item` / `plugins.row.config` / `plugins.detail.*`）未动；槽 152→160（+9/−1，删 `connectors.actions`） | 设置**注册**写法零动作；`plugins.section.detail`（keyed/root）与 `plugins.bundle.settings`（list/root）是新的详情/内置 bundle 设置席位（加性），`connectors.actions` 上的按钮失效（`VD-030-040-03`） |
+| 跨 minor 上界 `<0.4.0-0` 对 0.4.0-alpha.1 同样拒载 → `<0.5.0-0`；枚举清单补 `0.3.0-rc.5`、`0.4.0-alpha.1` | 写在 `engines.dsh`/peer 的区间（`VD-030-040-01`） |
+
+> 处方与检测点：peer-adapt `VD-030-040-01` / `-03` / `-08` / `-11` / `-13` / `-14`；锚点台账见 host-internals `references/anchors.md` 的 **0.4.0-alpha.1 漂移段**；作者面向叙事见 `dsh-docs-deliverables/plugin-framework/v0.4.0-migration.md` §八/§十。
