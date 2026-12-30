@@ -861,3 +861,62 @@ claims:
       - "MAIN: git show dsh-v0.4.0-rc.1:vendor/timer/package.json | grep -m1 version  # 1.4.0；schemastery 3.21.0；http 1.7.0；loader 1.3.0"
     status: VERIFIED   # vendor diffstat + 版本串读取；运行时未复跑（PENDING）
     feeds: "peer-adapt VD-030-040-29, host-matrix dsh-0.4.0-rc.1 key_package_names, host-internals anchors 0.4.0-rc.1 段, source-analysis/v0.4.0-rc.1 关键事实, compatibility-guide §三十九"
+
+  text-file-permissions-040rc2:
+    source: "0.4.0-rc.2 维护车：POSIX 上 write / apply_patch（Add File）/ ctx.fs.writeText 新建文本文件默认 mode 0600→0644（替换已有文件保留 rwx 位；umask 022 时同机可读）；唯一新增指南 docs/upgrade-guide/v0.4.0-rc.2/new-text-file-permissions；source-analysis/v0.4.0-rc.2 核心变更；migration §二十 20.1"
+    evidence:
+      - "SNAP: git -C <外置根>/_tmp-dsh-041/repo diff --name-status dsh-v0.4.0-rc.1 dsh-v0.4.0-rc.2 -- docs/upgrade-guide  # A v0.4.0-rc.2/new-text-file-permissions/guide.md（+ zh + i18n）"
+      - "SNAP: git -C $repo show dsh-v0.4.0-rc.2:docs/upgrade-guide/v0.4.0-rc.2/new-text-file-permissions/guide.md | head -30  # request mode 0644 instead of 0600"
+      - "SNAP: git -C $repo diff dsh-v0.4.0-rc.1 dsh-v0.4.0-rc.2 -- packages/fs packages/util/file-operations  # 创建模式 0644 实现与测试"
+    status: VERIFIED   # 官方指南 + 快照仓 diff（官方 codeload tarball 解包建仓）；POSIX 实跑未复测（PENDING）
+    feeds: "peer-adapt VD-030-040-30, host-matrix dsh-0.4.0-rc.2, host-internals anchors 0.4.0-rc.2 段, source-analysis/v0.4.0-rc.2 核心变更, compatibility-guide §四十, v0.4.0-migration §二十"
+
+  zero-fact-diff-040rc2:
+    source: "0.4.0-rc.2 维护车：587 files / +2868 / −742（官方 tarball 快照仓 diff）；16 面中仅 guides 真变（335→336），engines blob-only（version 行）；其余 14 面零 diff：闸门 blob 2e4ca5736a77 第 22 连续、会话格式 4、缝 147、槽 161、event 66（SHA 全不变）、primitives 224、errors 54、settings、locale、DOM 锚 578/629/861/866、工具目录、skill 缝、包 457（0/0）、vendor 零 diff；source-analysis/v0.4.0-rc.2 关键事实"
+    evidence:
+      - "SNAP: git -C $repo diff --shortstat dsh-v0.4.0-rc.2 dsh-v0.4.0-rc.1  # 587 files changed, 2868 insertions(+), 742 deletions(-)"
+      - "SNAP: git -C $repo rev-parse dsh-v0.4.0-rc.2:packages/boot/app-boot/src/plugin-compatibility.ts  # 2e4ca5736a77…（第 22 连续）"
+      - "SNAP: git -C $repo show dsh-v0.4.0-rc.2:docs/capability-seams.md | grep -cE '^\\| .ctx'  # 147"
+      - "SNAP: git -C $repo show dsh-v0.4.0-rc.2:packages/extensions/cordis-client-runner/src/client/slot-catalog.ts | grep -c \"^    key: '\"  # 161"
+      - "SNAP: git -C $repo ls-tree -r --name-only dsh-v0.4.0-rc.2 -- docs/upgrade-guide | grep -c '/guide\\.md$'  # 336；packages package.json 457"
+      - "SNAP: git -C $repo diff --shortstat dsh-v0.4.0-rc.1 dsh-v0.4.0-rc.2 -- vendor/  # 空（零 diff）"
+      - "npm: npm view @deepseek-ai/dsh dist-tags --registry=https://registry.npmjs.org --json  # 2026-12-30 latest=next=0.4.0-rc.2 / alpha=0.4.1-alpha.1"
+    status: VERIFIED   # 快照仓逐面计数 + diff；运行时未复跑（PENDING）
+    feeds: "peer-adapt VD-030-040-30, host-matrix dsh-0.4.0-rc.2, host-internals anchors 0.4.0-rc.2 段, source-analysis/v0.4.0-rc.2 关键事实, compatibility-guide §四十"
+
+  contract-facts-041a1:
+    source: "0.4.1-alpha.1 开线车数据面：3996 files / +64766 / −27442；缝 147→149、槽 161→163、primitives 224→229（+5）、包 457→460（+3）、指南 336→353（+17 全挂 v0.4.1-alpha.1/）、tool-catalog.md 变；零 diff：闸门 blob 2e4ca5736a77 第 23 连续、会话格式 4、errors 54、persistence 66（SHA 全不变）、DOM 锚 578/629/861/866、locale、skill 缝、engines.node 值；vendor 4.3.0→4.3.1-alpha.1（61 files / +266 / −223）；source-analysis/v0.4.1-alpha.1 关键事实"
+    evidence:
+      - "SNAP: git -C $repo diff --shortstat dsh-v0.4.0-rc.2 dsh-v0.4.1-alpha.1  # 3996 files changed, 64766 insertions(+), 27442 deletions(-)"
+      - "SNAP: git -C $repo rev-parse dsh-v0.4.1-alpha.1:packages/boot/app-boot/src/plugin-compatibility.ts  # 2e4ca5736a77…（第 23 连续）"
+      - "SNAP: git -C $repo show dsh-v0.4.1-alpha.1:docs/capability-seams.md | grep -cE '^\\| .ctx'  # 149"
+      - "SNAP: git -C $repo show dsh-v0.4.1-alpha.1:packages/extensions/cordis-client-runner/src/client/slot-catalog.ts | grep -c \"^    key: '\"  # 163"
+      - "SNAP: git -C $repo ls-tree -r --name-only dsh-v0.4.1-alpha.1 -- packages | grep -c '/package\\.json$'  # 460"
+      - "SNAP: git -C $repo ls-tree -r --name-only dsh-v0.4.1-alpha.1 -- docs/upgrade-guide | grep -c '/guide\\.md$'  # 353"
+      - "SNAP: git -C $repo diff --shortstat dsh-v0.4.0-rc.2 dsh-v0.4.1-alpha.1 -- vendor/  # 61 files changed, 266 insertions(+), 223 deletions(-)"
+      - "SNAP: git -C $repo show dsh-v0.4.1-alpha.1:packages/core/session/src/types.ts | grep -n 'export const SESSION_FORMAT_VERSION'  # :93 = 4"
+    status: VERIFIED   # 快照仓逐面计数 + diff；运行时未复跑（PENDING）
+    feeds: "peer-adapt VD-030-041-01, host-matrix dsh-0.4.1-alpha.1, host-internals anchors 0.4.1-alpha.1 段, source-analysis/v0.4.1-alpha.1 关键事实, compatibility-guide §四十一, v0.4.1-migration §一/§二"
+
+  slots-primitives-seams-041a1:
+    source: "0.4.1-alpha.1 的 8 个真变面：槽 +2（permission.confirmation.content、tool.call.annotation）、primitives 导出 +5（DisclosureAccessoryProvider、DisclosureAccessoryProviderProps、PermissionIconAutoReviewOffMedium、PermissionIconAutoReviewOffRegular、RiskConfirmationRemember）、缝 +2（cuaTools、deepseekAccountNotifications）、包 +3（deepseek-account-notifications、tool-cua、shell-local）、指南 +17；旧槽零删改、旧导出零删除（加性）；sync.mjs rc.2→a1：slots +2/−0、primitives +5/−0、seams +2/−0、layout +3/−0"
+    evidence:
+      - "SNAP: git -C $repo show dsh-v0.4.1-alpha.1:docs/capability-seams.md | grep -E 'cuaTools|deepseekAccountNotifications'  # 两行新缝"
+      - "SNAP: git -C $repo diff dsh-v0.4.0-rc.2 dsh-v0.4.1-alpha.1 -- packages/extensions/cordis-client-runner/src/client/slot-catalog.ts | grep '^+' | grep 'key:'  # +2 槽"
+      - "SNAP: git -C $repo diff dsh-v0.4.0-rc.2 dsh-v0.4.1-alpha.1 -- packages/client/ui-primitives/src/client/index.ts | grep '^+' | grep export  # +5 导出"
+      - "SNAP: git -C $repo diff --name-status dsh-v0.4.0-rc.2 dsh-v0.4.1-alpha.1 -- packages | grep '/package\\.json$' | grep '^A'  # 3 新包"
+    status: VERIFIED   # 快照仓 diff + 计数；运行时未复跑（PENDING）
+    feeds: "peer-adapt VD-030-041-01, host-internals anchors 0.4.1-alpha.1 段, source-analysis/v0.4.1-alpha.1 数据面速查, compatibility-guide §四十一, v0.4.1-migration §二"
+
+  cordis-fiber-041a1:
+    source: "Cordis 4.3.0→4.3.1-alpha.1（vendor 61 files 实改）：CordisError→FiberError、INACTIVE_EFFECT 拆 NOT_LIVE/DISPOSED、fiber.uid 弃用→fiber.id、assertActive→assertLive、runtime.fibers 变 Set、ctx.bail()/ctx.serial() 遇 false 即停、isBailed 移除（cosmokit isNullable）、fiber signal 在 UNLOADING 同步 abort；官方 4 篇指南 cordis-bail-result / cordis-fiber-error / cordis-fiber-liveness / cordis-fiber-signal（v0.4.1-alpha.1/）；v0.4.1-migration §三"
+    evidence:
+      - "SNAP: git -C $repo diff --shortstat dsh-v0.4.0-rc.2 dsh-v0.4.1-alpha.1 -- vendor/  # 61 files changed"
+      - "SNAP: git -C $repo show dsh-v0.4.1-alpha.1:vendor/cordis/package.json | grep -m1 version  # 4.3.1-alpha.1"
+      - "SNAP: git -C $repo diff dsh-v0.4.0-rc.2 dsh-v0.4.1-alpha.1 -- vendor/cordis/src | grep -E '^\\+.*(FiberError|NOT_LIVE|DISPOSED|assertLive)' | head  # 新符号"
+      - "GUIDE: docs/upgrade-guide/v0.4.1-alpha.1/cordis-fiber-error/guide.md（CordisError→FiberError / NOT_LIVE / DISPOSED）"
+      - "GUIDE: docs/upgrade-guide/v0.4.1-alpha.1/cordis-fiber-liveness/guide.md（fiber.id / isDisposed / assertLive / runtime.fibers Set）"
+      - "GUIDE: docs/upgrade-guide/v0.4.1-alpha.1/cordis-bail-result/guide.md（false 即停 / isBailed→isNullable）"
+      - "GUIDE: docs/upgrade-guide/v0.4.1-alpha.1/cordis-fiber-signal/guide.md（UNLOADING 同步 abort）"
+    status: VERIFIED   # 官方指南 + vendor diff/源码 grep；运行时未复跑（PENDING）
+    feeds: "peer-adapt VD-030-041-02, host-internals anchors 0.4.1-alpha.1 段, source-analysis/v0.4.1-alpha.1 核心变更, compatibility-guide §四十一, v0.4.1-migration §三"

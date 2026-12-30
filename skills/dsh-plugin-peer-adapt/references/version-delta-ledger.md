@@ -2011,6 +2011,211 @@
 
 ---
 
+## §21 0.4.0-rc.1 → 0.4.0-rc.2（**0.4.0 线维护车**：POSIX 新建文本文件默认 `0644`，其余 14 面零 diff；ID 两段同为 040 = 线内断代）
+
+> 基线 `dsh-v0.4.0-rc.1` → `dsh-v0.4.0-rc.2`（`29eacede0b60be1d4943f53ab40854d55a207ffd`，npm 2026-12-29 19:51:58 +08）。587 files / +2868 / −742。受监视 16 面仅 `guides` 真变（+1，335→336）+ `engines` blob-only；其余 14 面零 diff。
+
+### VD-030-040-30 · rc.2 维护车：POSIX 新建文本文件默认 `0644`（`write`/`apply_patch`/`ctx.fs.writeText`）；闸门 blob 第 22 连续、其余 14 面零 diff（症状：升级后 `ls -l` 新文件是 `-rw-r--r--` 而非 `-rw-------` / 同机其他用户能读敏感文件 / 枚举式 `engines.dsh` 少 `0.4.0-rc.2` 一行）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | **0.4.0-rc.2**：POSIX 上 `write`、`apply_patch`（`Add File`）与 `ctx.fs.writeText` 创建**新**文本文件请求 mode 由 `0600` 改 **`0644`**（替换已有文件保留原 rwx 位）；`umask 022` 时同机可读。官方指南 `v0.4.0-rc.2/new-text-file-permissions`。闸门 blob `2e4ca5736a77` 第 22 连续、上界 `<0.5.0-0` 保持；会话格式 4；缝 147、槽 161、event 66（SHA 全不变）、primitives 224、errors 54、settings、locale、DOM 锚 578/629/861/866、工具目录、skill 缝、包 457（0/0）、vendor（仍 `4.3.0` 稳定线）全零 diff；`engines.node` 值不变。 |
+| 断裂面 | 🟡 行为变化（权限变宽）；🟡 枚举式 `engines.dsh` 补一行。无 API 删除/改名。 |
+| 运行时症状 | `write`/`apply_patch` 新文件在 `umask 022` 下为 `-rw-r--r--`（原 `-rw-------`）；同机其他用户可读敏感文件；`ctx.fs.writeText` 新建的凭证/配置同样变 0644。 |
+| 检测点代码 | `git diff --name-only dsh-v0.4.0-rc.1 dsh-v0.4.0-rc.2 \| grep -v '/package\.json$'`（132 个非清单文件；`docs/upgrade-guide` 只 A `v0.4.0-rc.2/new-text-file-permissions/guide.md`）；`git show dsh-v0.4.0-rc.2:docs/upgrade-guide/v0.4.0-rc.2/new-text-file-permissions/guide.md`；`git rev-parse dsh-v0.4.0-rc.2:packages/boot/app-boot/src/plugin-compatibility.ts`（`2e4ca5736a77…`）。 |
+| 兜底处方 | 要 `0600` 的：启动前 `umask 077`（桌面继承图形会话 umask，SSH 用远端 helper umask），或 `mkdir -m 700 private` 私有目录存放；写完 `ls -l` 核对；枚举式 `engines.dsh` 补 `0.4.0-rc.2`。其余不用改。 |
+| 证据 | VERIFIED（源码级）：指南文本 + 快照仓 diff + 逐面计数；运行时/POSIX 实跑未复测（PENDING）。 |
+| 先例仓 | 在 POSIX 上经 `write`/`apply_patch`/`ctx.fs.writeText` 写敏感文件的插件；用枚举式 `engines.dsh` 清单的插件 |
+
+---
+
+## §22 0.4.0-rc.2 → 0.4.1-alpha.1（**0.4.1 线开线车 · 作者面向断裂回归**：槽 +2、primitives +5、缝 +2、包 +3、指南 +17；Cordis 4.3.1-alpha.1 fiber 生命周期、writeText 必填 FsWriteOptions、SessionSnapshot.inbox、agentPresets.select、CUA preset opt-in、默认 ptc；ID 两段 041 = 0.4.1 线）
+
+> 基线 `dsh-v0.4.0-rc.2` → `dsh-v0.4.1-alpha.1`（`c66d0951286d8351e85186dc50d660ae2703ba4c`，npm 2026-12-29 21:36:14 +08）。3996 files / +64766 / −27442。**16 面中 8 面真变**：槽 161→163、primitives 224→229、缝 147→149、包 457→460、指南 336→353（+17）、`tool-catalog.md` 变、`settings`/`cordis-root` blob-only。零 diff：闸门 blob `2e4ca5736a77` 第 23 连续、会话格式 4、errors 54、persistence 66（SHA 全不变）、DOM 锚 578/629/861/866、locale、skill 缝、`engines.node` 值。vendor `4.3.0`→**`4.3.1-alpha.1`** 家族（61 files / +266 / −223）。npm 2026-12-30：`alpha`=0.4.1-alpha.1、`latest`=`next`=0.4.0-rc.2。数据层 → [../../dsh-docs-deliverables/source-analysis/v0.4.1-alpha.1/README.md](../../../dsh-docs-deliverables/source-analysis/v0.4.1-alpha.1/README.md)（若相对路径不适用，按仓储根找 `source-analysis/v0.4.1-alpha.1/`）。
+
+### VD-030-041-01 · a1 数据面：新槽 2（`permission.confirmation.content`、`tool.call.annotation`）+ primitives 导出 5 + 新缝 2（`cuaTools`、`deepseekAccountNotifications`）+ 包 +3（症状：想给权限确认弹层/工具调用注解塞内容没有席位 / 想 import `DisclosureAccessoryProvider` 等新导出找不到 / `ctx.cuaTools`、`ctx.deepseekAccountNotifications` 取不到 / 新包路径 import 断 / 按旧计数断言 161 槽 147 缝 224 导出 457 包 336 指南失败）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | 槽 **161→163（+2/−0）**：`permission.confirmation.content`、`tool.call.annotation`；primitives 导出 **224→229（+5/−0）**：`DisclosureAccessoryProvider`、`DisclosureAccessoryProviderProps`、`PermissionIconAutoReviewOffMedium`、`PermissionIconAutoReviewOffRegular`、`RiskConfirmationRemember`；缝 **147→149（+2/−0）**：`cuaTools`、`deepseekAccountNotifications`；包 **457→460（+3/−0）**：`@deepseek-ai/dsh-deepseek-account-notifications`、`@deepseek-ai/dsh-tool-cua`、`@deepseek-ai/dsh-shell-local`；指南 **336→353（+17，全挂 `v0.4.1-alpha.1/`）**；工具目录 `docs/tool-catalog.md` 变（数据层）；`settings`/`cordis-root`/`engines` blob-only。枚举式 `engines.dsh` 补 `0.4.1-alpha.1`。 |
+| 断裂面 | 🔴 槽/primitives 作者面向新增面（旧槽零删改、旧导出零删除）；🟡 锚点：缝/包/指南/工具目录计数与清单。 |
+| 运行时症状 | 想给权限确认扩展内容 / 工具调用加注解没有槽位；import 新导出编译失败；新缝未注入取不到；新旧计数断言失败。 |
+| 检测点代码 | `git show T:docs/capability-seams.md \| grep -cE '^\| .ctx'` → 149；`git show T:packages/extensions/cordis-client-runner/src/client/slot-catalog.ts \| grep -c "^    key: '"` → 163；`git diff R T -- packages/client/ui-primitives/src/client/index.ts \| grep '^+' \| grep export`；`git ls-tree -r --name-only T -- packages \| grep -c '/package\.json$'` → 460；指南 `…/guide\.md$` → 353。 |
+| 兜底处方 | 可用新槽与 5 个新导出；用新缝要注入（`cuaTools` 对应 CUA 工具面、`deepseekAccountNotifications` 对应新通知包）；枚举式 `engines.dsh` 补 `0.4.1-alpha.1`；区间 `<0.5.0-0` 免改。 |
+| 证据 | VERIFIED（源码级）：sync.mjs 16 面 + 快照仓 diff/grep；运行时未复跑（PENDING）。 |
+| 先例仓 | 用 `conversation.chat.flow`/权限确认槽/工具注解的客户端插件；`@deepseek-ai/dsh-client-ui-primitives` 消费者；注入新服务的 Host 插件 |
+
+### VD-030-041-02 · Cordis `4.3.1-alpha.1` fiber 生命周期四篇：`CordisError`→`FiberError`、`INACTIVE_EFFECT`→`NOT_LIVE`/`DISPOSED`、`fiber.uid`→`fiber.id`/`assertLive()`、`runtime.fibers` Set、bail/serial 遇 `false` 即停、`isBailed` 删、signal 同步 abort（症状：`CordisError is not exported` / `FiberError` 用法 / catch `INACTIVE_EFFECT` 不再命中 / `fiber.uid` 在 dispose 后变 null / `assertActive is not a function` / `runtime.fibers.length` undefined / listener 返回 `false` 后后续 listener 不再跑 / `isBailed` 不存在 / abort listener 里 restart 报错）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | vendor cordis `4.3.0`→**`4.3.1-alpha.1`**（cosmokit 1.11.1-alpha.1、schemastery 3.21.1-alpha.1、timer 1.4.1-alpha.1、http 1.7.1-alpha.1、loader 1.3.1-alpha.1；vendor 61 files / +266 / −223，cordis src 实改）。①`CordisError`→**`FiberError`**（跨 copy 用 `FiberError.is(error)`，`FiberError.messages`）；`INACTIVE_EFFECT` 拆 **`NOT_LIVE`**（与 unloading/pending startup 竞争、对非 live fiber 注册 effect）与 **`DISPOSED`**（对已永久 dispose 的 fiber `restart()`/`update()`/`ctx.schedule.submit()`），本 core 不发 `PENDING`。②`fiber.id` 只读数字、dispose 后保持；`fiber.uid` 弃用（disposal 开始后 null）；旧 `uid===null` → **`fiber.isDisposed`**；判 live 用 **`fiber.isLive` / `fiber.assertLive()`**（不是 `!isDisposed`；`isReady` 判服务可用）；`runtime.fibers` 变 **`Set`**（`.size`、可迭代）；`ctx.schedule.submit()` 守卫用 `!fiber.isDisposed`；自构 `PluginFiber`（`@deepseek-ai/dsh-action-cards`）父链每 fiber 给 `isLive` 替 `uid`+`state`。③`ctx.bail()`/`ctx.serial()` 在首个非 null/undefined 返回值停，**`false` 也停**（原 false=继续）；`isBailed` 出口移除 → `@deepseek-ai/cosmokit` 的 `isNullable` 取反。④live 时取得的 `fiber.signal` 在进入 `UNLOADING` 时**同步 abort**（原延迟一个 microtask，早于 `internal/status` 通知）；abort listener 不得改 fiber 状态。 |
+| 断裂面 | 🔴 导出类/错误码/属性/方法改名 + 派发语义翻转；🔴 依赖 `false` 表示「继续」的 bail/serial listener；🟡 自构 `PluginFiber` 类型。 |
+| 运行时症状 | `CordisError`/`isBailed` import 失败；`INACTIVE_EFFECT` 分支永不命中；`fiber.uid` null 误判；`assertActive` 不存在；`.length` undefined；bail listener 返 `false` 提前终止；abort listener 里 `restart()`/`dispose()` 抛状态错；卸载后读到旧 signal 已 abort 的时机变化。 |
+| 检测点代码 | `git diff R T -- vendor/cordis/`（4.3.0→4.3.1-alpha.1）；`git grep -n "FiberError\|NOT_LIVE\|DISPOSED\|assertLive\|isLive" T -- vendor/cordis/src \| head`；指南 4 篇 `docs/upgrade-guide/v0.4.1-alpha.1/cordis-{bail-result,fiber-error,fiber-liveness,fiber-signal}/guide.md`。 |
+| 兜底处方 | import/检查改 `FiberError`（跨 copy 用 `.is()`）；catch 改 `NOT_LIVE`/`DISPOSED`；`fiber.uid`→`fiber.id`、`uid===null`→`isDisposed`、`assertActive`→`assertLive`、`.length`→`.size`；bail/serial listener 想继续就返回 `null`/`undefined`；`isBailed(x)`→`!isNullable(x)`；abort listener 只做不改状态的清理，restart/dispose 移到生命周期拥有者。 |
+| 证据 | VERIFIED（指南文本 + vendor diff/源码 grep）；运行时行为未复跑（PENDING）。 |
+| 先例仓 | 所有注入 Cordis / 监听生命周期回调 / 用 bail/serial 的插件；自构 `PluginFiber` 的测试替身 |
+
+### VD-030-041-03 · `agentPresets.recompose` 删 → `agentPresets.select(agent, id)`（症状：`ctx.agentPresets.recompose is not a function` / `agent-preset/locked` / 手 append `agent-preset/selected` 后日志出现两条）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | Host 服务不再暴露 `recompose(agent.ctx, id)`；改 **`ctx.agentPresets.select(agent, id)`**，返回解析出的 preset ID 字符串；`select` 串行化每 Agent 切换、检查 Session 是否允许切换、并记录 `agent-preset/selected`；建 Agent 仍 `mount(agentCtx, id)`；运行中或已按记录 preset 启动的 turn 抛 `agent-preset/locked`（`agent-preset/locked`）。 |
+| 断裂面 | 🔴 方法删除/改名；🟡 行为（自动记录选择）。 |
+| 运行时症状 | `recompose` undefined；切换 preset 未生效或抛 `agent-preset/locked`；会话日志重复 `agent-preset/selected`。 |
+| 检测点代码 | 指南 `docs/upgrade-guide/v0.4.1-alpha.1/agent-preset-select/guide.md`；`git grep -n "recompose\|select(" T -- packages/core/agent-presets \| head`。 |
+| 兜底处方 | `await ctx.agentPresets.recompose(agent.ctx, id)` → `await ctx.agentPresets.select(agent, id)`；删掉额外 append；捕获 `agent-preset/locked`；`composedPreset(agent.ctx)` 核对。 |
+| 证据 | VERIFIED（指南）；运行时未复跑（PENDING）。 |
+| 先例仓 | 调 `ctx.agentPresets` 的 Host 插件 / 切换预设的 preset 管理 UI 插件 |
+
+### VD-030-041-04 · 原生 Computer use 改 preset opt-in：preset 必须显式挂 `@deepseek-ai/dsh-tool-cua`（症状：升级后 `cua_run_code` 不见了 / Minimal 默认没 CUA / 自定义 preset 丢 CUA 工具与指令）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | 原生 CUA provider 不再向每个 Agent 注入工具/指令；preset 挂 **`@deepseek-ai/dsh-tool-cua`**（新包 `computer-use/tool-cua`）才获得工具、指令与可选 `computer-use` skill；内置 `ptc`/`standard`/`cua-*` 已按新法挂；**Minimal 默认不再提供 `cua_run_code`**，Chat/Minimal 省略该插件。 |
+| 断裂面 | 🔴 默认工具面收缩（自定义 preset / 保存的 built-in 插件清单替换）。 |
+| 运行时症状 | Agent 工具列表没有 `cua_run_code`；CUA 指令/技能缺失；image/Computer use 相关能力空。 |
+| 检测点代码 | 指南 `docs/upgrade-guide/v0.4.1-alpha.1/cua-preset-tools/guide.md`；`git show T:packages/computer-use/tool-cua/package.json`。 |
+| 兜底处方 | 用原生 CUA 的 preset 插件列表补 `@deepseek-ai/dsh-tool-cua` 一行（保存的自定义/替换 built-in 清单同样补）；不要依赖旧默认。 |
+| 证据 | VERIFIED（指南 + 新包存在）；运行时未复跑（PENDING）。 |
+| 先例仓 | 自定义 agent preset、保存过 built-in 替换清单的 profile |
+
+### VD-030-041-05 · 默认会话模式改 Agent Mode（`ptc`）；`standard` 变 Legacy、`minimal` 隐藏、内置 Creator preset（`cordis`）移除（症状：升级后新会话默认程序化工具调用 / `cordis` preset 报不存在 / `standard` 默认不再启用 / 旧 Standard/Creator 会话行为变 Legacy）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | Web / Desktop 默认 **Agent Mode（`ptc`）**；`sdk-preset`/headless 同默认程序化工具调用。除非用户关了 Chat，使用 `chat` 或打开无模式的导入 DeepSeek 会话启用 Chat（含升级前导入；保存的 Chat 默认仍生效）。`standard` 改 Legacy、默认禁用；`minimal` 隐藏；内置 Creator（`cordis`）移除。Web/Desktop 上保存的 Standard/Minimal/Creator 默认改选 Agent；可用自定义默认仍生效。存量 Standard/Creator 会话与定时任务走 Legacy（即使开关关）；Minimal 保持 Minimal；日志保留原 ID；`cordis` 在 profile 未自定义时解析到 `standard`。 |
+| 断裂面 | 🔴 默认工具调用模式与内置 preset 集合变化。 |
+| 运行时症状 | 新会话不再走旧 Standard/Chat 默认；引用 `cordis` preset 报找不到或落到 `standard`；`standard` 默认禁用。 |
+| 检测点代码 | 指南 `docs/upgrade-guide/v0.4.1-alpha.1/session-modes/guide.md`。 |
+| 兜底处方 | 要 Chat 的用户在设置里保留/启用 Chat 默认；依赖 Creator 的改自定义 preset；引用 `cordis` 的 profile 显式声明自己的 `cordis`；不要假设新会话是 `standard`。 |
+| 证据 | VERIFIED（指南）；运行时未复跑（PENDING）。 |
+| 先例仓 | 依赖默认 preset 的工具、定时任务、SDK/headless 调用方 |
+
+### VD-030-041-06 · `writeText`/`writeBytes` 第三参必填 `FsWriteOptions`；缺省/裸 guard 报 `FS_INVALID_ARGUMENT`；远端需 SSH protocol 4 / exec host protocol 2.0（症状：`FS_INVALID_ARGUMENT` / `writeText(k, v, expected)` 编译或运行报错 / 远端写文件失败 / `helperHash` 不匹配）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | `writeText`/`writeBytes` 第三参从可选 guard 改**必填 `FsWriteOptions`**（`{ createMode, expected? }`）；缺省或裸 guard → `FS_INVALID_ARGUMENT`；`createMode` 取 `0o000..0o777` 整数（旧文本请求 0o644 / 字节 0o600）；POSIX 上 `writeBytes` 也遵守宿主 umask；直接 `FileOperations` 同改；远端 SSH 客户端与 helper 一起升 **protocol 4** 并更新 `helperHash`；execution host **protocol 2.0** 默认 `daemon-2.js`，覆写 `daemonPath` 按主版本分路径。 |
+| 断裂面 | 🔴 函数签名（必填对象）；🔴 远端协议。 |
+| 运行时症状 | `FS_INVALID_ARGUMENT`；TS 报 `FileGuard` 不能赋给 `FsWriteOptions`；SSH / exec host 写文件被拒或 helper 不兼容。 |
+| 检测点代码 | 指南 `docs/upgrade-guide/v0.4.1-alpha.1/file-creation-mode/guide.md`；`git grep -n "createMode" T -- packages/fs/fs/src \| head`。 |
+| 兜底处方 | 调用改 `writeText(k, v, { createMode: 0o644, expected })`（私有 0o600；无条件写只留 createMode）；直接 `FileOperations` 同步；SSH 两端一起升级并更新 `helperHash` 重连；exec host 2.0 不共用 daemonPath。 |
+| 证据 | VERIFIED（指南 + 类型名）；运行时未复跑（PENDING）。 |
+| 先例仓 | 调 `ctx.fs.writeText/writeBytes` 的 Host 插件、自定义 fs provider、SSH/exec host 用户 |
+
+### VD-030-041-07 · `SessionSnapshot.pendingSubmissions` 删 → `inbox: InboxDisplay`；`PendingSubmissionPlacement` 去 `'transcript'`；`ChatFlowOwnerProps.admittingInputs` 必填（症状：`session.pendingSubmissions` undefined / 读 `placement === 'transcript'` 分支闲置 / 自定义 `conversation.chat.flow` 渲染器 TS 报缺 `admittingInputs` / 输入在准入阶段闪烁或消失）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | `@deepseek-ai/dsh-agent/types` 增 `AdmittingState`、`AdmittingWireState`、`InboxSettlement`、`SessionProjectionMap.admitting`；`dsh-api-session-controller/client`：`PendingSubmissionPlacement` 从 `'transcript' \| 'queued' \| 'steering'` 收敛为 `'queued' \| 'steering'`；`SessionSnapshot` 以 `readonly inbox: InboxDisplay`（`queue`/`admitting`/`steering`/`hasUnsettled`）取代 `pendingSubmissions`；`dsh-client-ui-chat/client`：`ChatFlowOwnerProps` 增必填 `readonly admittingInputs`（渲染在 `RunningStatus` 与空开头 Turn 控件之前，`pendingInputs` 仍在 running status 之后）。 |
+| 断裂面 | 🔴 类型字段删除 + 新增必填 props（夹具/自定义渲染器）。 |
+| 运行时症状 | 读 `pendingSubmissions` 得 undefined；`placement==='transcript'` 死分支；自定义 flow 渲染器缺 `admittingInputs` 报 TS 错或漏渲染准入中的输入。 |
+| 检测点代码 | 指南 `docs/upgrade-guide/v0.4.1-alpha.1/inbox-admitting-projection/guide.md`；`git grep -n "EMPTY_INBOX_DISPLAY\|admittingInputs" T -- packages \| head`。 |
+| 兜底处方 | 夹具 `inbox: EMPTY_INBOX_DISPLAY`；删 transcript 分支；读 `session.inbox`（queue/admitting/steering/hasUnsettled）；自定义 `conversation.chat.flow` 渲染 `props.admittingInputs`（在 running status 前），`pendingInputs` 留后。 |
+| 证据 | VERIFIED（指南）；运行时未复跑（PENDING）。 |
+| 先例仓 | 构造 `SessionSnapshot` 夹具/读它的客户端插件；自定义 chat flow 槽渲染器 |
+
+### VD-030-041-08 · 本地 shell provider 需共享 peer `@deepseek-ai/dsh-shell-local`；删 `assertServiceableBashConfig`/`assertServiceablePwshConfig` → `ctx.shell.resolve(request)`（症状：`dsh-shell-local` peer 缺失 / `assertServiceableBashConfig is not exported` / `LOCAL_SHELL_INVALID_CONFIG` / `timedOut`/`aborted` 结果与以前不同）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | `@deepseek-ai/dsh-bash-local`/`@deepseek-ai/dsh-pwsh-local` 需 peer **`@deepseek-ai/dsh-shell-local`**（同版本，新包 `shell/shell-local`）；共享 executor 需 `@deepseek-ai/dsh-timeout`、`@deepseek-ai/dsh-error`；删两个 `assertServiceable*Config` 导出，改 `ctx.shell.resolve(request)` 校验配置并取命令规格（不启进程）；无效配置 `resolve()` 抛 `LocalShellError`，工具结果记 `LOCAL_SHELL_INVALID_CONFIG`；单次非法 `LOCAL_SHELL_INVALID_REQUEST`。`onExpiry:'kill'` 时仅 executor 定时器先到才 `timedOut:true`；调用方先取消则准备阶段以调用方原因 reject、运行中 `aborted:true`。 |
+| 断裂面 | 🔴 导出删除 + 新 peer；🟡 结果语义。 |
+| 运行时症状 | 手管 peer 的组合缺 `@deepseek-ai/dsh-shell-local`；import 旧断言函数失败；调 `resolve()` 得 `LocalShellError`；取消后结果字段变了。 |
+| 检测点代码 | 指南 `docs/upgrade-guide/v0.4.1-alpha.1/local-shell-providers/guide.md`；新包 `git show T:packages/shell/shell-local/package.json`。 |
+| 兜底处方 | 手管 peers 的加 `@deepseek-ai/dsh-shell-local` 同版本并保留 `dsh-timeout`/`dsh-error`；删旧断言调用改用 `ctx.shell.resolve({command:'echo ok'})` 验证；按 `LOCAL_SHELL_INVALID_CONFIG`/`_REQUEST` 分开处理；取消语义按 handle 前后处理。 |
+| 证据 | VERIFIED（指南 + 新包）；运行时未复跑（PENDING）。 |
+| 先例仓 | 手管 peer 的 profile/组合；`dsh-bash-local`/`dsh-pwsh-local` 消费者；自定义 shell provider |
+
+### VD-030-041-09 · DeepSeek 账号服务收敛：`resolveRequestCredential`/`openChatHistoryExport`/三个通知方法移出 `ctx.deepseekAccount`；通知走 `ctx.deepseekAccountNotifications`、浏览器 `remote.accountNotifications`（症状：`resolveRequestCredential is not a function` / `openChatHistoryExport` 不存在 / `getNotifications` 等 undefined / `ctx.remote.account` 无通知方法 / 类型 import 断）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | `@deepseek-ai/dsh-deepseek-account` 只经 `ctx.deepseekAuth` 注册账号登录，不再代其他插件发 Harness API 请求：`resolveRequestCredential(url)` → `ctx.deepseekAuth.authorize({ accepts:['account'], consumer, billing, destination })`；`openChatHistoryExport(client)` → `@deepseek-ai/dsh-deepseek-chat-import` 自己发两条导出请求（`ChatHistoryExportAccess`/`ChatHistoryExport`/`ChatHistoryExportRequestOutcome` 等类型离 `deepseek-account/types`）；`getNotifications`/`getNotificationContent`/`reportNotificationEvent` → 同名方法在 **`ctx.deepseekAccountNotifications`**（新包 `@deepseek-ai/dsh-deepseek-account-notifications`，`AccountNotification*` 类型在新包 `/types`）；浏览器 Remote 命名空间 `account` → **`accountNotifications`**（名/参/回不变，注入 `remote:accountNotifications`）；`ctx.deepseekAuth` 增 `registerSource()` + 事件 `deepseek-auth/sources-changed`；`ctx.deepseekAccount` 增 Host-only `authorize(domain, path, client)`。 |
+| 断裂面 | 🔴 方法/类型/Remote 命名空间迁移；🟡 手搭组合需补 Host 行。 |
+| 运行时症状 | 调用旧方法 undefined；`ctx.remote.account.getNotifications` 不存在；组合缺 `@deepseek-ai/dsh-deepseek-account-notifications` 导致通知不出现/启动缺服务；测试替身提供旧方法失效。 |
+| 检测点代码 | 指南 `docs/upgrade-guide/v0.4.1-alpha.1/deepseek-credential-sources/guide.md`；`git grep -n "deepseekAccountNotifications\|accountNotifications" T -- packages/account \| head`。 |
+| 兜底处方 | `authorize(...)` 取凭据；手搭通知 UI 的组合加 Host 行 `- id: deepseek-account-notifications, name: '@deepseek-ai/dsh-deepseek-account-notifications'`；浏览器 `ctx.remote.accountNotifications` + `inject: ['remote:accountNotifications']`；类型从新包 `/types` 取；测试改 `ctx.effect(() => ctx.deepseekAuth.registerSource({ kind:'account', resolve }))`；监听 `internal/service` 刷就绪的改听 `deepseek-auth/sources-changed`。 |
+| 证据 | VERIFIED（指南）；运行时未复跑（PENDING）。 |
+| 先例仓 | 调 `ctx.deepseekAccount` 旧方法的 Host 插件；自搭账号通知 UI 的组合；替身账号服务的测试 |
+
+### VD-030-041-10 · Auto 模式按 response 整体 review：任一 deny 全 response 不跑、denial 终局、仅 review 失败才问用户（症状：`AUTO_REVIEW_FAILED` 不再出现 / Auto 行为与旧文档不符 / 之前被单独审的调用现在整批拒 / 移除 review 插件后会话转 Write）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | `@deepseek-ai/dsh-experimental-auto-review`：一个模型 response 的全部工具调用一起判（`run_code` 作为一个调用审，含程序内 `tools.*`）；默认全安全调用跳过 review；reviewer 拒任一调用则整个 response 不跑（两种审批策略一致）；denial 终局；仅 review 本身失败后才问用户；移除 review 插件时 Session 移到 Workspace write。 |
+| 断裂面 | 🔴 行为变化（Auto 用户、读 Auto 错误码/结果文本的脚本）。 |
+| 运行时症状 | 旧文档描述的逐调用审核/deny 后询问行为不再出现；`AUTO_REVIEW_FAILED` 语义变化；整批工具调用被拒。 |
+| 检测点代码 | 指南 `docs/upgrade-guide/v0.4.1-alpha.1/auto-review-response-review/guide.md`。 |
+| 兜底处方 | 按新语义更新测试/提示/文档；Auto 结果依赖 `AUTO_REVIEW_FAILED` 的脚本改判；需要人工确认的场景改审批策略。 |
+| 证据 | VERIFIED（指南）；运行时未复跑（PENDING）。 |
+| 先例仓 | Auto 模式用户（Web/headless）；脚本解析 Auto 错误码的维护者 |
+
+### VD-030-041-11 · 浏览器侧 unary Remote 二进制结果与文档预览 `content.data` 改 `Blob`（原 `Uint8Array`）（症状：`.length`/下标取字节变 undefined / 传给只收 `Uint8Array` 的函数报错 / `workspaceFiles.readBytes` 结果不再是 Uint8Array）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | 浏览器插件在 unary Remote 结果（含嵌套字段、`workspaceFiles.readBytes` 整文件/范围读）收到 **`Blob`**（原 `Uint8Array`）；文档预览 `content.kind==='bytes'` 时 `sidebar.right.tab.document` 渲染器与 `sidebar.right.tab.document.action` 控件收到 `content.data` 为 `Blob`；Host 仍 `Uint8Array`；请求参数与 multipart 线格式不变。 |
+| 断裂面 | 🟡 类型/运行时对象形状（浏览器侧）。 |
+| 运行时症状 | 代码把结果当 `Uint8Array`（`.length`、`subarray`、`TextDecoder.decode` 直接传）失效；文档预览渲染器读不到字节。 |
+| 检测点代码 | 指南 `docs/upgrade-guide/v0.4.1-alpha.1/browser-binary-results/guide.md`。 |
+| 兜底处方 | 浏览器侧改 `await blob.arrayBuffer()` / `blob.text()` / `Blob` 兼容 API；Host 侧不用改；预览控件按 `Blob` 处理 `content.data`。 |
+| 证据 | VERIFIED（指南）；运行时未复跑（PENDING）。 |
+| 先例仓 | 客户端浏览器插件读二进制 Remote 结果、实现文档预览渲染器/动作控件 |
+
+### VD-030-041-12 · pi-ai 1.12.0 模型目录收缩：删 22 个 chat 模型、11 个降容量、1 个 OpenCode 变 text-only（症状：`modelOverrides` 报缺失 entry / 为已删 ID 设 override 被拒 / 模型上下文容量变了 / 某 OpenCode 模型不能收图）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | pi-ai 1.11.0→1.12.0 内置 chat 目录：删 22 个条目（amazon-bedrock、huggingface、opencode/opencode-go、openrouter、vercel-ai-gateway）、11 个模型上下文容量下调、1 个 OpenCode 模型改 text-only；存量 `modelOverrides` 遇缺失 entry 报错，新 override 这些 ID 被拒；bedrock 每个被删模型保留一个地理前缀条目（如 `us.anthropic.claude-sonnet-4-5-20250929-v1:0`）。 |
+| 断裂面 | 🟡 目录数据变化（配置/模型选择）。 |
+| 运行时症状 | 启动校验报 `modelOverrides` 未知模型；仍引用被删 ID 的 preset/配置失效；容量变小触发更早压缩。 |
+| 检测点代码 | 指南 `docs/upgrade-guide/v0.4.1-alpha.1/pi-ai-1-12-model-catalog/guide.md`（含被删 ID 全表）。 |
+| 兜底处方 | 配置/overrides 删掉被删 ID 或改保留条目（bedrock 用地理前缀版）；容量变化重估压缩阈值；text-only 模型别传图。 |
+| 证据 | VERIFIED（指南）；运行时未复跑（PENDING）。 |
+| 先例仓 | 固定模型 ID 的 profile/预设/测试；`modelOverrides` 用户 |
+
+### VD-030-041-13 · `SourceErrorCode` 移除 `SOURCE_DISPOSAL_FAILED`（症状：代码分支/类型 switch 引用 `SOURCE_DISPOSAL_FAILED` 报错或永不命中）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | `@deepseek-ai/dsh-schedule` 不再把 storage 与 Session controller 清理失败合成 `SOURCE_DISPOSAL_FAILED`；Cordis 分别报每个失败；`SourceErrorCode` 不再含该码。 |
+| 断裂面 | 🟡 错误码删除（schedule 错误处理面）。 |
+| 运行时症状 | TS switch 缺该成员；运行时该码永不出现；依赖它的测试/日志处理闲置。 |
+| 检测点代码 | 指南 `docs/upgrade-guide/v0.4.1-alpha.1/schedule-cleanup/guide.md`。 |
+| 兜底处方 | 删该分支；分别处理 Cordis 报告的 storage/controller 清理失败。 |
+| 证据 | VERIFIED（指南）；运行时未复跑（PENDING）。 |
+| 先例仓 | 处理 schedule 清理错误或按 `SourceErrorCode` 分支的插件/脚本 |
+
+### VD-030-041-14 · 侧栏文本预览统一走 Code viewer；内置 Plain text 选项移除（症状：`Plain text` 选项消失 / 没有 code viewer 的自定义客户端预览报错而不是降级纯文本 / 文本预览渲染失败）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | 普通文本与源码文件统一走 Code viewer；viewer 缺失/加载/挂载失败显示错误（不再降级纯文本）；内置 Plain text 选项移除。 |
+| 断裂面 | 🟡 行为/选项移除（自定义客户端）。 |
+| 运行时症状 | 自定义客户端无 code viewer 时文本预览显示错误；找不到 Plain text 选项。 |
+| 检测点代码 | 指南 `docs/upgrade-guide/v0.4.1-alpha.1/sidebar-text-preview/guide.md`。 |
+| 兜底处方 | 自定义客户端提供 code viewer 渲染器；不再依赖 Plain text 选项；处理 viewer 错误态。 |
+| 证据 | VERIFIED（指南）；运行时未复跑（PENDING）。 |
+| 先例仓 | 自定义侧栏/预览渲染器、移除内置 viewer 的组合 |
+
+### VD-030-041-15 · `IWorkspaces` 增 `insideInstallationDirectory(path)`；安装目录内建 Workspace 被拒（新错 `workspace/installation-directory`），除非 `acceptInstallationDirectory: true`（症状：实现 `IWorkspaces` 报缺方法 / `workspace/create` 报 `workspace/installation-directory` / 安装版 Windows 在安装目录里选文件夹建 workspace 失败 / `openChatHistoryExport`…无关）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | Workspace controller 接可选 `installationDirectory`（仅安装版 Windows desktop 的 `desktop` profile 设置）；`@deepseek-ai/dsh-api-workspace-controller/client`：`IWorkspaces` 增必填 `insideInstallationDirectory(path)`、`create` 收 `WorkspaceCreateRequest`、`updateEnvironment` 收可选第三参 `{ acceptInstallationDirectory }`；`workspace/create` 与 `workspace/updateEnvironment` 拒绝安装目录内（或以下）尚未成为 Workspace 的目录，除非请求 `acceptInstallationDirectory: true`；新错误码 `workspace/installation-directory`；`@deepseek-ai/dsh-client-ui-workspace`（Edit workspace 对话框入口）相应变化。 |
+| 断裂面 | 🔴 接口新增必填方法（实现者/测试替身）+ 🟡 安装目录内行为被拒。 |
+| 运行时症状 | 实现 `IWorkspaces` 的插件/替身 TS 报缺 `insideInstallationDirectory`；安装版 Windows Desktop 在安装目录内建/改 workspace 被拒；既有安装目录内 Workspace 仍可用（只拒非 Workspace 的新建）。 |
+| 检测点代码 | 指南 `docs/upgrade-guide/v0.4.1-alpha.1/workspace-installation-directory/guide.md`。 |
+| 兜底处方 | 实现 `IWorkspaces` 的补 `insideInstallationDirectory(path)`；调用方处理 `workspace/installation-directory`，确属用户意图时带 `acceptInstallationDirectory: true`；自定义 Edit workspace 对话框入口同步。 |
+| 证据 | VERIFIED（指南）；运行时未复跑（PENDING）。 |
+| 先例仓 | 实现 `IWorkspaces`（含测试替身）的插件；注册 Edit workspace 对话框入口；在安装目录内建 workspace 的自动化 |
+
+
+---
+
 ## 附：症状词 → VD-ID 路由候选表（供 SKILL.md 首屏，症状词做首词）
 
 | 症状词（用户/日志原话形态） | 首选 VD-ID | 备选 |
@@ -2167,6 +2372,24 @@
 | 缝数 148→147 / ctx.config 不在 seam 表 / skill 缝 blob 变 | VD-030-040-27 | VD-030-040-24 |
 | 0.4.0-rc.1 要不要改 peer / 重算 SHA / cordis 4.3.0 有没有新行为 | VD-030-040-28 | VD-030-040-29 |
 | engines.dsh 枚举清单少 0.4.0-rc.1 / vendor 版本表 | VD-030-040-29 | VD-030-040-15 |
+| 新文件 `-rw-r--r--` / 新文件 0644 / umask 077 没生效 / 同机其他用户能读敏感文件 | VD-030-040-30 | — |
+| CordisError is not exported / FiberError / INACTIVE_EFFECT 不再命中 / NOT_LIVE / DISPOSED | VD-030-041-02 | — |
+| fiber.uid 为 null / assertActive is not a function / runtime.fibers.length undefined | VD-030-041-02 | — |
+| bail listener 返回 false 之后后续 listener 不再跑 / isBailed 不存在 | VD-030-041-02 | — |
+| ctx.agentPresets.recompose is not a function / agent-preset/locked / agent-preset/selected 重复 | VD-030-041-03 | — |
+| cua_run_code 不见了 / Minimal 默认没有 CUA / 自定义 preset 丢 CUA 工具 | VD-030-041-04 | — |
+| 新会话默认 ptc / Creator preset 找不到 / cordis preset 没了 / standard 变 legacy | VD-030-041-05 | — |
+| FS_INVALID_ARGUMENT / writeText 第三参 / createMode / helperHash / SSH protocol 4 | VD-030-041-06 | — |
+| pendingSubmissions undefined / SessionSnapshot.inbox / admittingInputs 缺失 | VD-030-041-07 | — |
+| assertServiceableBashConfig is not exported / dsh-shell-local peer / LOCAL_SHELL_INVALID_CONFIG | VD-030-041-08 | — |
+| resolveRequestCredential is not a function / openChatHistoryExport / remote.accountNotifications | VD-030-041-09 | — |
+| AUTO_REVIEW_FAILED 不再出现 / Auto 模式整批拒 / auto review 行为变 | VD-030-041-10 | — |
+| workspaceFiles.readBytes 返回 Blob / content.data 是 Blob / Uint8Array 失效 | VD-030-041-11 | — |
+| modelOverrides 缺失 entry / pi-ai 1.12 删模型 / 模型容量变了 / text-only | VD-030-041-12 | — |
+| SOURCE_DISPOSAL_FAILED 不在 SourceErrorCode / schedule 清理失败 | VD-030-041-13 | — |
+| Plain text 预览选项没了 / 侧栏文本预览显示错误 / code viewer 缺失 | VD-030-041-14 | — |
+| insideInstallationDirectory is not a function / workspace/installation-directory / acceptInstallationDirectory | VD-030-041-15 | — |
+| permission.confirmation.content / tool.call.annotation 新槽 / DisclosureAccessoryProvider / cuaTools / deepseekAccountNotifications | VD-030-041-01 | — |
 
 ---
 
@@ -2194,7 +2417,9 @@
 | §18 0.4.0-alpha.1→0.4.0-alpha.2（功能面大车：Timer std:timer、Forge 六子缝、ctx.sessionSearch、PTC 收敛、ctx.agents.create、Workspace Files WorkspaceLocation、11 SHA 换值） | 10 | 10 | 0 | 0 | 0 |
 | §19 0.4.0-alpha.2→0.4.0-alpha.3（类型面收口：LLM map 声明改 /types、transcript 宽度变量指南落地、缝表 −ctx.config） | 3 | 3 | 0 | 0 | 0 |
 | §20 0.4.0-alpha.3→0.4.0-rc.1（零动作车：版本串 + 欢迎语 + vendor 转正 cordis 4.3.0） | 2 | 2 | 0 | 0 | 0 |
-| **合计** | **155** | **149** | **2** | **4** | **0** |
+| §21 0.4.0-rc.1→0.4.0-rc.2（维护车：POSIX 新建文本默认 0644） | 1 | 1 | 0 | 0 | 0 |
+| §22 0.4.0-rc.2→0.4.1-alpha.1（0.4.1 开线：槽+2、primitives+5、缝+2、Cordis fiber 生命周期、writeText 必填、inbox 投影、agentPresets.select、CUA opt-in、默认 ptc） | 15 | 15 | 0 | 0 | 0 |
+| **合计** | **171** | **165** | **2** | **4** | **0** |
 
 > 说明：VD-016-017-07（bind 面 `update`→`mutate`/+`dispose`）已并入 VD-016-017-03 的迁移公式条目；VD-011-012-02b 为补号卡。
 > 等级取卡内**最高可用级**（同卡内若部分 PENDING 已在字段栏注明，不因局部待证降级）。

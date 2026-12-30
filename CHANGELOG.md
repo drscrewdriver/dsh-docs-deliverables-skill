@@ -11,6 +11,27 @@
 
 ---
 
+## [0.4.2] - 2026-12-30（0.4.0-rc.2 维护车 + 0.4.1-alpha.1 开线车：槽 +2 / primitives +5 / 缝 +2 / Cordis 4.3.1-alpha.1 fiber 生命周期 / writeText 必填 FsWriteOptions / 默认 ptc；VD-030-040-30、VD-030-041-01 ~ -15）
+
+- **`package.json`**：`version` 0.4.1 → **0.4.2**；`engines.dsh` 保持 `>=0.1.0-rc.8 <0.5.0-0`（0.4.0-rc.2 与 0.4.1-alpha.1 均覆盖）。
+- **数据源与口径**：外置 clone 是 shallow 且经代理 `git fetch` 拉不到新 tag；经 127.0.0.1:7897 从 codeload 下载 rc.1 / rc.2 / 0.4.1-alpha.1 官方 tarball、解包建快照仓（`<外置根>/_tmp-dsh-041/repo`）后用 sync.mjs 逐面比对。**commit 数不可考；文件级事实来自官方 tag tarball**。npm 2026-12-30 实测：`latest`=`next`=0.4.0-rc.2、`alpha`=0.4.1-alpha.1。
+- **新增 16 卡（`version-delta-ledger.md` §21 = rc.1→rc.2 1 卡、§22 = rc.2→alpha.1 15 卡；总 171 卡 / VERIFIED 165）**：
+  - **`VD-030-040-30`**（rc.2 维护车）POSIX 上 `write`/`apply_patch`/`ctx.fs.writeText` 新建文本文件默认 mode `0600`→**`0644`**（替换已有文件保留 rwx 位；敏感文件 `umask 077` 或 `mkdir -m 700` 私有目录）；指南 +1 `v0.4.0-rc.2/new-text-file-permissions`；其余 14 面零 diff（闸门 blob 第 22 连续、会话格式 4、缝 147、槽 161、event 66 SHA 全不变、primitives 224、errors 54、包 457、vendor 零 diff）。
+  - **`VD-030-041-01`**（a1 数据面）槽 161→**163**（+`permission.confirmation.content`、+`tool.call.annotation`）；primitives 导出 224→**229**（+`DisclosureAccessoryProvider`、+`DisclosureAccessoryProviderProps`、+`PermissionIconAutoReviewOffMedium`、+`PermissionIconAutoReviewOffRegular`、+`RiskConfirmationRemember`）；缝 147→**149**（+`cuaTools`、+`deepseekAccountNotifications`）；包 457→**460**（+`deepseek-account-notifications`/`tool-cua`/`shell-local`）；指南 336→**353**（+17 全挂 0.4.1-alpha.1）；工具目录变；闸门 blob 第 23 连续、errors/persistence/DOM 锚/locale/skill 缝零 diff。
+  - **`VD-030-041-02`**（Cordis `4.3.1-alpha.1`，vendor 61 files 实改）`CordisError`→`FiberError`（跨 copy `FiberError.is`）；`INACTIVE_EFFECT` 拆 `NOT_LIVE`/`DISPOSED`；`fiber.uid`→`fiber.id`、`assertActive`→`assertLive`、`runtime.fibers` 变 Set、`ctx.bail/serial` 遇 `false` 即停、`isBailed`→`!isNullable`、live fiber signal 进 `UNLOADING` 同步 abort。
+  - **`VD-030-041-03`** `agentPresets.recompose`→`agentPresets.select(agent,id)`（自动记 `agent-preset/selected`；`agent-preset/locked`）。
+  - **`VD-030-041-04`** 原生 CUA 改 preset opt-in：显式挂 `@deepseek-ai/dsh-tool-cua`；Minimal 默认无 `cua_run_code`。
+  - **`VD-030-041-05`** Web/Desktop 默认 Agent Mode（`ptc`）、`standard`→Legacy、`minimal` 隐藏、内置 Creator（`cordis`）移除。
+  - **`VD-030-041-06`** `writeText`/`writeBytes` 第三参必填 `FsWriteOptions { createMode, expected? }`（缺省 `FS_INVALID_ARGUMENT`）；SSH protocol 4 + `helperHash`、exec host protocol 2.0。
+  - **`VD-030-041-07`** `SessionSnapshot.pendingSubmissions`→`inbox: InboxDisplay`、`PendingSubmissionPlacement` 去 `'transcript'`、`ChatFlowOwnerProps.admittingInputs` 必填。
+  - **`VD-030-041-08`** `dsh-bash-local`/`dsh-pwsh-local` 需 peer `dsh-shell-local`；删 `assertServiceable*Config` → `ctx.shell.resolve()`。
+  - **`VD-030-041-09`** DeepSeek 账号服务收敛：`resolveRequestCredential`/`openChatHistoryExport`/通知三方法移出 `ctx.deepseekAccount`；通知走 `ctx.deepseekAccountNotifications` + 浏览器 `remote.accountNotifications`。
+  - **`VD-030-041-10`** Auto 按 response 整体 review；**`-11`** 浏览器 unary Remote 二进制改 `Blob`；**`-12`** pi-ai 1.12.0 目录删 22 模型；**`-13`** `SourceErrorCode` 去 `SOURCE_DISPOSAL_FAILED`；**`-14`** 侧栏文本预览走 Code viewer；**`-15`** `IWorkspaces.insideInstallationDirectory` + `workspace/installation-directory`。
+- **数据层（`dsh-docs-deliverables`）**：新增 `source-analysis/v0.4.0-rc.2/README.md`、`source-analysis/v0.4.1-alpha.1/README.md`；`source-analysis/README.md` 版本矩阵 +2 行、Breaking 速查 +2 行（并修好 3 条旧坏行）+ 轮次注；`plugin-framework/v0.4.0-migration.md` 追加 §二十；新增 `plugin-framework/v0.4.1-migration.md`；`compatibility-guide.md` 追加 §四十（rc.2）/ §四十一（a1）；`plugin-framework/README.md`、根 `README.md` 目录/指针/批次；`v0.2.2-migration.md`（primitives +5）、`v0.2.3-migration.md`（缝 149）各补记。
+- **技能侧**：`dsh-plugin-peer-adapt` SKILL（contentVersion 0.2.16 → **0.2.17**；contentUpdated 2026-12-30；新增 rc.2/a1 两条要点、description 与台账引用更新）；`host-matrix.yaml` 新增 `dsh-0.4.0-rc.2` / `dsh-0.4.1-alpha.1` 两条目；`dsh-host-internals/references/anchors.md` 追加两段漂移对照、`routing.md` 追加 6 行；`dsh-plugin-dev` SKILL（contentVersion 0.2.15 → **0.2.16**；§2 新锚、§7 新增 5 条禁则）与 `references/family-tab-contract.md` §14、`settings-surface-wiring.md` / `three-generation-settings-waist.md` 补记。
+- **台账**：`maintenance/skill-anchor-map.yaml` 新增 5 claims（`text-file-permissions-040rc2`、`zero-fact-diff-040rc2`、`contract-facts-041a1`、`slots-primitives-seams-041a1`、`cordis-fiber-041a1`）→ 85 claims；`maintenance/facts.json` 新增 9 facts（rc2 2 + a1 7，`line` 分别 0.4.0 / 0.4.1）→ 52 facts / 184 feeds；`check-fact-drift` 通过。
+- **部署对齐**：`node scripts/deploy-skills.mjs --apply` 后 `--check` 通过。
+
 ## [0.4.1] - 2026-12-27（0.4.0 线三车同步：0.4.0-alpha.2 功能面大车 / 0.4.0-alpha.3 类型面收口 / 0.4.0-rc.1 零动作车；VD-030-040-15 ~ -29）
 
 - **`package.json`**：`version` 0.4.0 → **0.4.1**；`engines.dsh` 保持 `>=0.1.0-rc.8 <0.5.0-0`（0.4.0 线各 tag 均覆盖）。

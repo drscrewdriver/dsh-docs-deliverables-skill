@@ -245,3 +245,8 @@ git -C $repo grep -rn "sessionActivities" dsh-v0.3.0-alpha.1 -- packages   # 空
 ```
 
 > 证据落档：`maintenance/skill-anchor-map.yaml` 的 `session-panel-activities-rename-030a1` / `exec-host-rename-030a1` / `session-state-map-to-sessiondata-030a1` 三条 claim。
+
+## 补记（2026-12-30）：0.4.0-rc.2 / 0.4.1-alpha.1 不改变三代 waist 结论
+
+- `settings/settings/src/index.ts`：rc.2 零 diff；alpha.1 blob 变、受监视事实未变（blob-only）——`installSection` 早已删除、`settings.register`/`settings.section`/`settings.plugin.item` 三代边界不动；不新增第四代。
+- alpha.1 的 `writeText`/`writeBytes` 必填 `FsWriteOptions` 属 **fs 面**，不是设置面（见 `dsh-plugin-peer-adapt` `VD-030-041-06`）；rc.2 的 POSIX 新文件 `0644` 同理（`VD-030-040-30`）。alpha.1 新槽 `permission.confirmation.content`、`tool.call.annotation`（161→163）与缝 147→149 见 `VD-030-041-01`。

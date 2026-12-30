@@ -601,3 +601,9 @@ try { localStorage.removeItem(`dsh.star.${NS}.dismissed`) } catch { /* 隐私模
 | 跨 minor 上界 `<0.4.0-0` 对 0.4.0-alpha.1 同样拒载 → `<0.5.0-0`；枚举清单补 `0.3.0-rc.5`、`0.4.0-alpha.1` | 写在 `engines.dsh`/peer 的区间（`VD-030-040-01`） |
 
 > 处方与检测点：peer-adapt `VD-030-040-01` / `-03` / `-08` / `-11` / `-13` / `-14`；锚点台账见 host-internals `references/anchors.md` 的 **0.4.0-alpha.1 漂移段**；作者面向叙事见 `dsh-docs-deliverables/plugin-framework/v0.4.0-migration.md` §八/§十。
+
+## 补记（2026-12-30）：0.4.0-rc.2 / 0.4.1-alpha.1 的设置面锚点
+
+- `settings/settings/src/index.ts`：0.4.0-rc.2 **零 diff**；0.4.1-alpha.1 **blob 变但受监视事实未变**（sync 面 `settings`：blob-only）。`settings.register` / `settings.section` / `settings.plugin.item` / 表单 API 与 `settings.plugin.item` 行号锚均不动。`data-plugin-config` DOM 锚四车未漂（仍 `578/629/861/866`，`PluginManagerPage.tsx/.module.css` 零 diff）。
+- `docs/capability-seams.md` 缝数：rc.1/rc.2=147，**0.4.1-alpha.1=149**（+`cuaTools`、+`deepseekAccountNotifications`）；`ctx.config` 行仍不在表里（0.4.0-alpha.3 起的 types-only 声明搬家，API 仍在）。新缝与设置面无关，但按 seam 表行数断言的工具须更新到 149。
+- 新槽 `permission.confirmation.content`、`tool.call.annotation`（槽 161→163）与新 primitives 导出 5 个见 `dsh-plugin-peer-adapt` `VD-030-041-01`；rc.2 的 POSIX 新文件默认 `0644` 见 `VD-030-040-30`。

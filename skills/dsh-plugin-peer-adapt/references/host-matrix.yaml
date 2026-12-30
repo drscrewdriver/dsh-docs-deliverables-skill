@@ -853,6 +853,56 @@ probe_matrix:
       anchors: ["VD-030-040-29", "git diff --shortstat dsh-v0.4.0-alpha.3 dsh-v0.4.0-rc.1 -- vendor/（18 files / +18 / -18）", "git show dsh-v0.4.0-rc.1:vendor/cordis/package.json | grep -m1 version（4.3.0）", "git ls-tree -r --name-only dsh-v0.4.0-rc.1 -- packages | grep -c '/package\\.json$'（457）", "source-analysis/v0.4.0-rc.1/README.md"]
     note: "**首个 RC，零动作车**：全部 16 个受监视面零事实 diff——闸门 blob 第 21 连续、会话格式 4、Node 地板值、缝 147、槽 161、event 66（SHA 全不变）、primitives、错误码、settings、locale、DOM 锚、工具目录、skill 缝全不动；477 files = 473 个 `package.json` 版本串 + 4 个欢迎语文案/测试文件。唯一可记的是 vendor 18 包转正（cordis 4.3.0 等）——**仅版本串、源码同 alpha.4，不要当新行为去适配**；只用枚举式 `engines.dsh` 的插件补 `0.4.0-rc.1` 一行（VD-030-040-28 / -29）。"
 
+  - id: dsh-0.4.0-rc.2
+    generation: 4
+    inherits_from: dsh-0.4.0-rc.1
+    settings_registration_api:
+      value: "0.4.0 线维护车（tag 29eacede0b，npm 2026-12-29 19:51:58 +08；rc.1→rc.2 587 files / +2868 / −742，官方 tarball 快照仓 diff）。唯一作者动作：POSIX 上 write / apply_patch（Add File）/ ctx.fs.writeText 新建文本文件默认 mode 0600→0644（替换已有文件保留 rwx 位；umask 022 时同机可读）。官方指南 v0.4.0-rc.2/new-text-file-permissions。其余 587 文件是内部 UI/CSS/fs 实现/CI/bench。"
+      marked: VERIFIED
+      anchors: ["VD-030-040-30","docs/upgrade-guide/v0.4.0-rc.2/new-text-file-permissions/guide.md","source-analysis/v0.4.0-rc.2/README.md","git diff --name-only dsh-v0.4.0-rc.1 dsh-v0.4.0-rc.2 | grep -v /package.json$"]
+    client_card_seat:
+      value: "slot-catalog 161（不变，零 diff）；ui-primitives 导出 224（不变）；DOM 锚仍 578 / 629 / 861 / 866；settings / locale / skill 缝 / ctx.root 全零 diff；docs/tool-catalog.md 零 diff；docs/persistence-catalog.md 零 diff（66 event、SHA 全不变）。"
+      marked: VERIFIED
+      anchors: ["VD-030-040-30","git rev-parse dsh-v0.4.0-rc.2:packages/extensions/cordis-client-runner/src/client/slot-catalog.ts（与 rc.1 同）","git rev-parse dsh-v0.4.0-rc.2:docs/persistence-catalog.md（与 rc.1 同）"]
+    host_settings_page:
+      value: "有；未漂（data-plugin-config 行号仍 578 / 629 / 861 / 866）；settings/settings/src/index.ts 零 diff。"
+      marked: VERIFIED
+      anchors: ["VD-030-040-30"]
+    gate_peer_range_semantics:
+      value: "engines.dsh 时代延续（第 22 个连续同 blob tag，闸门 blob 仍 2e4ca5736a77）；runtime 0.4.0-rc.2 = npm latest + next（2026-12-30 实测：latest=next=0.4.0-rc.2、alpha=0.4.1-alpha.1）。上界 <0.5.0-0 保持；枚举式 engines.dsh 补 0.4.0-rc.2 一行。SESSION_FORMAT_VERSION 仍 4（types.ts:93）、engines.node 值 ^24.22.3 || >=26.13.1 不变。"
+      marked: VERIFIED
+      anchors: ["VD-030-040-30","git rev-parse dsh-v0.4.0-rc.2:packages/boot/app-boot/src/plugin-compatibility.ts（2e4ca5736a77…，第 22 连续）","npm view @deepseek-ai/dsh dist-tags --registry=https://registry.npmjs.org --json（2026-12-30：latest=next=0.4.0-rc.2 / alpha=0.4.1-alpha.1）"]
+    key_package_names:
+      value: "包 457 → 457（0 增 0 删）；能力缝 147（不变）；指南 335 → 336（+1：v0.4.0-rc.2/new-text-file-permissions）；工具目录零 diff；primitives / errors 零 diff；vendor 零 diff（仍 4.3.0 稳定线家族）。"
+      marked: VERIFIED
+      anchors: ["VD-030-040-30","git show dsh-v0.4.0-rc.2:docs/capability-seams.md | grep -cE '^\\| .ctx'（147）","git ls-tree -r --name-only dsh-v0.4.0-rc.2 -- docs/upgrade-guide | grep -c /guide\\.md$（336）","git ls-tree -r --name-only dsh-v0.4.0-rc.2 -- packages | grep -c /package\\.json$（457）","source-analysis/v0.4.0-rc.2/README.md"]
+    note: "0.4.0 线维护车：唯一作者动作是 POSIX 新建文本文件默认 0644（write/apply_patch/ctx.fs.writeText；敏感文件 umask 077 或私有目录，VD-030-040-30）。其余 14 面零 diff：闸门 blob 第 22 连续、会话格式 4、缝 147、槽 161、event 66（SHA 全不变）、primitives 224、errors 54、settings、locale、DOM 锚、工具目录、skill 缝、包 457、vendor 零 diff。枚举式 engines.dsh 补 0.4.0-rc.2。"
+
+  - id: dsh-0.4.1-alpha.1
+    generation: 5
+    inherits_from: dsh-0.4.0-rc.2
+    settings_registration_api:
+      value: "0.4.1 线开线车 · 作者面向断裂回归（tag c66d095128，npm 2026-12-29 21:36:14 +08；rc.2→a1 3996 files / +64766 / −27442，快照仓 diff）。🔴 槽 +2：permission.confirmation.content、tool.call.annotation（161→163）；🔴 primitives 导出 +5：DisclosureAccessoryProvider、DisclosureAccessoryProviderProps、PermissionIconAutoReviewOffMedium、PermissionIconAutoReviewOffRegular、RiskConfirmationRemember（224→229）；🟡 缝 +2：cuaTools、deepseekAccountNotifications（147→149）；🟡 包 +3：@deepseek-ai/dsh-deepseek-account-notifications、@deepseek-ai/dsh-tool-cua、@deepseek-ai/dsh-shell-local（457→460）；🟡 指南 +17（336→353，全挂 v0.4.1-alpha.1/）；docs/tool-catalog.md 变；settings/cordis-root/engines blob-only。17 篇要点：agentPresets.recompose→select；Auto 按 response 整体审；浏览器二进制 Blob；Cordis bail/serial/fiber 四篇；CUA preset opt-in；DeepSeek 账号服务收敛；writeText/writeBytes 第三参必填 FsWriteOptions；SessionSnapshot.inbox；本地 shell 共享 peer；pi-ai 1.12 目录收缩；schedule cleanup；session-modes 默认 ptc + Creator 移除；sidebar 文本预览走 Code viewer；workspace 安装目录拒绝。"
+      marked: VERIFIED
+      anchors: ["VD-030-041-01","VD-030-041-02","VD-030-041-03","VD-030-041-04","VD-030-041-05","VD-030-041-06","VD-030-041-07","VD-030-041-08","VD-030-041-09","VD-030-041-10","VD-030-041-11","VD-030-041-12","VD-030-041-13","VD-030-041-14","VD-030-041-15","docs/upgrade-guide/v0.4.1-alpha.1/*/guide.md","source-analysis/v0.4.1-alpha.1/README.md"]
+    client_card_seat:
+      value: "slot-catalog 161→163（+permission.confirmation.content、+tool.call.annotation，旧槽零删改）；ui-primitives/src/client/index.ts 导出 224→229（+5，零删除）；DOM 锚仍 578/629/861/866（plugin-manager-dom 零 diff）；settings 核心 blob-only 事实未变；locale / skill 缝零 diff；持久化 66 event SHA 全不变；errors 54 不变；tool-catalog.md 变（数据层）。"
+      marked: VERIFIED
+      anchors: ["VD-030-041-01","git show dsh-v0.4.1-alpha.1:packages/extensions/cordis-client-runner/src/client/slot-catalog.ts | grep -c \"^    key: '\"（163）","git diff dsh-v0.4.0-rc.2 dsh-v0.4.1-alpha.1 -- packages/client/ui-primitives/src/client/index.ts | grep \"^+\" | grep export（+5）"]
+    host_settings_page:
+      value: "有；未漂（data-plugin-config 行号仍 578/629/861/866，文件零 diff）；settings/settings/src/index.ts blob 变但受监视事实未变（blob-only）。"
+      marked: VERIFIED
+      anchors: ["VD-030-041-01"]
+    gate_peer_range_semantics:
+      value: "engines.dsh 时代延续（第 23 个连续同 blob tag，闸门 blob 仍 2e4ca5736a77）；runtime 0.4.1-alpha.1 = npm alpha 通道（2026-12-30：latest=next=0.4.0-rc.2、alpha=0.4.1-alpha.1）。上界 <0.5.0-0 保持（0.4.0 线区间天然覆盖 0.4.1-alpha.1）；枚举式 engines.dsh 补 0.4.1-alpha.1。SESSION_FORMAT_VERSION 仍 4（types.ts:93）、engines.node 值 ^24.22.3 || >=26.13.1 不变。"
+      marked: VERIFIED
+      anchors: ["VD-030-041-01","git rev-parse dsh-v0.4.1-alpha.1:packages/boot/app-boot/src/plugin-compatibility.ts（2e4ca5736a77…，第 23 连续）","git show dsh-v0.4.1-alpha.1:packages/core/session/src/types.ts | grep -n SESSION_FORMAT_VERSION（:93 = 4）"]
+    key_package_names:
+      value: "包 457→460（+3：packages/account/deepseek-account-notifications、packages/computer-use/tool-cua、packages/shell/shell-local）；能力缝 147→149（+cuaTools、+deepseekAccountNotifications）；槽 161→163；primitives 224→229（+5）；指南 336→353（+17，全挂 v0.4.1-alpha.1/）；持久化 66/SHA 全不变；errors/settings/locale/skill 缝零事实变化；vendor 61 files / +266 / −223：cordis 4.3.0→4.3.1-alpha.1（fiber 生命周期实改）、cosmokit 1.11.1-alpha.1、schemastery 3.21.1-alpha.1、timer 1.4.1-alpha.1、http 1.7.1-alpha.1、loader 1.3.1-alpha.1。"
+      marked: VERIFIED
+      anchors: ["VD-030-041-01","VD-030-041-02","git show dsh-v0.4.1-alpha.1:docs/capability-seams.md | grep -cE '^\\| .ctx'（149）","git ls-tree -r --name-only dsh-v0.4.1-alpha.1 -- docs/upgrade-guide | grep -c /guide\\.md$（353）","git ls-tree -r --name-only dsh-v0.4.1-alpha.1 -- packages | grep -c /package\\.json$（460）","source-analysis/v0.4.1-alpha.1/README.md"]
+    note: "0.4.1 线开线车，不能跳过：①Cordis 4.3.1-alpha.1（VD-030-041-02）：CordisError→FiberError、INACTIVE_EFFECT→NOT_LIVE/DISPOSED、fiber.uid→fiber.id、assertActive→assertLive、runtime.fibers Set、bail 遇 false 即停、isBailed→!isNullable、signal 同步 abort；②agentPresets.select 替 recompose（-03）；③CUA preset 显式挂 @deepseek-ai/dsh-tool-cua（-04）；④默认 ptc、Creator 移除（-05）；⑤writeText/writeBytes 必填 FsWriteOptions（-06）；⑥SessionSnapshot.inbox、admittingInputs（-07）；⑦本地 shell 共享 peer dsh-shell-local（-08）；⑨DeepSeek 账号服务收敛、remote.accountNotifications（-09）；其余：Auto 按 response 审（-10）、浏览器二进制 Blob（-11）、pi-ai 1.12（-12）、schedule cleanup（-13）、sidebar text preview（-14）、workspace 安装目录（-15）。数据面：槽/导出/缝/包 +2/+5/+2/+3，指南 +17，闸门 blob 第 23 连续、会话格式 4。"
+
   - id: dsh-future
     generation: unknown
     placeholder: true

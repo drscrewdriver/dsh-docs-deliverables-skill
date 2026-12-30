@@ -175,3 +175,14 @@
 | **0.4.0-rc.1**（零动作车，477 files = 473 清单版本串 + 4 欢迎语文件） | **全部受监视面零事实 diff**：槽 161、DOM 锚、primitives、settings、locale、缝 147、持久化 66（SHA 全不变）、工具目录 37、指南 335、包 457→457；vendor 18 包转正 cordis `4.3.0` 等仅版本串、src 零改动 | 家族节零动作；枚举式 `engines.dsh` 补 `0.4.0-rc.1` 一行（`VD-030-040-28`/`-29`） |
 
 > 处方与检测点：peer-adapt `VD-030-040-15` ～ `-29`；锚点台账见 host-internals `references/anchors.md` 的 **0.4.0-alpha.2 / 0.4.0-alpha.3 / 0.4.0-rc.1 漂移段**；作者面向叙事见 `dsh-docs-deliverables/plugin-framework/v0.4.0-migration.md` §十六～§十八、`compatibility-guide.md` §三十七～§三十九。闸门 blob `2e4ca5736a77` 已连续 **21** tag；`SESSION_FORMAT_VERSION` 4；`engines.node` 值不变；上界保持 `<0.5.0-0`；npm（2026-12-27 实测）`latest`=0.3.0-rc.5、`alpha`=0.4.0-alpha.3、`next`=0.4.0-rc.1。
+
+## §14 0.4.0-rc.2 / 0.4.1-alpha.1 波及（2026-12-30 @29eacede0b / @c66d095128）
+
+**两车对家族节契约（`dsh-family` / `dsh-family.tab` 席位、key、注入时机、`settings.section`、`settings.plugin.item`、`sidebar.workspaces`）的波及面：**
+
+| 车 | 槽位 / DOM / 家族节相关 | 对本契约的含义 |
+|---|---|---|
+| **0.4.0-rc.2**（维护车，587 files / +2868 / −742） | 槽 **161（零 diff）**；`PluginManagerPage` DOM 锚仍 `578/629/861/866`；primitives 224 不变；settings 零 diff。唯一行为变化：POSIX 上 `write`/`apply_patch`/`ctx.fs.writeText` 新建文本文件默认 **`0644`**（原 0600；敏感文件 `umask 077` 或 `mkdir -m 700` 私有目录） | 家族节无动作；若家族节/插件用 `ctx.fs.writeText` 写私有文件，注意新文件权限变宽（`VD-030-040-30`） |
+| **0.4.1-alpha.1**（0.4.1 线开线，3996 files / +64766 / −27442） | 槽 **161 → 163（+2 / −0）**：+`permission.confirmation.content`（权限确认内容位，keyed）、+`tool.call.annotation`（工具调用注解位，keyed）；**旧槽零删改**；DOM 锚仍 `578/629/861/866`（`PluginManagerPage` 零 diff）；primitives 导出 **224 → 229**（+`DisclosureAccessoryProvider`、`DisclosureAccessoryProviderProps`、`PermissionIconAutoReviewOffMedium`、`PermissionIconAutoReviewOffRegular`、`RiskConfirmationRemember`）；缝 147→149（`cuaTools`、`deepseekAccountNotifications`）；包 457→460；指南 +17 | 家族节席位/key 无删除，**现有 `dsh-family` / `dsh-family.tab` 注入代码不用改**；想给权限确认弹层/工具调用注解加内容可迁到两个新槽；新 primitives 纯加性可 import。`settings.plugin.item` 与 `settings.section` 行为不变（`settings/src/index.ts` blob 变仅内部，受监视事实未变）。 |
+
+> 处方与检测点：peer-adapt `VD-030-040-30`（rc.2）、`VD-030-041-01`（a1 数据面）；锚点台账见 host-internals `references/anchors.md` 的 **0.4.0-rc.2 / 0.4.1-alpha.1 漂移段**；数据层 `source-analysis/v0.4.0-rc.2/README.md`、`v0.4.1-alpha.1/README.md`。

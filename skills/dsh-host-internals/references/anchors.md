@@ -418,3 +418,35 @@
 | 其余全部面 | 同 alpha.3（见上表）；唯一行为可见差异是欢迎弹窗 8 语文案不再带版本号 | UNCHANGED |
 
 > 结论纪律：**零动作车**——没有需要插件作者改的代码；只用枚举式 `engines.dsh` 的插件补 `0.4.0-rc.1` 一行；不要因为「cordis 4.3.0」去适配新行为（源码与 alpha.4 相同，`VD-030-040-28` / `-29`）。
+
+## 附：0.4.0-rc.2 漂移对照（2026-12-30 @0.4.0-rc.2 `29eacede0b`，路径级实测）——**维护车：POSIX 新文件默认 0644**
+
+> 来源：`dsh-v0.4.0-rc.1 → dsh-v0.4.0-rc.2`（commit `29eacede0b60be1d4943f53ab40854d55a207ffd`，npm 2026-12-29 19:51:58 +08），587 files / +2868 / −742（官方 tarball 快照仓 diff）。**受监视 16 面只有 `guides` 真变（+1：335→336）**；`engines` 仅 blob 变（值不变）；其余 14 面零 diff。闸门 blob `2e4ca5736a77`（第 **22** 个连续）；`SESSION_FORMAT_VERSION` 仍 4（`types.ts:93`）；`engines.node` 值 `^24.22.3 || >=26.13.1` 不变。
+
+| 面 | rc.2 坐标（路径级映射） | 状态 |
+|---|---|---|
+| 指南目录 | **335 ⇒ 336**（+1 / −0）：新增 `docs/upgrade-guide/v0.4.0-rc.2/new-text-file-permissions/guide.md`（+ zh + i18n.yaml）——POSIX 上 `write`/`apply_patch`/`ctx.fs.writeText` 新建文本文件默认 mode `0644`（原 `0600`），替换已有文件保留原 rwx 位；敏感文件 `umask 077` 或 `mkdir -m 700` 私有目录 | DRIFTED（+1） |
+| 能力缝表（§03 任务/能力路由） | `docs/capability-seams.md` **零 diff**：缝 **147** 不变 | UNCHANGED |
+| 槽目录 / DOM 锚 / 持久化 / primitives / errors / settings / locale / 工具目录 / skill 缝 | 全零 diff：槽 **161**、DOM 锚 `578/629/861/866`、event **66**（SHA 全不变）、primitives 224、errors 54、工具包行 37 | UNCHANGED |
+| cordis 层 / vendor | 零 diff（仍 cordis `4.3.0` 稳定线家族）；`ctx.root` 仍 symbol-only | UNCHANGED |
+| 文件权限实现（§05 执行世界） | `packages/fs/*`（`fs`、`fs-local`、`fs-exec-host` 测试）、`packages/util/file-operations/src/index.ts`：`writeText`/`writeBytes`/`apply_patch` 新文件创建模式改 `0644`（与指南一致） | DRIFTED（行为） |
+| 包结构 | **457 ⇒ 457**（0 增 0 删） | UNCHANGED |
+
+> 结论纪律：本车唯一作者动作 = POSIX 新建文本文件默认 `0644`（`VD-030-040-30`）；只用枚举式 `engines.dsh` 的插件补 `0.4.0-rc.2` 一行。其余不用改。
+
+## 附：0.4.1-alpha.1 漂移对照（2026-12-30 @0.4.1-alpha.1 `c66d095128`，路径级实测）——**0.4.1 线开线 · 作者面向断裂回归**
+
+> 来源：`dsh-v0.4.0-rc.2 → dsh-v0.4.1-alpha.1`（commit `c66d0951286d8351e85186dc50d660ae2703ba4c`，npm 2026-12-29 21:36:14 +08），3996 files / +64766 / −27442。闸门 blob `2e4ca5736a77`（第 **23** 个连续）；`SESSION_FORMAT_VERSION` 仍 4（`types.ts:93`）；`engines.node` 值不变。vendor `4.3.0`→**`4.3.1-alpha.1`** 家族（61 files / +266 / −223，cordis src 实改）。
+
+| 面 | alpha.1 坐标（路径级映射） | 状态 |
+|---|---|---|
+| 能力缝表（§03 任务/能力路由） | `docs/capability-seams.md` 缝 **147 ⇒ 149（+2 / −0）**：+`ctx.cuaTools`、+`ctx.deepseekAccountNotifications`（皆为加性新缝，新包 `dsh-tool-cua` / `dsh-deepseek-account-notifications` 提供） | DRIFTED（+2） |
+| 槽目录 / DOM 锚 | `packages/extensions/cordis-client-runner/src/client/slot-catalog.ts`：槽 **161 ⇒ 163（+2 / −0）**：+`permission.confirmation.content`、+`tool.call.annotation`；`PluginManagerPage.tsx` 零 diff，DOM 锚仍 `578/629/861/866` | DRIFTED（+2） |
+| 客户端 primitives | `packages/client/ui-primitives/src/client/index.ts`：导出 **224 ⇒ 229（+5 / −0）**：`DisclosureAccessoryProvider`、`DisclosureAccessoryProviderProps`、`PermissionIconAutoReviewOffMedium`、`PermissionIconAutoReviewOffRegular`、`RiskConfirmationRemember` | DRIFTED（+5） |
+| 持久化 / errors / settings / locale / skill 缝 | event **66**（SHA 全不变）；`llm/error.ts` 零 diff（错误码 54）；`settings/settings/src/index.ts` 与 `skill/skill/src/index.ts` 零 diff（`settings` 仅 sync 面 blob 变，受监视事实未变）；locale 零 diff | UNCHANGED（settings blob-only） |
+| cordis 层 / vendor | `vendor/cordis/src`：`CordisError`→`FiberError`、`INACTIVE_EFFECT`→`NOT_LIVE`/`DISPOSED`、`fiber.uid` 弃用→`fiber.id`、`assertActive`→`assertLive`、`runtime.fibers` 变 `Set`、bail/serial 遇 `false` 即停、`isBailed` 移除、fiber signal 同步 abort；版本 `4.3.0`⇒`4.3.1-alpha.1`（cosmokit 1.11.1-alpha.1、schemastery 3.21.1-alpha.1、timer 1.4.1-alpha.1、http 1.7.1-alpha.1、loader 1.3.1-alpha.1）；**`ctx.root` 仍 symbol-only（形态未变）** | DRIFTED（行为 / 导出） |
+| 指南目录 | **336 ⇒ 353**（+17 / −0），全挂 `v0.4.1-alpha.1/`：agent-preset-select、auto-review-response-review、browser-binary-results、cordis-bail-result、cordis-fiber-error、cordis-fiber-liveness、cordis-fiber-signal、cua-preset-tools、deepseek-credential-sources、file-creation-mode、inbox-admitting-projection、local-shell-providers、pi-ai-1-12-model-catalog、schedule-cleanup、session-modes、sidebar-text-preview、workspace-installation-directory | DRIFTED（+17） |
+| 工具目录（§03/§08 工具路由） | `docs/tool-catalog.md` 变（工具包行增量）；`source-analysis/v0.4.1-alpha.1/README.md` 数据面速查 | DRIFTED（数据层） |
+| 包结构 | **457 ⇒ 460（+3 / −0）**：`packages/account/deepseek-account-notifications`（`@deepseek-ai/dsh-deepseek-account-notifications`）、`packages/computer-use/tool-cua`（`@deepseek-ai/dsh-tool-cua`）、`packages/shell/shell-local`（`@deepseek-ai/dsh-shell-local`） | DRIFTED（+3） |
+
+> 结论纪律：本车**不是零动作车**。作者动作按 `VD-030-041-01`~`-15`：Cordis fiber 改名/语义（-02）、`agentPresets.select`（-03）、CUA preset opt-in（-04）、默认 `ptc` + Creator 移除（-05）、`writeText` 必填 `FsWriteOptions`（-06）、`SessionSnapshot.inbox`（-07）、本地 shell 共享 peer（-08）、DeepSeek 账号服务收敛（-09），以及 Auto/浏览器 Blob/pi-ai/schedule/sidebar/workspace 六篇（-10~-15）。数据面：槽/导出/缝/包 +2/+5/+2/+3，指南 +17。枚举式 `engines.dsh` 补 `0.4.1-alpha.1`；区间上界 `<0.5.0-0` 保持。
