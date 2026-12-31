@@ -11,6 +11,17 @@
 
 ---
 
+## [0.4.3] - 2026-12-31（0.4.1 导航对齐：路由补齐 16 卡 / 计数基线刷新 / 双 README 纠偏 / fresh-clone deploy gate 修复）
+
+- **`package.json`**：`version` 0.4.2 → **0.4.3**；`engines.dsh` 保持 `>=0.1.0-rc.8 <0.5.0-0`。本次只同步两仓的入口导航、元数据与校验脚本，**不新增或改动 171 张 VD 卡的宿主技术事实**。
+- **F1（`dsh-plugin-peer-adapt`，contentVersion 0.2.17 → 0.2.18）**：症状路由表补入 `VD-030-040-30` 与 `VD-030-041-01`～`15` 共 16 行，修复新增卡片首屏不可达。
+- **F2 同上 SKILL**：描述改“十三线”含 0.4.1；探针范围写 58 个 `dsh-v*` tag（到 `0.4.1-alpha.1`）；卡数 155 → **171** 并补 §18～§22 目录；旧 npm 快照标“历史/非当前状态”；数据层指针补 `v0.4.0-rc.2`、`v0.4.1-alpha.1`。
+- **F3（`dsh-host-internals`，contentVersion 0.2.7 → 0.2.8）**：补充 rc.2 / 0.4.1-alpha.1 公告并更新基线范围到 0.4.1-alpha.1；`references/routing.md` 与 `anchors.md` 已先落盘，本次补齐 SKILL 首屏。
+- **F4（`host-matrix.yaml`）**：`meta.baselines.MAIN` 从“rc.4 / 51 tag”更新到覆盖 rc.5、0.4.0 线 alpha.1..rc.2、0.4.1-alpha.1；`git ls-remote` 实测 58 个 `dsh-v*` tag。
+- **F5 / F6（双 README）**：修正五技能目录、十三线、171 卡、四态标签、内容快照日期与证据等级口径；删除已不成立的“发布前补 repository”待办。
+- **F7（`dsh-docs-deliverables`）**：根 README 三处“最新”统一指向 `v0.4.1-alpha.1`，`v0.4.0-rc.1` 改称“0.4.0 线最终 RC”。
+- **F8（`scripts/deploy-skills.mjs`）**：`--check` 在部署根存在但不含任何受管技能目录时 skip；部分部署缺文件/漂移仍失败；`--require` 仍变红；`--apply` 仍全量复制。修复 fresh clone 上 `npm run verify` 的环境误报。
+
 ## [0.4.2] - 2026-12-30（0.4.0-rc.2 维护车 + 0.4.1-alpha.1 开线车：槽 +2 / primitives +5 / 缝 +2 / Cordis 4.3.1-alpha.1 fiber 生命周期 / writeText 必填 FsWriteOptions / 默认 ptc；VD-030-040-30、VD-030-041-01 ~ -15）
 
 - **`package.json`**：`version` 0.4.1 → **0.4.2**；`engines.dsh` 保持 `>=0.1.0-rc.8 <0.5.0-0`（0.4.0-rc.2 与 0.4.1-alpha.1 均覆盖）。
