@@ -173,6 +173,22 @@ description: DSH 插件跨版本适配主技能——同时支持 0.1.0-rc.8 / 0
 | 缝数断言 148 变 147 / `ctx.config` 不在 seam 表以为被删 / `skill` 缝或 `session/types.ts` blob 变 | VD-030-040-27 | 查卡 |
 | 0.4.0-rc.1 要不要改 peer·重算 SHA·刷锚点 / cordis 4.3.0 有没有新行为 | VD-030-040-28 | 查卡 |
 | 枚举式 `engines.dsh` 清单少 `0.4.0-rc.1` 一行 / vendor 版本表（cordis 4.3.0） | VD-030-040-29 | 查卡 |
+| 新文件 `-rw-r--r--` / POSIX 新建文本默认 0644 / umask 077 没生效 | VD-030-040-30 | 查卡 |
+| 新槽 `permission.confirmation.content`、`tool.call.annotation` / `DisclosureAccessoryProvider` 等新导出 / `ctx.cuaTools`、`ctx.deepseekAccountNotifications` 取不到 | VD-030-041-01 | 查卡 |
+| `CordisError is not exported` / `FiberError` / `INACTIVE_EFFECT` 不再命中 / `fiber.uid` 为 null / `assertActive is not a function` / `isBailed` 不存在 | VD-030-041-02 | 查卡 |
+| `ctx.agentPresets.recompose is not a function` / `agent-preset/locked` / `agent-preset/selected` 重复 | VD-030-041-03 | 查卡 |
+| `cua_run_code` 不见了 / Minimal 默认没有 CUA / 自定义 preset 丢 CUA 工具 | VD-030-041-04 | 查卡 |
+| 新会话默认 `ptc` / Creator preset 找不到 / `cordis` preset 没了 / `standard` 变 legacy | VD-030-041-05 | 查卡 |
+| `FS_INVALID_ARGUMENT` / `writeText` 第三参 / `createMode` / SSH protocol 4 | VD-030-041-06 | 查卡 |
+| `pendingSubmissions` undefined / 想改用 `SessionSnapshot.inbox` / `admittingInputs` 缺失 | VD-030-041-07 | 查卡 |
+| `assertServiceableBashConfig is not exported` / `dsh-shell-local` peer 缺失 / `LOCAL_SHELL_INVALID_CONFIG` | VD-030-041-08 | 查卡 |
+| `resolveRequestCredential is not a function` / `openChatHistoryExport` 不存在 / `remote.accountNotifications` | VD-030-041-09 | 查卡 |
+| `AUTO_REVIEW_FAILED` 不再出现 / Auto 模式整批拒 / auto review 行为变 | VD-030-041-10 | 查卡 |
+| `workspaceFiles.readBytes` 返回 `Blob` / `content.data` 是 `Blob` / `Uint8Array` 失效 | VD-030-041-11 | 查卡 |
+| `modelOverrides` 缺失 entry / pi-ai 1.12 删模型 / 模型容量变了 / text-only | VD-030-041-12 | 查卡 |
+| `SOURCE_DISPOSAL_FAILED` 不在 `SourceErrorCode` / schedule 清理失败 | VD-030-041-13 | 查卡 |
+| `Plain text` 预览选项没了 / 侧栏文本预览显示错误 / code viewer 缺失 | VD-030-041-14 | 查卡 |
+| `insideInstallationDirectory is not a function` / `workspace/installation-directory` / `acceptInstallationDirectory` | VD-030-041-15 | 查卡 |
 
 完整卡与 PENDING 项 → `references/version-delta-ledger.md`（**155 卡**，含 §7 0.2.0→0.2.1、§8 0.2.1→0.2.2、§9 0.2.2→0.2.3、§10 0.2.3-alpha.3→alpha.4、§11 0.2.3-alpha.4→0.3.0-alpha.1、§12 0.3.0-alpha.1→rc.1、§13 0.3.0-rc.1→rc.2、§14 0.3.0-rc.2→rc.3、§15 0.3.0-rc.3→rc.4、§16 0.3.0-rc.4→rc.5、§17 0.3.0-rc.5→0.4.0-alpha.1）。未命中症状：Grep 台账文件症状列。
 
