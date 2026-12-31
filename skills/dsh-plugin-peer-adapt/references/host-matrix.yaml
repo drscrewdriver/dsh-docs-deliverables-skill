@@ -32,7 +32,7 @@
 meta:
   generated_for: skill-drafts (单一真源三件套 B)
   baselines:
-    MAIN: <ws>/deepseek-harness      # 0.2.0-rc.2 基线树，git 仓含 0.2.1 线全 tag + dsh-v0.2.2-alpha.2/alpha.3/rc.1..rc.5 + dsh-v0.2.3-alpha.1/alpha.2/alpha.3/alpha.4 + dsh-v0.3.0-alpha.1/rc.1/rc.2/rc.3/rc.4（2026-12-18 补拉 0.3.0-rc.4，共 51 个 dsh-v* tag；0.2.3 实证树可 git worktree add <dir> 841f76d3c5 / da0d984253；0.3.0 实证树可 git worktree add <dir> 741a7ae1a5 / bb6cdc3826 / 3c8592f541；各线探针用 git show|grep <tag>）
+    MAIN: <ws>/deepseek-harness      # 0.2.0-rc.2 基线树，git 仓含 0.2.1 线全 tag + dsh-v0.2.2-alpha.2/alpha.3/rc.1..rc.5 + dsh-v0.2.3-alpha.1/alpha.2/alpha.3/alpha.4 + dsh-v0.3.0-alpha.1/rc.1/rc.2/rc.3/rc.4/rc.5 + dsh-v0.4.0-alpha.1/alpha.2/alpha.3/rc.1/rc.2 + dsh-v0.4.1-alpha.1（2026-12-31 登记至 0.4.1-alpha.1，git ls-remote 共 58 个 dsh-v* tag；0.2.3 实证树可 git worktree add <dir> 841f76d3c5 / da0d984253；0.3.0 实证树可 git worktree add <dir> 741a7ae1a5 / bb6cdc3826 / 3c8592f541；各线探针用 git show|grep <tag>）
     AUX:  <ws>/.harness-017rc2-wt    # 0.1.7-rc.2
     OLD:  <ws>/deepseek-harness      # 0.1.5-rc.2（git show dsh-v0.1.5-rc.2:<path>；文档口径为 0.1.5-rc.3 线）
     # <ws> = 本知识库所在工作区根目录（可移植占位）
