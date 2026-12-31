@@ -11,6 +11,13 @@
 
 ---
 
+## [0.4.4] - 2026-12-31（CI 单仓校验修复：check-fact-drift 不再把 docs-primary 事实误判为空闸）
+
+- **`package.json`**：`version` 0.4.3 → **0.4.4**；`engines.dsh` 保持。技能内容与 0.4.3 相同，仅修校验脚本。
+- **根因**：`check-fact-drift.mjs` 的 `distinctFeeds` 要求 `primaryFile` 存在才计数。单仓 checkout（GitHub Actions 无兄弟仓 `dsh-docs-deliverables`）时，`rc1-guide-dir` / `rc2-guide-dir` 的 docs 侧 primary 被合法跳过，但它们各自的 skill 台账 feed 已解析成功，却仍被判「没有任何主位以外的 feed」而失败，`release.yml` 的 npm publish 因此被门禁拦住。
+- **修复**：primary 被跳过（`primaryFile === undefined`）时，已成功解析的 feed 计为覆盖；双仓本地与单仓隔离的环境均验证通过。
+- **发布说明**：`v0.4.3` 的 tag 工作流在门禁步骤失败、未 publish npm，也未创建 Release；该 tag 不复用。`v0.4.4` 为实际发布版本。
+
 ## [0.4.3] - 2026-12-31（0.4.1 导航对齐：路由补齐 16 卡 / 计数基线刷新 / 双 README 纠偏 / fresh-clone deploy gate 修复）
 
 - **`package.json`**：`version` 0.4.2 → **0.4.3**；`engines.dsh` 保持 `>=0.1.0-rc.8 <0.5.0-0`。本次只同步两仓的入口导航、元数据与校验脚本，**不新增或改动 171 张 VD 卡的宿主技术事实**。
