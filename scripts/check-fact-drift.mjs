@@ -112,7 +112,11 @@ for (const fact of factsDoc.facts ?? []) {
     if (feed?.repo === 'docs' && !fs.existsSync(docsRoot)) { distinctFeeds += 1; continue }
     const f = checkFeed({ ...fact, feeds: undefined }, feed, 'feed')
     if (f) filesTouched.add(f)
-    if (f && primaryFile && (path.resolve(f) !== path.resolve(primaryFile) || feed.anchor !== fact.primary?.anchor)) {
+    // A docs-side primary is skipped in a single-repo checkout (primaryFile === undefined).
+    // A real feed that still resolved (e.g. the skill ledger) must count as the covering
+    // feed, otherwise docs-primary facts fail the "empty gate" check in CI even though
+    // their local feed is present and verified.
+    if (f && (primaryFile === undefined || path.resolve(f) !== path.resolve(primaryFile) || feed.anchor !== fact.primary?.anchor)) {
       distinctFeeds += 1
     }
   }
