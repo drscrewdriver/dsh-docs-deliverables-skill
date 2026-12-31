@@ -7,7 +7,8 @@
 //   node scripts/deploy-skills.mjs --check     # 无差异 exit 0；有差异 exit 1 并列出文件名
 //   node scripts/deploy-skills.mjs --apply     # 把仓内版本覆盖到部署副本
 //   node scripts/deploy-skills.mjs --check --deployed <path>   # 指定部署根（自证用）
-// 部署根缺失 / 为空 → skip 并打印原因（CI 与别人机器上不误报）；`--require` 让 skip 变红。
+// 部署根缺失 / 其中没有任何本仓管理的技能 → `--check` skip 并打印原因（CI 与别人机器上不误报）；
+// `--require` 让 skip 变红；`--apply` 不跳过，仍把 5 个 skill 全量写入部署根。
 
 import fs from 'node:fs'
 import os from 'node:os'
@@ -43,6 +44,16 @@ const walk = (dir, rel = '') => {
 
 if (!fs.existsSync(deployedRoot)) {
   const msg = `deploy-skills: skip — 部署根不存在（${deployedRoot}）`
+  if (require) { console.error(msg.replace('skip — ', '')); process.exit(1) }
+  console.log(`${msg}；主键仍为仓内 ${names.length} 个 skill`)
+  process.exit(0)
+}
+
+// 部署根可能只装着别家的技能（例如只有全局 codeplan）。一个本仓管理的目录都没有时，
+// `--check` 与“根不存在”同义：没有可校验的已部署副本，skip；`--apply` 仍走全量复制。
+const present = names.filter((n) => fs.existsSync(path.join(deployedRoot, n)))
+if (!apply && present.length === 0) {
+  const msg = `deploy-skills: skip — 部署根存在但未安装本仓管理的技能（${deployedRoot}）`
   if (require) { console.error(msg.replace('skip — ', '')); process.exit(1) }
   console.log(`${msg}；主键仍为仓内 ${names.length} 个 skill`)
   process.exit(0)
