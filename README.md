@@ -2,9 +2,9 @@
 
 MIT | zero runtime deps | bundle plugin
 
-A DSH bundle plugin that ships the **DSH plugin-development knowledge base as agent skills**: five skills (version→docs sync / plugin dev contract / cross-version adaptation ledger covering the ten 0.1.0-rc.8 → 0.2.3-alpha.2 host lines / release & awesome-submission discipline / host architecture digests), served through the official `ctx.skills` provider registry — plus the raw `skills/` tree you can also drop into any `.agents/skills` directory.
+A DSH bundle plugin that ships the **DSH plugin-development knowledge base as agent skills**: five skills (version→docs sync / plugin dev contract / cross-version adaptation ledger covering the thirteen host lines from 0.1.0-rc.8 through 0.4.1-alpha.1 / release & awesome-submission discipline / host architecture digests), served through the official `ctx.skills` provider registry — plus the raw `skills/` tree you can also drop into any `.agents/skills` directory.
 
-Every technical claim inside the skills is code-verified against `deepseek-harness@0.2.3-alpha.2` (`4b399c39a6d1`, added 2026-11-27) plus `0.2.0-rc.2` (main) and `0.1.7-rc.2` (auxiliary), labeled VERIFIED / FARM / PENDING / UNVERIFIED, with `file:line@version` anchors and a maintenance gate (`maintenance/skill-anchor-map.yaml`) that re-greps them on every host bump. No machine-absolute paths — references are workspace-relative (`<ws>` placeholder).
+Technical claims carry evidence grades (VERIFIED / FARM / PENDING / UNVERIFIED) and `file:line@version` anchors. Core host-internals baselines remain `deepseek-harness@0.2.3-alpha.2` (`4b399c39a6d1`, added 2026-11-27), `0.2.0-rc.2` (main) and `0.1.7-rc.2` (auxiliary); the cross-version ledger has been extended through `0.4.1-alpha.1`. A maintenance gate (`maintenance/skill-anchor-map.yaml`) tracks the anchors. No machine-absolute paths — references are workspace-relative (`<ws>` placeholder).
 
 ## Install (as a DSH plugin)
 
@@ -16,7 +16,7 @@ The bundle row mounts `src/index.js`, which registers a bundled SkillProvider ov
 
 ## Install (without the plugin host)
 
-Copy the four directories under `skills/` into:
+Copy the five directories under `skills/` into:
 - `<your project>/.agents/skills/`  (project scope), or
 - `~/.agents/skills/`  (user scope)
 
@@ -27,9 +27,9 @@ The layout is exactly the host's native discovery format (`<skill>/SKILL.md`), a
 | skill | one-liner |
 |---|---|
 | `dsh-plugin-dev` | plugin file structure, dual-half architecture, family section contract, 9-language i18n, judgment semantics |
-| `dsh-plugin-peer-adapt` | symptom routing table → 68 change-point cards across ten host lines, gates D/V/G, our 32-repo adaptation case law |
+| `dsh-plugin-peer-adapt` | symptom routing table → 171 change-point cards across thirteen host lines, gates D/V/G, our 32-repo adaptation case law |
 | `dsh-plugin-release` | awesome-dsh-plugin submission, npm registry/dist-tag discipline, stale-build triple defense |
-| `dsh-host-internals` | 12 host-subsystem digests + 100 re-anchored source pointers @0.2.0 + 0.2.3 package-level drift map |
+| `dsh-host-internals` | 12 host-subsystem digests + 100 re-anchored source pointers @0.2.0 + drift maps through 0.4.1-alpha.1 |
 | `dsh-version-docs-sync` | **post-release sync entry point**: one command wires the harness git repo in your cwd to this knowledge base and prints which files need editing (16 watched surfaces; `--check` doubles as a CI gate) |
 
 ## Development
@@ -43,9 +43,9 @@ node scripts/check-surface-classes.mjs --root <plugin-repo>   # style-class gate
 
 ## Status & boundaries
 
-- Content is a point-in-time editorial snapshot (2026-10-11). It is **not** a live docs service; for on-demand library docs see `dsh-context7` / `dsh-mcp-context7`.
-- Per-line runtime matrix (does each host profile mount `ctx.skills`) is PENDING — verified source-level across all six tags via `git grep registerProvider`, not yet installed per line.
-- Before npm publish: add `repository` field, pin `--registry=https://registry.npmjs.org` for both publish and view (mirror contamination).
+- Content is a point-in-time editorial snapshot (2026-12-30). It is **not** a live docs service; for on-demand library docs see `dsh-context7` / `dsh-mcp-context7`.
+- Per-line runtime matrix (does each host profile mount `ctx.skills`) is PENDING — source-level checks cover probed tags through `0.4.1-alpha.1` via `git grep registerProvider`, not yet installed per line.
+- npm publish and view commands pin `--registry=https://registry.npmjs.org` (mirror contamination); the `repository` field is already present.
 
 ## License
 
