@@ -450,3 +450,21 @@
 | 包结构 | **457 ⇒ 460（+3 / −0）**：`packages/account/deepseek-account-notifications`（`@deepseek-ai/dsh-deepseek-account-notifications`）、`packages/computer-use/tool-cua`（`@deepseek-ai/dsh-tool-cua`）、`packages/shell/shell-local`（`@deepseek-ai/dsh-shell-local`） | DRIFTED（+3） |
 
 > 结论纪律：本车**不是零动作车**。作者动作按 `VD-030-041-01`~`-15`：Cordis fiber 改名/语义（-02）、`agentPresets.select`（-03）、CUA preset opt-in（-04）、默认 `ptc` + Creator 移除（-05）、`writeText` 必填 `FsWriteOptions`（-06）、`SessionSnapshot.inbox`（-07）、本地 shell 共享 peer（-08）、DeepSeek 账号服务收敛（-09），以及 Auto/浏览器 Blob/pi-ai/schedule/sidebar/workspace 六篇（-10~-15）。数据面：槽/导出/缝/包 +2/+5/+2/+3，指南 +17。枚举式 `engines.dsh` 补 `0.4.1-alpha.1`；区间上界 `<0.5.0-0` 保持。
+
+## 附：0.4.1-alpha.2 漂移对照（2027-01-02 @0.4.1-alpha.2 `361c7c02`，路径级实测）——**0.4.1 线内维护车 · 首个官方永久删除 API**
+
+> 来源：`dsh-v0.4.1-alpha.1 → dsh-v0.4.1-alpha.2`（commit `361c7c02f1cdfd9afb63042cbbdf7f909d127754`，npm 2027-01-01 18:23:36 +08），2033 files（tree 级精确；行数未考——partial clone 禁全树 blob 懒取）。闸门 blob `2e4ca5736a77`（第 **24** 个连续）；`SESSION_FORMAT_VERSION` 仍 4；`engines.node` 值不变。vendor cordis `4.3.1-alpha.1`→**`4.3.1-alpha.3`**（41 files）。
+
+| 面 | alpha.2 坐标（路径级映射） | 状态 |
+|---|---|---|
+| Workspace Client 删除面（§03/§08 删除路由） | `packages/api/workspace-controller/src/client/model.ts`：`IWorkspaces.deleteSession(sessionId)`（`:327`）+ `WorkspaceSnapshot.deletingSessionIds`（`:53`）+ `capabilities`（`:55`）；`WorkspaceSessionDeleteError`；**a1 同路径零命中（归属实测）** | DRIFTED（新 API，实现者必填） |
+| 能力缝表（§03 任务/能力路由） | `docs/capability-seams.md` 缝 **149 不变**（零 diff） | UNCHANGED |
+| 槽目录 / DOM 锚 | `slot-catalog.ts` blob 变、key 集 **163 不变**（blob-only）；`PluginManagerPage.tsx` 零 diff，DOM 锚仍 `578/629/861/866` | UNCHANGED（blob-only） |
+| 客户端 primitives | `packages/client/ui-primitives/src/client/index.ts`：导出 **229 ⇒ 232（+3 / −0）**：`webImagePreviews`、`WebSourceImageView`、`WebImagePreview`（WebBlock 图片预览族，加性） | DRIFTED（+3） |
+| 持久化 / errors / settings / locale / skill 缝 | event 66（SHA 全不变）；`llm/error.ts` 零 diff（错误码 54）；locale/skill 缝零 diff。⚠ `MCP_INSTRUCTIONS_TOO_LARGE` 移除在 errors 监视面外（指南级） | UNCHANGED |
+| cordis 层 / vendor | `vendor/cordis`：`4.3.1-alpha.1`⇒`4.3.1-alpha.3`（41 files）；8 篇指南族：class dispatch 改 effect 构造 + `isConstructor` 移除、`Plugin`→`Component`、fiber thenable（`settle`/`snapshot`）+ 精确 reject、`ctx.get` 去 `strict`、listener 返 `Disposable<void>`、注册表迁 symbol keys（旧名 deprecated）、`fiber.inject`→`setInject()`；**`ctx.root` 仍 symbol-only（形态未变）** | DRIFTED（内部 API） |
+| 指南目录 | **353 ⇒ 365**（+12 / −0）：11 篇挂 `v0.4.1-alpha.1/`（api-session-removed-event、cordis-class-dispatch、cordis-component-type、cordis-fiber-failure、cordis-fiber-settle、cordis-get-visibility、cordis-listener-disposer、cordis-symbol-hosts、mcp-oversized-instructions、web-search-default-search-api、workspace-session-delete-client）+ 1 篇挂 `v0.4.1-alpha.2/`（cordis-fiber-inject） | DRIFTED（+12） |
+| 工具目录（§03/§08 工具路由） | `docs/tool-catalog.md` 变：web_search 增 `type: web\|image` + `image` 参数（3056→3094 行）；镜像基线冻结 0.2.1-rc.4 未同步 | DRIFTED（数据层） |
+| 包结构 | **460 ⇒ 461（+1 / −0）**：`packages/util/file-lock`（`@deepseek-ai/dsh-file-lock`，跨进程互斥：POSIX flock / Windows named semaphore） | DRIFTED（+1） |
+
+> 结论纪律：本车作者动作按 `VD-030-041-16`~`-19`：实现 `IWorkspaces`/构造 Snapshot/Baseline 的补 `deleteSession` + `capabilities` + `deletingSessionIds`（-16）、primitives 加性免改（-17）、Cordis 内部面按 8 篇指南改（-18）、`api-session/removed` 对账 + MCP 码分支删除（-19）。数据面：导出 +3、包 +1、指南 +12。枚举式 `engines.dsh` 补 `0.4.1-alpha.2`；区间上界 `<0.5.0-0` 保持。

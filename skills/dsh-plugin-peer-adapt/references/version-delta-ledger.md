@@ -2214,6 +2214,56 @@
 | 先例仓 | 实现 `IWorkspaces`（含测试替身）的插件；注册 Edit workspace 对话框入口；在安装目录内建 workspace 的自动化 |
 
 
+## §23 0.4.1-alpha.1 → 0.4.1-alpha.2（**0.4.1 线内维护车 · 首个官方永久删除 API**：primitives +3、包 +1、指南 +12；Cordis 4.3.1-alpha.3 八篇族、`IWorkspaces.deleteSession`、MCP instructions 截断、web_search 图搜；ID 两段 041 = 0.4.1 线）
+
+### VD-030-041-16 · `IWorkspaces` 增 `deleteSession(sessionId)`——**首个官方永久 Session 删除 API**；`WorkspaceSnapshot`/`WorkspaceBaseline` 增必填 `capabilities`（`sessionDelete`）与 `deletingSessionIds`（症状：实现 `IWorkspaces` 报缺 `deleteSession` / `WorkspaceSnapshot` 缺 `capabilities`、`deletingSessionIds` / `WorkspaceSessionDeleteError` / 测试替身 TS 拒收）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | `@deepseek-ai/dsh-api-workspace-controller`：Client 面增永久删除——`IWorkspaces.deleteSession(sessionId)` resolve 本次删除移除的所有 Session，Host 拒绝/删除失败 reject `WorkspaceSessionDeleteError`；`WorkspaceSnapshot` 与 `WorkspaceBaseline` 声明必填 `capabilities: WorkspaceCapabilities`（`sessionDelete` 说明 Host 能否删 Session）；`WorkspaceSnapshot` 另声明必填 `deletingSessionIds`（本 Client 已删/在删、分组面应隐藏的会话）。实现 `IWorkspaces` 或构造 Snapshot/Baseline 值的第三方包（含测试替身/fixtures）TS 拒收直至补齐；只读 `list` 与调既有操作的客户端不受影响。指南 `workspace-session-delete-client` 挂 `v0.4.1-alpha.1/` 目录、**a2 车落地**（a1 tag 树中不存在）。 |
+| 断裂面 | 🔴 接口新增必填方法 + 两个必填字段（实现者/构造值/测试替身）。 |
+| 运行时症状 | 实现 `IWorkspaces` 的插件 TS 报缺 `deleteSession`；构造 `WorkspaceSnapshot`/`WorkspaceBaseline` 处报缺 `capabilities`/`deletingSessionIds`；Host 拒绝删除时 `WorkspaceSessionDeleteError`。 |
+| 检测点代码 | 指南 `docs/upgrade-guide/v0.4.1-alpha.1/workspace-session-delete-client/guide.md`；实现 `packages/api/workspace-controller/src/client/model.ts:53`（`deletingSessionIds`）、`:55`（`capabilities`）、`:327`（`deleteSession`）@a2（a1 同路径零命中——归属实测）。 |
+| 兜底处方 | 实现 `IWorkspaces` 的补 `deleteSession(sessionId)`（不演练删除的替身可 resolve `[sessionId]` 或 reject）；构造值补 `deletingSessionIds: []` 与 `capabilities: { sessionDelete: false }`（fixture 代表能删的 Host 时用 `true`）；跑 TS 构建。插件侧全量物理删除链路（如 dsh-manage-session purge/tombstone）不受影响，可按 `capabilities.sessionDelete` 做宿主原生/插件侧路由。 |
+| 证据 | VERIFIED（指南 + a1/a2 blob 实测归属）；运行时未复跑（PENDING，本机无 alpha 宿主）。 |
+| 先例仓 | 实现 `IWorkspaces`（含测试替身）的插件；构造 WorkspaceSnapshot/Baseline 的工具；dsh-manage-session / dsh-go-mobile-adapter（删除消费方，适配计划 `.agents/plans/manage-session-delete-adapt-04x/`） |
+
+### VD-030-041-17 · primitives 导出 +3：`webImagePreviews`、`WebSourceImageView`、`WebImagePreview`（WebBlock 图片预览族；229→232，加性零删）（症状：想用 WebBlock 图片预览找不到导出 / 旧代码 import 新符号报不存在）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | `packages/client/ui-primitives/src/client/index.ts`：`export { WebBlock, webImagePreviews }`（原仅 `WebBlock`）；类型导出增 `WebSourceImageView`、`WebImagePreview`。加性——存量 import 免改。 |
+| 断裂面 | 🟢 加性导出面（无移除；按 primitives 面记账）。 |
+| 运行时症状 | 无（存量代码不受影响）；旧宿主 import 新符号才会 undefined。 |
+| 检测点代码 | a1/a2 `index.ts` blob diff（:123 / :125-126）。 |
+| 兜底处方 | 免改；依赖新导出的插件 peer 下界钉 `>=0.4.1-alpha.2`（或区间覆盖）。 |
+| 证据 | VERIFIED（blob diff 实测）。 |
+| 先例仓 | 用 WebBlock 渲染图片预览的客户端插件 |
+
+### VD-030-041-18 · Cordis `4.3.1-alpha.3` 八篇指南族：class dispatch 改 effect 构造 + `isConstructor` 移除、`Plugin`→`Component`、fiber thenable + 精确 reject、`ctx.get` 去 `strict`、listener 注册返 `Disposable<void>`、注册表迁 symbol keys（旧名 deprecated）、`fiber.inject`→`setInject()`（症状：`isConstructor` is not exported / `Plugin` 类型找不到 / await `ctx.use()` 行为变 / `ctx.get(name, true)` 报错 / listener disposer 当 boolean 用 / `ctx.reflect` deprecated / `fiber.inject` 写入不生效）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | vendor cordis `4.3.1-alpha.1 → 4.3.1-alpha.3`（41 files），8 篇指南（7 篇挂 `v0.4.1-alpha.1/` + `cordis-fiber-inject` 挂 `v0.4.1-alpha.2/`）：①class 在 function plugin 作 effect 运行时构造，`isConstructor` 导出移除；②`Plugin` 类型/命名空间改名 `Component`，IM core 转出口；③fiber 以精确抛出值 reject、disposed fiber 不再 rethrow 先前失败；④fiber 变 thenable：await `ctx.use()` resolve 插件实例、reject pending/disposed，增 `fiber.settle()`/`fiber.snapshot`；⑤`ctx.get(name)` 不收 `strict`，按 property-access 可见性；⑥listener 注册返 `Disposable<void>`；⑦反射/插件注册表迁 Context symbol keys，旧 `ctx.reflect/registry/accessor/mixin` 留 deprecated aliases；⑧写 `fiber.inject` 必须改 `fiber.setInject()`。 |
+| 断裂面 | 🟡 Cordis 内部 API 断裂（用内部面的插件）；公开缝面零 diff（seams 149 不变）。 |
+| 运行时症状 | 按上列症状词逐条对应；旧名多为 deprecated alias 仍可用（⑦），①⑧为真断。 |
+| 检测点代码 | 8 篇指南 frontmatter + `vendor/cordis/package.json` version @a2。 |
+| 兜底处方 | 用 Cordis 内部面的按指南逐条改；只走 `ctx.*` 公开缝的免改。 |
+| 证据 | VERIFIED（指南 frontmatter 级；指南正文未逐篇复读——PENDING 注记）；运行时未复跑。 |
+| 先例仓 | 用 Cordis class/注册表/fiber 内部面的插件 |
+
+### VD-030-041-19 · 工具/事件面 + 包 +1：`api-session/removed` 语义改「对客户端不存在」（storage 持有的 released 会话经 `api-session/added` 重列）；MCP instructions 超限改截断（`MCP_INSTRUCTIONS_TOO_LARGE` 移除，errors 监视面外）；web_search 增 `type: web\|image` + `image`（图搜）；包 +1 `dsh-file-lock`（跨进程锁）（症状：api-session/removed 后会话又出现 / MCP_INSTRUCTIONS_TOO_LARGE 不再出现 / web_search 图搜参数 / dsh-file-lock）
+
+| 字段 | 内容 |
+|---|---|
+| 变化点 | ①`api-session/removed` 改「Session 对客户端已不存在」；storage 仍持有的 released 会话以 `api-session/added` 重新列出；②MCP server instructions 超 `maxInstructionBytes` 截断（原失败连接），`MCP_INSTRUCTIONS_TOO_LARGE` 码移除；③`docs/tool-catalog.md`：web_search 增 `type`（`web`\|`image`）与 `image` 参数（3056→3094 行）；④包结构 460→461：`packages/util/file-lock`（`@deepseek-ai/dsh-file-lock`，POSIX flock / Windows named semaphore，holder 关闭/退出内核释放）。 |
+| 断裂面 | 🟡 事件语义 + 错误码移除（监视面外）+ 工具 schema 增量；包为加性。 |
+| 运行时症状 | 监听 `api-session/removed` 的客户端需对账「removed ≠ storage 删除」；按 `MCP_INSTRUCTIONS_TOO_LARGE` 分支的代码永不命中。 |
+| 检测点代码 | 指南 `api-session-removed-event` / `mcp-oversized-instructions` / `web-search-default-search-api`；`docs/tool-catalog.md` blob diff；`packages/util/file-lock/package.json` @a2。 |
+| 兜底处方 | 事件对账按新语义；错误码分支删除；图搜按需传 `type: 'image'` + `image`；`dsh-file-lock` 是内部包路径，import 纪律不变（禁当公开契约）。 |
+| 证据 | VERIFIED（指南 frontmatter + tool-catalog blob diff + package.json 实测）；MCP 码移除未做源码级复核（PENDING 注记）。 |
+| 先例仓 | 监听 `api-session/*` 的客户端；MCP 接入层；用跨进程锁的插件 |
+
 ---
 
 ## 附：症状词 → VD-ID 路由候选表（供 SKILL.md 首屏，症状词做首词）
@@ -2389,6 +2439,10 @@
 | SOURCE_DISPOSAL_FAILED 不在 SourceErrorCode / schedule 清理失败 | VD-030-041-13 | — |
 | Plain text 预览选项没了 / 侧栏文本预览显示错误 / code viewer 缺失 | VD-030-041-14 | — |
 | insideInstallationDirectory is not a function / workspace/installation-directory / acceptInstallationDirectory | VD-030-041-15 | — |
+| deleteSession is not a function / WorkspaceSnapshot 缺 capabilities / deletingSessionIds / WorkspaceSessionDeleteError | VD-030-041-16 | — |
+| webImagePreviews / WebSourceImageView / WebImagePreview / WebBlock 图片预览 | VD-030-041-17 | — |
+| isConstructor is not exported / Plugin 改 Component / await ctx.use() / fiber.settle / ctx.get strict / Disposable<void> / fiber.setInject | VD-030-041-18 | — |
+| api-session/removed 后会话又出现 / MCP_INSTRUCTIONS_TOO_LARGE / web_search 图搜 / dsh-file-lock | VD-030-041-19 | — |
 | permission.confirmation.content / tool.call.annotation 新槽 / DisclosureAccessoryProvider / cuaTools / deepseekAccountNotifications | VD-030-041-01 | — |
 
 ---
@@ -2419,7 +2473,8 @@
 | §20 0.4.0-alpha.3→0.4.0-rc.1（零动作车：版本串 + 欢迎语 + vendor 转正 cordis 4.3.0） | 2 | 2 | 0 | 0 | 0 |
 | §21 0.4.0-rc.1→0.4.0-rc.2（维护车：POSIX 新建文本默认 0644） | 1 | 1 | 0 | 0 | 0 |
 | §22 0.4.0-rc.2→0.4.1-alpha.1（0.4.1 开线：槽+2、primitives+5、缝+2、Cordis fiber 生命周期、writeText 必填、inbox 投影、agentPresets.select、CUA opt-in、默认 ptc） | 15 | 15 | 0 | 0 | 0 |
-| **合计** | **171** | **165** | **2** | **4** | **0** |
+| §23 0.4.1-alpha.1→0.4.1-alpha.2（线内维护：首个官方永久删除 API IWorkspaces.deleteSession、primitives+3、Cordis 4.3.1-alpha.3 八篇族、MCP 截断、web_search 图搜、包+1 dsh-file-lock） | 4 | 4 | 0 | 0 | 0 |
+| **合计** | **175** | **169** | **2** | **4** | **0** |
 
 > 说明：VD-016-017-07（bind 面 `update`→`mutate`/+`dispose`）已并入 VD-016-017-03 的迁移公式条目；VD-011-012-02b 为补号卡。
 > 等级取卡内**最高可用级**（同卡内若部分 PENDING 已在字段栏注明，不因局部待证降级）。

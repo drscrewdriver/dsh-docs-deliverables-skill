@@ -2,7 +2,7 @@
 # 结构: claim_id → source(原文档§位置) → evidence(file:line@宿主版本 | 复现命令) → status
 # status: VERIFIED(源码命中) / FARM(farm 实测,静态源码不可复核) / PENDING(待核) / CONFLICT-ADJUDICATED(已裁决) / UNVERIFIED(保留不收录正文)
 # 复核纪律: 宿主每升 rc 后逐条重跑 evidence;未命中→对应 skill 段落加「⚠ 待重新核实 <date>」
-# 基准: MAIN=<ws>/deepseek-harness（56 个 dsh-v* tag；⚠ 2026-12-27 实测 **当前仍是 shallow 浅克隆（逐 tag --depth=1）**（`--is-shallow-repository`=true，.git/shallow 2 个边界）——tag 对象与 blob 齐、tag 间 diff 可用，但「历史里有没有」不下结论；2026-11-27 ghfast 拉取 + 2026-11-30 fetch alpha.3 + 2026-12-07 fetch alpha.4 + 2026-12-11 fetch 0.3.0-alpha.1 + 2026-12-13 fetch 0.3.0-rc.1 + 2026-12-17 fetch 0.3.0-rc.2 + 2026-12-16 fetch 0.3.0-rc.3 + 2026-12-18 fetch 0.3.0-rc.4 + 2026-12-24 fetch 0.3.0-rc.5 与 0.4.0-alpha.1（均直连 github.com）；探针 git show|rev-parse|ls-tree <tag>）/ AUX=.harness-017rc2-wt(0.1.7-rc.2) / OLD=<ws>/deepseek-harness@dsh-v0.1.5-rc.2（同仓 tag；旧独立仓 dsh-repo 已于 2026-11-27 删除，本地分支存为 bundle）
+# 基准: MAIN=<ws>/repos/deepseek-harness（⚠ 2027-01-02 工作区迁至远程 Linux：仓在 `<ws>/repos/` 下，当前本地为 blob:none+shallow 部分克隆、仅 3 个 dsh-v* tag（dsh-v0.4.0-rc.2 / dsh-v0.4.1-alpha.1 / dsh-v0.4.1-alpha.2，逐 tag `git fetch --depth=1 origin tag <tag>`）——「历史里有没有」不可判；旧 56-tag 完整克隆基线见历史注；⚠ 2026-12-27 实测 **当前仍是 shallow 浅克隆（逐 tag --depth=1）**（`--is-shallow-repository`=true，.git/shallow 2 个边界）——tag 对象与 blob 齐、tag 间 diff 可用，但「历史里有没有」不下结论；2026-11-27 ghfast 拉取 + 2026-11-30 fetch alpha.3 + 2026-12-07 fetch alpha.4 + 2026-12-11 fetch 0.3.0-alpha.1 + 2026-12-13 fetch 0.3.0-rc.1 + 2026-12-17 fetch 0.3.0-rc.2 + 2026-12-16 fetch 0.3.0-rc.3 + 2026-12-18 fetch 0.3.0-rc.4 + 2026-12-24 fetch 0.3.0-rc.5 与 0.4.0-alpha.1（均直连 github.com）；探针 git show|rev-parse|ls-tree <tag>）/ AUX=.harness-017rc2-wt(0.1.7-rc.2) / OLD=<ws>/deepseek-harness@dsh-v0.1.5-rc.2（同仓 tag；旧独立仓 dsh-repo 已于 2026-11-27 删除，本地分支存为 bundle）
 # 建档: 2026-10-11 ｜ 0.2.1 线追加: 2026-10-17
 
 meta:
@@ -16,7 +16,7 @@ meta:
     #     → 「找不到该 tag / 找不到该 blob」全是浅克隆的假阴性。
     #   ③现状：已把 <ws>/deepseek-harness 换成 ghfast 拉取的**完整克隆**（44 tag、非 shallow），
     #     它同时充当「线下代码坐标」与「tag 间 diff 基线」；旧浅克隆 dsh-repo 已删除。
-    main: { path: "<ws>/deepseek-harness", version: 0.2.0-rc.2, git: true, role: "**56 个 dsh-v* tag**（⚠ 2026-12-18 实测 **shallow 浅克隆**：`git rev-parse --is-shallow-repository` = true、`.git/shallow` 5 个边界；tag 对象与 blob 齐、tag 间 diff 可用，但「某内容是否存在于更早历史」不可判——浅克隆假阴性来源），2026-11-27 ghfast 拉取 + 2026-11-30 fetch alpha.3 + 2026-12-07 fetch alpha.4 + 2026-12-11 fetch 0.3.0-alpha.1 + 2026-12-13 fetch 0.3.0-rc.1 + 2026-12-17 fetch 0.3.0-rc.2 + 2026-12-16 fetch 0.3.0-rc.3 + 2026-12-18 fetch 0.3.0-rc.4；**工作树落后 origin（停在 0.2.3-alpha.2 附近）——探针一律 `git show|rev-parse|ls-tree <tag>`，不要读工作树文件**。tag 间 diff、包清单、符号级探针一律用它（git show|rev-parse|ls-tree <tag>）。⚠ **0.2.3-alpha.3 断裂：`packages/client/ui-primitives/src/index.ts` 已不存在**（包根降为 stub `src/index.js`，真实导出迁 `src/client/index.ts`）；⚠ **0.3.0-alpha.1 断裂：`ctx.environments`/`toolEnvironments`/`environmentOption` 与 `ctx.sessionActivities` 全树零命中**（改 `ctx.execHosts`/`toolExecHosts`/`execHostOption` 与 `ctx.sessionPanelActivities`），本文件下列旧缝名引用仅对 ≤0.2.3-alpha.4 成立" }
+    main: { path: "<ws>/repos/deepseek-harness", version: 0.2.0-rc.2, git: true, role: "**56 个 dsh-v* tag**（⚠ 2026-12-18 实测 **shallow 浅克隆**：`git rev-parse --is-shallow-repository` = true、`.git/shallow` 5 个边界；tag 对象与 blob 齐、tag 间 diff 可用，但「某内容是否存在于更早历史」不可判——浅克隆假阴性来源），2026-11-27 ghfast 拉取 + 2026-11-30 fetch alpha.3 + 2026-12-07 fetch alpha.4 + 2026-12-11 fetch 0.3.0-alpha.1 + 2026-12-13 fetch 0.3.0-rc.1 + 2026-12-17 fetch 0.3.0-rc.2 + 2026-12-16 fetch 0.3.0-rc.3 + 2026-12-18 fetch 0.3.0-rc.4；**工作树落后 origin（停在 0.2.3-alpha.2 附近）——探针一律 `git show|rev-parse|ls-tree <tag>`，不要读工作树文件**。tag 间 diff、包清单、符号级探针一律用它（git show|rev-parse|ls-tree <tag>）。⚠ **0.2.3-alpha.3 断裂：`packages/client/ui-primitives/src/index.ts` 已不存在**（包根降为 stub `src/index.js`，真实导出迁 `src/client/index.ts`）；⚠ **0.3.0-alpha.1 断裂：`ctx.environments`/`toolEnvironments`/`environmentOption` 与 `ctx.sessionActivities` 全树零命中**（改 `ctx.execHosts`/`toolExecHosts`/`execHostOption` 与 `ctx.sessionPanelActivities`），本文件下列旧缝名引用仅对 ≤0.2.3-alpha.4 成立。⚠ 2027-01-02 工作区迁移：路径改 `<ws>/repos/deepseek-harness`（blob:none+shallow 部分克隆，本地 3 tag：dsh-v0.4.0-rc.2 / dsh-v0.4.1-alpha.1 / dsh-v0.4.1-alpha.2，逐 tag `git fetch --depth=1 origin tag <tag>`；禁全树 git grep / mass blob 懒取探针）" }
     aux:  { path: "<ws>/.harness-017rc2-wt", version: 0.1.7-rc.2, git: true }
     old:  { path: "<ws>/deepseek-harness", tag: dsh-v0.1.5-rc.2, git: true, role: "同 MAIN 仓的 tag（原独立旧仓 dsh-repo 已删除，其本地分支归档为 dsh-docs-deliverables/_archive-dsh-repo-local/*.bundle）" }
     snapshot-study-docs: { path: "<ws>/dsh-study-docs/deepseek-harness", version: 0.1.0-rc.5, git: false, role: 引用坐标不作判据 }
@@ -919,4 +919,22 @@ claims:
       - "GUIDE: docs/upgrade-guide/v0.4.1-alpha.1/cordis-bail-result/guide.md（false 即停 / isBailed→isNullable）"
       - "GUIDE: docs/upgrade-guide/v0.4.1-alpha.1/cordis-fiber-signal/guide.md（UNLOADING 同步 abort）"
     status: VERIFIED   # 官方指南 + vendor diff/源码 grep；运行时未复跑（PENDING）
-    feeds: "peer-adapt VD-030-041-02, host-internals anchors 0.4.1-alpha.1 段, source-analysis/v0.4.1-alpha.1 核心变更, compatibility-guide §四十一, v0.4.1-migration §三"
+  feeds: "peer-adapt VD-030-041-02, host-internals anchors 0.4.1-alpha.1 段, source-analysis/v0.4.1-alpha.1 核心变更, compatibility-guide §四十一, v0.4.1-migration §三"
+
+  workspace-session-delete-api-041a2:
+    source: "官方指南 docs/upgrade-guide/v0.4.1-alpha.1/workspace-session-delete-client（宿主 tag dsh-v0.4.1-alpha.2；指南挂 v0.4.1-alpha.1/ 目录、a2 车落地——a1 tag 树中不存在，归属实测）"
+    evidence:
+      - "MAIN: git show dsh-v0.4.1-alpha.2:packages/api/workspace-controller/src/client/model.ts | grep -n 'deleteSession\\|deletingSessionIds\\|capabilities'  # :53/:55/:327"
+      - "MAIN: git show dsh-v0.4.1-alpha.1:packages/api/workspace-controller/src/client/model.ts | grep -c 'deleteSession'  # 0（a1 零命中）"
+      - "MAIN: git rev-parse dsh-v0.4.1-alpha.2:packages/boot/app-boot/src/plugin-compatibility.ts  # 2e4ca5736a77（第 24 连续）"
+      - "MAIN: git diff --name-only dsh-v0.4.1-alpha.1 dsh-v0.4.1-alpha.2 | wc -l  # 2033（tree 级；行数未考——partial clone 禁全树 blob 懒取）"
+    status: VERIFIED   # 指南 + a1/a2 blob 实测归属；运行时未复跑（PENDING，本机无 alpha 宿主）
+    feeds: "peer-adapt VD-030-041-16, host-internals anchors 0.4.1-alpha.2 段, source-analysis/v0.4.1-alpha.2, compatibility-guide §四十二, v0.4.1-migration §十七"
+
+  primitives-web-image-previews-041a2:
+    source: "dsh-v0.4.1-alpha.2:packages/client/ui-primitives/src/client/index.ts（导出 229→232，+3 加性：webImagePreviews / WebSourceImageView / WebImagePreview，WebBlock 图片预览族）"
+    evidence:
+      - "MAIN: git diff dsh-v0.4.1-alpha.1 dsh-v0.4.1-alpha.2 -- packages/client/ui-primitives/src/client/index.ts  # :123 export { WebBlock, webImagePreviews } / :125-126 类型 +2"
+      - "MAIN: git ls-tree -r --name-only dsh-v0.4.1-alpha.2 -- packages | grep -c '/package\\.json$'  # 461（a1: 460；+util/file-lock）"
+    status: VERIFIED   # blob diff 实测；运行时未复跑（PENDING）
+    feeds: "peer-adapt VD-030-041-17/-19, host-internals anchors 0.4.1-alpha.2 段, source-analysis/v0.4.1-alpha.2 数据面速查, v0.2.2-migration 一之再补"

@@ -11,6 +11,19 @@
 
 ---
 
+## [0.4.6] - 2027-01-02（0.4.1-alpha.2 登记车：首个官方永久删除 API + primitives +3 + Cordis 4.3.1-alpha.3 八篇族；总 175 卡）
+
+- **`package.json`**：`version` 0.4.5 → **0.4.6**。
+- **数据源与口径**：上游仓 `<ws>/repos/deepseek-harness`（blob:none+shallow 部分克隆）；`dsh-v0.4.1-alpha.2`（`361c7c02`，npm 2027-01-01 18:23:36 +08）经 `git fetch --depth=1 origin tag` 拉取，tree 级 diff 2033 files 精确、行数未考。npm 2027-01-02 实测：`alpha`=0.4.1-alpha.2、`latest`=`next`=0.4.0-rc.2。
+- **新增 4 卡（`version-delta-ledger.md` §23；总 175 卡 / VERIFIED 169）**：
+  - **`VD-030-041-16`** **首个官方永久删除 API**：`IWorkspaces.deleteSession(sessionId)` + `WorkspaceSnapshot`/`WorkspaceBaseline` 必填 `capabilities.sessionDelete` 与 `deletingSessionIds`（`WorkspaceSessionDeleteError`）；指南挂 `v0.4.1-alpha.1/` 目录、a2 车落地（a1 树零命中归属实测）；实现者/测试替身 TS 拒收直至补齐，只读客户端免改。
+  - **`VD-030-041-17`** primitives 导出 229→232（+`webImagePreviews`/`WebSourceImageView`/`WebImagePreview`，WebBlock 图片预览族，加性零删）。
+  - **`VD-030-041-18`** Cordis `4.3.1-alpha.1→4.3.1-alpha.3`（vendor 41 files）八篇指南族：class dispatch 改 effect 构造 + `isConstructor` 移除、`Plugin`→`Component`、fiber thenable + 精确 reject、`ctx.get` 去 `strict`、listener 返 `Disposable<void>`、注册表迁 symbol keys、`fiber.inject`→`setInject()`。
+  - **`VD-030-041-19`** `api-session/removed` 语义改「对客户端不存在」；MCP instructions 超限截断（`MCP_INSTRUCTIONS_TOO_LARGE` 移除，errors 监视面外）；web_search 图搜（`type`/`image`）；包 460→461（+`dsh-file-lock`）。
+- **锚点刷新**：`dsh-host-internals/references/anchors.md` 新增「附：0.4.1-alpha.2 漂移对照」段；`routing.md` +2 路由行；`skill-anchor-map.yaml` +2 claims（workspace-session-delete-api-041a2 / primitives-web-image-previews-041a2）、baselines.main 路径迁 `<ws>/repos/`；闸门 blob 第 **24** 连续、会话格式 4、缝 149/槽 163 不变、errors/persistence/DOM 锚/locale/skill 缝零 diff。
+- **数据层（`dsh-docs-deliverables`）**：新增 `source-analysis/v0.4.1-alpha.2/README.md`；`source-analysis/README.md` 矩阵 +1 行、Breaking 速查 +1 行、footer 第十七轮；`plugin-framework/v0.4.1-migration.md` §十七；`compatibility-guide.md` §四十二；`plugin-framework/README.md`、根 `README.md` 目录/指针/批次；`v0.2.2-migration.md` 一之再补（primitives +3）。
+- **技能 contentVersion**：`dsh-plugin-peer-adapt` 0.2.18→0.2.19、`dsh-plugin-dev` 0.2.16→0.2.17；`dsh-version-docs-sync` 0.1.6（路径修正车 0.4.5 已登记）。
+
 ## [0.4.5] - 2027-01-02（路径修正车：工作区迁至远程 Linux，上游仓与输出仓统一到 `<ws>/repos/`；dsh-version-docs-sync contentVersion 0.1.6）
 
 - **`package.json`**：`version` 0.4.4 → **0.4.5**。
