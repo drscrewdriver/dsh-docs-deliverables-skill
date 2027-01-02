@@ -1,9 +1,9 @@
 ---
 name: dsh-version-docs-sync
-contentVersion: "0.1.5"
-contentUpdated: "2026-12-20"
-contentNote: "2026-12-16：sync.mjs 新增「②b 版本登记面」——把与面无关但每轮必落的七处登记文件（`source-analysis/v<ver>/README.md`、`source-analysis/README.md` 矩阵与速查、`plugin-framework/v<线>-migration.md`、`compatibility-guide.md`、`plugin-framework/README.md`、根 `README.md`、`skill-anchor-map.yaml`）算进计划并并入 ④ 动作清单；模板项用 `pathTemplate` 提交，D5 闸据此区分「现在就该存在」与「本轮要新建」。起因：2026-12-16 复查发现 rc.2 只建了断代目录，版本矩阵与根 README 指针仍指 rc.1｜2026-12-17：§2 表里「本工作区实际值」改判——`<ws>/deepseek-harness` **2026-12-17 实测已是 shallow 浅克隆**（`git rev-parse --is-shallow-repository` = true、`.git/shallow` 1 个边界，但 tag 对象与本轮用到的 blob 齐，tag 间 diff 照常可用），tag 计数 47→**49**（到 `dsh-v0.3.0-rc.2`）；这正是本技能「坑二」记录过的形态，**别把「找不到某 blob」当结论**。｜2026-12-12：修掉一处长期假处方——`settings` 面的 outputs 把 `three-generation-settings-waist.md` 登记在 `dsh-plugin-peer-adapt/references/` 下，但该文件只在 `dsh-plugin-dev/references/`（`git log --all` 追过：从来如此）。同步工具因此每轮给出一条「改一个不存在的文件」。修路径 + 在 `scripts/verify-layout.mjs` 加 D5 闸（sync.mjs 的每个 outputs 路径必须真实存在，已做负向自测）。｜2026-12-11：第三轮 0.2.3-alpha.4→0.3.0-alpha.1 之后补两条纪律——①§6 新增「闸门 blob 没变 ≠ peer 不用动」（`<0.3.0-0` 上界在跨 minor 后失效，是本工具「gate 零 diff」最危险的漏报形态）；②§2 基线示例与 tag 计数刷新到 47 tag / `dsh-v0.3.0-alpha.1`；outputs-registry 的「面变了先看哪」新增「命名空间改名」一行。｜2026-12-08：locale 面的 outputs 补「泛语言适配」子面——SKILL §0 渲染时判据 + i18n 指南 §10 成为 locale 变化时的第二站。｜首版：一条命令对接 cwd 内 harness git 仓 + 三输出面，出「哪些文档/skill 要改」的更新计划；首轮即抓出人工复核漏掉的 ctx.root 符号化、primitives rankByName 移除、slot +17/−2"
-description: DSH 上游发版后「文档/技能同步」的唯一入口——一条命令自动对接工作区或外置根（默认 `<ws>/../rewrite-agently-external/deepseek-harness`）的 deepseek-harness git 仓，识别已登记基线与最新 tag 之间的缺口，逐面比对该区间的宿主变化，产出「哪份文档、哪个 skill 文件的哪一段需要改」的更新计划。凡用户提到「DSH 发新版了要不要更新文档」「对齐一下 0.2.x 的改动」「知识库跟上上游」「skill 该更新吗」「版本落差」「同步知识库」，或刚拉完新的 dsh tag / 刚看到 npm 新版本时用。纯核对「某条说法对不对」→ dsh-plugin-verify；发插件版本 → dsh-plugin-release；跨线装不上 → dsh-plugin-peer-adapt。
+contentVersion: "0.1.6"
+contentUpdated: "2027-01-02"
+contentNote: "2027-01-02：路径修正——工作区迁到远程 Linux 环境后，上游仓与两个输出仓统一在 `<ws>/repos/` 下（repos/deepseek-harness / repos/dsh-docs-deliverables-skill / repos/dsh-docs-deliverables）；sync.mjs 的 isHarnessRepo 增「按 origin remote URL 认仓」判据（blob:none+shallow 部分克隆工作树为空壳，文件判据失效）；§2 表实际值刷新到当前工作区事实。｜2026-12-16：sync.mjs 新增「②b 版本登记面」——把与面无关但每轮必落的七处登记文件（`source-analysis/v<ver>/README.md`、`source-analysis/README.md` 矩阵与速查、`plugin-framework/v<线>-migration.md`、`compatibility-guide.md`、`plugin-framework/README.md`、根 `README.md`、`skill-anchor-map.yaml`）算进计划并并入 ④ 动作清单；模板项用 `pathTemplate` 提交，D5 闸据此区分「现在就该存在」与「本轮要新建」。起因：2026-12-16 复查发现 rc.2 只建了断代目录，版本矩阵与根 README 指针仍指 rc.1｜2026-12-17：§2 表里「本工作区实际值」改判——`<ws>/deepseek-harness` **2026-12-17 实测已是 shallow 浅克隆**（`git rev-parse --is-shallow-repository` = true、`.git/shallow` 1 个边界，但 tag 对象与本轮用到的 blob 齐，tag 间 diff 照常可用），tag 计数 47→**49**（到 `dsh-v0.3.0-rc.2`）；这正是本技能「坑二」记录过的形态，**别把「找不到某 blob」当结论**。｜2026-12-12：修掉一处长期假处方——`settings` 面的 outputs 把 `three-generation-settings-waist.md` 登记在 `dsh-plugin-peer-adapt/references/` 下，但该文件只在 `dsh-plugin-dev/references/`（`git log --all` 追过：从来如此）。同步工具因此每轮给出一条「改一个不存在的文件」。修路径 + 在 `scripts/verify-layout.mjs` 加 D5 闸（sync.mjs 的每个 outputs 路径必须真实存在，已做负向自测）。｜2026-12-11：第三轮 0.2.3-alpha.4→0.3.0-alpha.1 之后补两条纪律——①§6 新增「闸门 blob 没变 ≠ peer 不用动」（`<0.3.0-0` 上界在跨 minor 后失效，是本工具「gate 零 diff」最危险的漏报形态）；②§2 基线示例与 tag 计数刷新到 47 tag / `dsh-v0.3.0-alpha.1`；outputs-registry 的「面变了先看哪」新增「命名空间改名」一行。｜2026-12-08：locale 面的 outputs 补「泛语言适配」子面——SKILL §0 渲染时判据 + i18n 指南 §10 成为 locale 变化时的第二站。｜首版：一条命令对接 cwd 内 harness git 仓 + 三输出面，出「哪些文档/skill 要改」的更新计划；首轮即抓出人工复核漏掉的 ctx.root 符号化、primitives rankByName 移除、slot +17/−2"
+description: DSH 上游发版后「文档/技能同步」的唯一入口——一条命令自动对接工作区内的 deepseek-harness git 仓（当前位于 `<ws>/repos/deepseek-harness`；旧外置根 `<ws>/../rewrite-agently-external/deepseek-harness` 仍作兜底候选），识别已登记基线与最新 tag 之间的缺口，逐面比对该区间的宿主变化，产出「哪份文档、哪个 skill 文件的哪一段需要改」的更新计划。凡用户提到「DSH 发新版了要不要更新文档」「对齐一下 0.2.x 的改动」「知识库跟上上游」「skill 该更新吗」「版本落差」「同步知识库」，或刚拉完新的 dsh tag / 刚看到 npm 新版本时用。纯核对「某条说法对不对」→ dsh-plugin-verify；发插件版本 → dsh-plugin-release；跨线装不上 → dsh-plugin-peer-adapt。
 ---
 
 # DSH 版本 → 文档/skill 同步（dsh-version-docs-sync）
@@ -20,7 +20,7 @@ node <本技能目录>/scripts/sync.mjs
 
 全自动：**找仓 → 认基线 → 定目标 → 逐面比对 → 出计划**。零依赖，只用 `node` 内置 + `git`，不改任何文件（只读）。
 
-> **路径变更（2026-12-20）**：上游仓已移出工作区，规范位置是 `<ws>/../rewrite-agently-external/deepseek-harness`（外置根位于工作区的兄弟目录 `rewrite-agently-external/deepseek-harness`）。`sync.mjs` 在工作区内找不到时会自动再看这个相邻外部根，并把外部候选排在前面；也可用 `--repo` 或 `DSH_UPSTREAM_REPO` 覆盖。工作区内旧 `<ws>/deepseek-harness` 只是兼容 junction，不要再把它当数据本体。
+> **路径变更（2027-01-02）**：工作区已迁到远程 Linux 环境，上游仓规范位置是 `<ws>/repos/deepseek-harness`，两个输出仓也一并迁入 `<ws>/repos/`（技能侧 `repos/dsh-docs-deliverables-skill`、数据层 `repos/dsh-docs-deliverables`）。`sync.mjs` 按内容扫工作区（含子目录）自动发现；旧外置根 `<ws>/../rewrite-agently-external/deepseek-harness` 只保留为兜底候选，也可用 `--repo` 或 `DSH_UPSTREAM_REPO` 覆盖。旧工作区的 `mine-dsh-plugins/...` 与 `<ws>/deepseek-harness` junction 均属历史，不要再当数据本体。
 
 常用变体：
 
@@ -37,12 +37,12 @@ node <本技能目录>/scripts/sync.mjs
 
 | 项 | 判据 | 本工作区的实际值 |
 |---|---|---|
-| harness git 仓 | 有 `.git` 且 `package.json` 的 `name` 含 `dsh-root`（或含 `packages/boot/app-boot/src/plugin-compatibility.ts`）；优先级 **外部根 > 非 shallow > tag 多 > 路径短** | `<ws>/../rewrite-agently-external/deepseek-harness`（旧 `<ws>/deepseek-harness` 是兼容 junction；**2026-12-17 实测：shallow 浅克隆**，`.git/shallow` 1 个边界；49 个 `dsh-v*` tag、tag 对象与 blob 齐，tag 间 diff 可用）；工具会把它排在非 shallow 仓之后 |
-| 技能侧输出 | 目录名 `dsh-docs-deliverables-skill`，备份/扫描副本（`backup`/`_bak`/`review-scan`/`副本`…）排最后 | `mine-dsh-plugins/dsh-docs-deliverables-skill` |
-| 数据层输出 | 目录名 `dsh-docs-deliverables`（`source-analysis/v*` 即「已登记版本事实」） | `mine-dsh-plugins/dsh-docs-deliverables` |
-| 已部署副本 | `~/.agents/skills`（存在才算） | 存在 |
-| **基线** | 输出侧 `source-analysis/v*` 目录 ∩ git 里真实存在的 tag → 取**最高**者 | `dsh-v0.3.0-alpha.1` |
-| **目标** | 仓内 `dsh-v*` tag 按 semver 最高的（或 `--target`） | 同上 |
+| harness git 仓 | 有 `.git` 且（`package.json` 的 `name` 含 `dsh-root`，或含 `packages/boot/app-boot/src/plugin-compatibility.ts`，或 **origin remote URL 含 `deepseek-harness`**——工作树空壳时兜底）；优先级 **外部根 > 非 shallow > tag 多 > 路径短** | `<ws>/repos/deepseek-harness`（**2027-01-02 实测：blob:none + shallow 部分克隆**，工作树空壳、靠 remote URL 判据认仓；tag 按需 `git fetch --depth=1 origin tag <tag>` 拉取，blob 由 promisor 网络懒取，tag 间 diff 可用）；旧外置根 `<ws>/../rewrite-agently-external/deepseek-harness` 只作兜底候选 |
+| 技能侧输出 | 目录名 `dsh-docs-deliverables-skill`，备份/扫描副本（`backup`/`_bak`/`review-scan`/`副本`…）排最后 | `repos/dsh-docs-deliverables-skill` |
+| 数据层输出 | 目录名 `dsh-docs-deliverables`（`source-analysis/v*` 即「已登记版本事实」） | `repos/dsh-docs-deliverables` |
+| 已部署副本 | `~/.agents/skills`（存在才算） | 存在（仅 codeplan 等，未部署 dsh 系） |
+| **基线** | 输出侧 `source-analysis/v*` 目录 ∩ git 里真实存在的 tag → 取**最高**者 | `dsh-v0.4.1-alpha.1` |
+| **目标** | 仓内 `dsh-v*` tag 按 semver 最高的（或 `--target`） | `dsh-v0.4.1-alpha.2` |
 
 > 基线从**输出侧**读，不从参数猜——这是「输出已跟上没有」的唯一事实来源。两者相等即表示**没有缺口**（计划会直说「无需改动」）。
 

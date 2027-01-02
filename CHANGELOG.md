@@ -11,6 +11,11 @@
 
 ---
 
+## [0.4.5] - 2027-01-02（路径修正车：工作区迁至远程 Linux，上游仓与输出仓统一到 `<ws>/repos/`；dsh-version-docs-sync contentVersion 0.1.6）
+
+- **`package.json`**：`version` 0.4.4 → **0.4.5**。
+- **`skills/dsh-version-docs-sync`**：路径修正——上游仓规范位置现为 `<ws>/repos/deepseek-harness`（2027-01-02 实测：blob:none + shallow 部分克隆，工作树空壳；tag 按需 `git fetch --depth=1 origin tag <tag>` 拉取，blob 由 promisor 懒取）；两个输出仓为 `<ws>/repos/dsh-docs-deliverables-skill`（技能侧）与 `<ws>/repos/dsh-docs-deliverables`（数据层）。sync.mjs 的 `isHarnessRepo` 增「按 origin remote URL 认仓」判据；§1 路径注、§2 实际值表（基线 `dsh-v0.4.1-alpha.1` / 目标 `dsh-v0.4.1-alpha.2`）与 description 随之刷新。旧外置根 `<ws>/../rewrite-agently-external/deepseek-harness` 只保留为兜底候选。
+
 ## [0.4.4] - 2026-12-31（CI 单仓校验修复：check-fact-drift 不再把 docs-primary 事实误判为空闸）
 
 - **`package.json`**：`version` 0.4.3 → **0.4.4**；`engines.dsh` 保持。技能内容与 0.4.3 相同，仅修校验脚本。
@@ -676,4 +681,3 @@ slot `116 → 131` ✓、闸门 blob `2e4ca5736a77` ✓、`SESSION_FORMAT_VERSIO
 - `dsh-plugin-dev` 新增 `settings-nav-icon-override.md`、`generic-aggregation-section-playbook.md`、
   `native-module-isolation.md`、`electron-host-constraints.md`、`execution-scale-control.md`
 - `dsh-plugin-peer-adapt` 扩充至 0.2.2 线（version-delta-ledger / host-matrix / case-law）
-

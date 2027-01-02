@@ -8,9 +8,10 @@
 // 和 primitives 的 `rankByName` 移除，就是人工过一遍时漏掉的两条）。
 //
 // 设计纪律：
-//   1. **按内容认仓，不按目录名**：deepseek-harness 的 git 仓在本工作区里叫 `dsh-repo`。
-//      判据 = 有 .git 且 package.json name 是 @deepseek-ai/dsh-root（或含闸门文件），
-//      多个候选取 tag 最多的。
+//   1. **按内容认仓，不按目录名**：当前工作区（2027-01-02，远程 Linux）上游仓在
+//      `<ws>/repos/deepseek-harness`。判据 = 有 .git 且（package.json name 含 dsh-root，
+//      或含闸门文件，或 origin remote URL 含 deepseek-harness——最后一条用于部分克隆
+//      工作树空壳时兜底），多个候选非 shallow 优先、tag 多者优先。
 //   2. **基线从输出侧读，不从参数猜**：输出仓 `source-analysis/v*` 目录就是「已登记的版本事实」；
 //      技能仓 anchor-map 的基线行是「已复核的锚点」。取二者与 git tag 的交集里最高者。
 //   3. **判据只看 blob / 真文件**，不看官方指南目录名（目录名 = 变更所属版本，落地常在下一车）。
@@ -101,7 +102,14 @@ const isHarnessRepo = (dir) => {
     } catch { /* 坏 package.json：继续用文件判据 */ }
   }
   // 工作树可能是老版本（闸门文件路径存在即认）
-  return fs.existsSync(path.join(dir, 'packages', 'boot', 'app-boot', 'src', 'plugin-compatibility.ts'))
+  if (fs.existsSync(path.join(dir, 'packages', 'boot', 'app-boot', 'src', 'plugin-compatibility.ts'))) return true
+  // 工作树可能是空壳（blob:none / depth=1 部分克隆，或未 checkout）：文件判据失效，
+  // 降级用 remote URL——origin 指向 deepseek-harness 即认。
+  // 2027-01-02 实测：远程工作区 repos/deepseek-harness 是 blob:none + shallow
+  // 部分克隆、工作树为空，只有 remote URL 判据能认出它。
+  const remote = git(dir, 'remote', 'get-url', 'origin')
+  if (remote.ok && remote.out.includes('deepseek-harness')) return true
+  return false
 }
 
 const walkDirs = (root, maxDepth) => {
